@@ -17,6 +17,7 @@
 - [API Outline](engineering/api-outline.md)
 - [Admin Panel Frontend and Backend](engineering/admin-panel.md)
 - [Security and Privacy](engineering/security-and-privacy.md)
+- [Version Control and Release Workflow](engineering/version-control.md)
 
 ## Planning
 - [Roadmap](planning/roadmap.md)
