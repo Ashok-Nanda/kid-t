@@ -2,44 +2,57 @@
 
 **Working tagline:** Trust. Tracking. Transport.
 
-Kid T is an early-stage concept for safer, more transparent child and school transportation. This repository is documentation-first; application frameworks and infrastructure choices remain subject to discovery and approval.
+Kid T is a child-transport visibility and safety platform. This repository currently contains the discovery baseline, proposed architecture, project checklist and documentation. Application implementation has not started.
 
 ## Product surfaces
-- **Parent App** — journey visibility and pickup/drop communication for authorized guardians.
-- **Driver App** — driver-facing journey and pickup/drop workflows.
-- **Admin / School Panel** — web-based operational tools for authorized school and transport staff, with a dedicated frontend and backend boundary.
+- **Parent App:** authorized guardian journey visibility and pickup/drop communication.
+- **Driver App:** assigned journeys, location sharing during active journeys, pickup/drop workflows.
+- **Admin / School Panel:** web operations frontend and backend API for authorized school/transport staff.
 
-## Initial goals discussed
-- Live location tracking during an active journey.
+## Core product goals
+- Live location tracking during an authorized active journey.
 - Driver identity verification.
 - Pickup and drop updates.
-- Parent visibility into a child's arrival status.
+- Parent visibility into arrival status.
 
-These are initial discussion outcomes, not a complete or approved specification. Proposed ideas and unresolved decisions are labelled in the documentation.
+## Recommended technology baseline
+- Parent and Driver mobile apps: Flutter + Dart.
+- Admin web frontend: Next.js + React + TypeScript + Tailwind CSS.
+- Backend: NestJS + TypeScript.
+- Database: PostgreSQL + PostGIS.
+- Cache / ephemeral state: Redis.
+- Real-time: WebSocket gateway.
+- Push: Firebase Cloud Messaging.
+- API: REST + OpenAPI.
+- Local development: Docker Compose.
+- CI: GitHub Actions.
 
-## Repository structure
-- `docs/product/` — overview, requirements, user journeys.
-- `docs/design/` — UX and brand direction.
-- `docs/engineering/` — architecture, data model, API, security, Admin Panel design.
-- `docs/planning/` — roadmap and open decisions.
-- `apps/parent-app/` — future parent mobile app.
-- `apps/driver-app/` — future driver mobile app.
-- `apps/admin-panel/frontend/` — Admin / School Panel web frontend.
-- `services/api/` — shared/core API placeholder; service boundary to be decided.
-- `services/admin-api/` — Admin / School Panel backend API.
-- `platform/admin-school/` — Admin / School platform overview and entry point.
-- `packages/shared/` — future shared contracts and utilities.
-- `infrastructure/` — future deployment and operations.
-- `assets/brand/` — approved brand assets.
+These are recommended planning choices, not yet owner-approved or implemented. See [Technology Stack](docs/engineering/technology-stack.md).
 
 ## Start here
-1. [Project overview](docs/product/project-overview.md)
-2. [Requirements baseline](docs/product/requirements.md)
-3. [User journeys](docs/product/user-journeys.md)
-4. [Architecture proposal](docs/engineering/architecture.md)
-5. [Admin Panel frontend/backend scope](docs/engineering/admin-panel.md)
-6. [Open questions](docs/planning/open-questions.md)
+1. [End-to-end product flow](docs/product/end-to-end-flow.md)
+2. [Project checklist](docs/planning/project-checklist.md)
+3. [Technology stack](docs/engineering/technology-stack.md)
+4. [Product requirements](docs/product/requirements.md)
+5. [Architecture](docs/engineering/architecture.md)
+6. [Security and privacy](docs/engineering/security-and-privacy.md)
+7. [Open decisions](docs/planning/open-questions.md)
 
-**Current phase:** Discovery and documentation.  
-**Implementation status:** Application scaffolding not started.  
-**Technology stack:** To be selected after discovery.
+## Repository map
+- `docs/product/` — product overview, requirements, journeys and end-to-end flow.
+- `docs/design/` — UX structure and brand direction.
+- `docs/engineering/` — stack, architecture, data model, API, security and Admin Panel design.
+- `docs/planning/` — roadmap, checklist and open decisions.
+- `apps/parent-app/` — future Flutter parent app.
+- `apps/driver-app/` — future Flutter driver app.
+- `apps/admin-panel/frontend/` — future Next.js Admin / School frontend.
+- `services/api/` — shared/core NestJS API boundary, to be finalized.
+- `services/admin-api/` — Admin API boundary, proposed NestJS.
+- `packages/shared/` — future shared API contracts and utilities.
+- `platform/admin-school/` — Admin / School platform entry point.
+- `infrastructure/` — deployment and operations.
+- `assets/brand/` — approved brand assets.
+
+**Current phase:** Product discovery and technical planning.  
+**Implementation status:** Not started.  
+**Important:** SHA-256 is a hash function, not encryption. See the security document for the recommended password hashing and sensitive-data encryption approach.
