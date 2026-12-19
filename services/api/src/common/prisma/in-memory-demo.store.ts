@@ -35,13 +35,13 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
   const deviceTokens = new Map<string, any>();
   const notifications: any[] = [];
 
-  // Seed synthetic organization & accounts
+  // Seed synthetic operator network & accounts (Parents + Auto Drivers only)
   const orgId = '00000000-0000-4000-8000-000000000001';
   orgs.set(orgId, {
     id: orgId,
-    slug: 'demo-school-alpha',
-    name: 'Demo School Alpha (Synthetic)',
-    timezone: 'UTC',
+    slug: 'kid-t-auto-network',
+    name: 'Kid T Auto Network (Synthetic)',
+    timezone: 'Asia/Kolkata',
     status: 'ACTIVE',
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -84,22 +84,22 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
 
   await seedUser(
     adminId,
-    'admin@demo-school-alpha.example',
-    'Synthetic Org Admin',
+    'admin@kidt-auto.example',
+    'Kid T Ops Admin',
     OrganizationRole.ORG_ADMIN,
     'ChangeMe!SyntheticAdmin2026',
   );
   await seedUser(
     driverUserId,
-    'driver1@demo-school-alpha.example',
-    'Synthetic Driver 01',
+    'driver1@kidt-auto.example',
+    'Ramesh Kumar (Auto Driver)',
     OrganizationRole.DRIVER,
     'ChangeMe!SyntheticDriver2026',
   );
   await seedUser(
     guardianUserId,
-    'guardian1@demo-school-alpha.example',
-    'Synthetic Guardian 01',
+    'parent1@kidt-auto.example',
+    'Priya Sharma (Parent)',
     OrganizationRole.GUARDIAN,
     'ChangeMe!SyntheticGuardian2026',
   );
@@ -108,9 +108,9 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
   children.set(childId, {
     id: childId,
     organizationId: orgId,
-    displayCode: 'SYN-CHILD-001',
-    fullNameEncrypted: crypto.encryptField('Synthetic Student One'),
-    gradeOrGroup: 'Grade 3A',
+    displayCode: 'KID-001',
+    fullNameEncrypted: crypto.encryptField('Aarav Sharma (Synthetic)'),
+    gradeOrGroup: 'North Zone Pickup',
     isActive: true,
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -148,8 +148,8 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
   vehicles.set(vehicleId, {
     id: vehicleId,
     organizationId: orgId,
-    registrationNumber: 'SYN-BUS-101',
-    capacity: 24,
+    registrationNumber: 'KA-01-AU-1234',
+    capacity: 4,
     status: VehicleStatus.APPROVED,
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -159,8 +159,8 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
   routes.set(routeId, {
     id: routeId,
     organizationId: orgId,
-    code: 'RT-NORTH-AM',
-    name: 'North Corridor Morning (Synthetic)',
+    code: 'RT-101',
+    name: 'North Zone Morning Auto Ride',
     isActive: true,
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -173,7 +173,7 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
     organizationId: orgId,
     routeId,
     sequence: 1,
-    name: 'Synthetic Stop 1 — North Gate',
+    name: 'Home Pickup — Green Park Gate',
     latitude: 12.9716,
     longitude: 77.5946,
     createdAt: new Date(),
@@ -183,7 +183,7 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
     organizationId: orgId,
     routeId,
     sequence: 2,
-    name: 'Synthetic Stop 2 — Demo School Alpha',
+    name: 'Drop Point — Main Road Junction',
     latitude: 12.9816,
     longitude: 77.6046,
     createdAt: new Date(),

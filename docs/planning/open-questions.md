@@ -10,6 +10,7 @@
 - GitHub repository: `Ashok-Nanda/kid-t`.
 - **2026-12-19 (Owner confirmed):** Technology stack baseline approved for Slot 2 foundation: NestJS + TypeScript, PostgreSQL + PostGIS, Redis, Next.js + React + TypeScript + Tailwind CSS, and Flutter + Dart for mobile apps.
 - **2026-12-19 (Owner confirmed):** Admin API starts as a dedicated `AdminModule` inside the single NestJS modular monolith (`services/api`) rather than a separately deployed service, keeping module boundaries strict so it can be split later if needed.
+- **2026-12-19 (Owner confirmed):** Target operating model is strictly **Parents and private Auto-Rickshaw Drivers** (no schools, no school buses, and no school vans). All UI surfaces (`Admin Panel`, `Parent App`, `Driver App`) follow `docs/design/mock-ups/` adapted to Parent + Auto Driver rides.
 
 ## Decisions still required
 1. Who pays: parent, school, transport operator, or combination?

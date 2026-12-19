@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Kid T — Admin / School Panel',
-  description: 'Trust. Tracking. Transport. Authorized school & transport operations panel.',
+  title: 'Kid T — Auto Transport Operations Panel',
+  description:
+    'Trust. Tracking. Transport. Authorized Parent & Auto Driver operations dashboard.',
 };
 
 export default function RootLayout({
@@ -13,7 +14,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen bg-[#F3F6FA] antialiased">{children}</body>
     </html>
   );
 }

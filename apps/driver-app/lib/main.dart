@@ -27,13 +27,13 @@ class DriverApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Kid T — Driver App',
+      title: 'Kid T — Auto Driver App',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: KidTBrandHeader.brandGreen,
-          primary: KidTBrandHeader.brandGreen,
-          secondary: KidTBrandHeader.brandTeal,
+          seedColor: KidTBrandHeader.brandBlue,
+          primary: KidTBrandHeader.brandBlue,
+          secondary: KidTBrandHeader.brandGreen,
         ),
         scaffoldBackgroundColor: KidTBrandHeader.surfaceCanvas,
         useMaterial3: true,
@@ -63,6 +63,7 @@ class DriverHomeScreen extends StatefulWidget {
 class _DriverHomeScreenState extends State<DriverHomeScreen> {
   AuthSession? _session;
   int _tabIndex = 0;
+  bool _onDuty = true;
   List<DriverAssignedJourney> _journeys = const [];
   String? _error;
   String? _statusNote;
@@ -99,7 +100,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     setState(() => _error = null);
     try {
       await widget.apiClient.startJourney(journeyId);
-      setState(() => _statusNote = 'Journey started — live tracking active.');
+      setState(() {
+        _statusNote = 'Auto ride started — live GPS sharing active.';
+        _tabIndex = 2;
+      });
       await _refreshJourneys();
     } catch (e) {
       setState(() => _error = e.toString());
@@ -125,11 +129,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       final flushed = await widget.offlineQueue.flush(
         widget.apiClient.recordPickupDrop,
       );
-      setState(() => _statusNote = 'Delivered $flushed queued event(s).');
+      setState(() => _statusNote = 'Confirmed & synced $flushed event(s). Parent notified.');
     } catch (e) {
       setState(
         () => _error =
-            'Offline or network error — ${widget.offlineQueue.pendingCount} event(s) queued safely for retry.',
+            'Offline — ${widget.offlineQueue.pendingCount} event(s) queued safely for retry.',
       );
     }
   }
@@ -143,7 +147,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         longitude: 77.5946,
         accuracyMeters: 8.0,
       );
-      setState(() => _statusNote = 'Live GPS ping submitted.');
+      setState(() => _statusNote = 'Live auto GPS ping sent to parents.');
     } catch (e) {
       setState(() => _error = e.toString());
     }
@@ -168,7 +172,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     try {
       await widget.apiClient.completeJourney(journeyId);
       setState(
-        () => _statusNote = 'Journey completed — live location sharing stopped.',
+        () => _statusNote = 'Auto ride ended — live GPS sharing stopped.',
       );
       await _refreshJourneys();
     } catch (e) {
@@ -193,26 +197,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           children: [
             KidTBrandHeader(
               title: 'Kid T — Driver',
+              subtitle: _session != null
+                  ? 'Good Morning, ${_session!.displayName}'
+                  : 'Safe Auto Ride. Happy Kids.',
               trailing: _session != null
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.report_problem_outlined,
-                              color: Colors.white),
-                          onPressed: () => _reportIncident(
-                            _journeys.isNotEmpty
-                                ? _journeys.first.summary.id
-                                : null,
-                          ),
-                          tooltip: 'Report incident',
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.logout, color: Colors.white),
-                          onPressed: _signOut,
-                          tooltip: 'Sign out',
-                        ),
-                      ],
+                  ? IconButton(
+                      icon: const Icon(Icons.logout, color: Colors.white),
+                      onPressed: _signOut,
+                      tooltip: 'Sign out',
                     )
                   : null,
             ),
@@ -226,15 +218,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                           child: Card(
                             elevation: 0,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(18),
                               side: const BorderSide(color: Color(0xFFE2E8F0)),
                             ),
                             child: Padding(
                               padding: const EdgeInsets.all(20),
                               child: SignInFormWidget(
                                 roleLabel: 'Driver',
-                                initialEmail:
-                                    'driver1@demo-school-alpha.example',
+                                initialEmail: 'driver1@kidt-auto.example',
                                 onSubmit: _signIn,
                                 errorMessage: _error,
                               ),
@@ -244,8 +235,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                       ),
                     )
                   : _tabIndex == 0
-                      ? _buildJourneysTab()
-                      : _buildSafetyTab(),
+                      ? _buildHomeTab()
+                      : _tabIndex == 1
+                          ? _buildAssignedTripsTab()
+                          : _buildActiveRideTab(),
             ),
           ],
         ),
@@ -257,205 +250,386 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               onDestinationSelected: (i) => setState(() => _tabIndex = i),
               destinations: [
                 const NavigationDestination(
-                  icon: Icon(Icons.directions_bus_outlined),
-                  selectedIcon: Icon(Icons.directions_bus),
-                  label: 'My Journeys',
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home),
+                  label: 'Home',
+                ),
+                const NavigationDestination(
+                  icon: Icon(Icons.route_outlined),
+                  selectedIcon: Icon(Icons.route),
+                  label: 'Trips',
                 ),
                 NavigationDestination(
                   icon: Badge(
                     isLabelVisible: widget.offlineQueue.pendingCount > 0,
                     label: Text('${widget.offlineQueue.pendingCount}'),
-                    child: const Icon(Icons.verified_user_outlined),
+                    child: const Icon(Icons.electric_rickshaw_outlined),
                   ),
-                  selectedIcon: const Icon(Icons.verified_user),
-                  label: 'Safety & Sync',
+                  selectedIcon: const Icon(Icons.electric_rickshaw),
+                  label: 'Active Ride',
                 ),
               ],
             ),
     );
   }
 
-  Widget _buildJourneysTab() {
+  Widget _buildHomeTab() {
+    final totalKids = _journeys.fold<int>(
+      0,
+      (sum, j) => sum + j.passengers.length,
+    );
+    final nextRide = _journeys.isNotEmpty ? _journeys.first : null;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // On Duty Card (matching driver.png)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.circle, size: 12, color: Color(0xFF10B981)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _onDuty ? 'On Duty' : 'Off Duty',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                    ),
+                    Text(
+                      _onDuty
+                          ? 'Ready for next auto ride'
+                          : 'Paused for new rides',
+                      style: const TextStyle(
+                          fontSize: 12, color: Color(0xFF64748B)),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                value: _onDuty,
+                activeThumbColor: const Color(0xFF10B981),
+                onChanged: (v) => setState(() => _onDuty = v),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // 3-Column Metrics (matching driver.png)
+        Row(
+          children: [
+            _metricBox('${_journeys.length}', 'Trips Today'),
+            const SizedBox(width: 10),
+            _metricBox('$totalKids', 'Kids'),
+            const SizedBox(width: 10),
+            _metricBox('Verified', 'Driver ID'),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // Next Trip Card
+        const Text(
+          'Next Auto Ride',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        if (nextRide == null)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('No auto rides assigned right now.'),
+            ),
+          )
+        else
+          JourneyStatusCard(
+            journey: nextRide.summary,
+            actions: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: KidTBrandHeader.brandBlue,
+                padding: const EdgeInsets.symmetric(vertical: 13),
+              ),
+              onPressed: () {
+                if (nextRide.summary.status == 'PUBLISHED') {
+                  _startJourney(nextRide.summary.id);
+                } else {
+                  setState(() => _tabIndex = 2);
+                }
+              },
+              icon: const Icon(Icons.navigation),
+              label: Text(
+                nextRide.summary.status == 'PUBLISHED'
+                    ? 'Start Auto Ride'
+                    : 'Open Active Ride',
+              ),
+            ),
+          ),
+        const SizedBox(height: 16),
+
+        // Quick Actions Row (matching driver.png)
+        Row(
+          children: [
+            _quickAction(Icons.my_location, 'GPS', () {
+              if (nextRide != null) _sendLocationPing(nextRide.summary.id);
+            }),
+            const SizedBox(width: 8),
+            _quickAction(Icons.check_circle_outline, 'Pickups', () {
+              setState(() => _tabIndex = 2);
+            }),
+            const SizedBox(width: 8),
+            _quickAction(Icons.sync, 'Sync', _flushQueue),
+            const SizedBox(width: 8),
+            _quickAction(Icons.report_problem_outlined, 'Help', () {
+              _reportIncident(nextRide?.summary.id);
+            }),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _metricBox(String value, String label) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: KidTBrandHeader.brandBlue,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _quickAction(IconData icon, String label, VoidCallback onTap) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, color: KidTBrandHeader.brandBlue, size: 22),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: const TextStyle(
+                    fontSize: 11, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAssignedTripsTab() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text(
+          'Assigned Auto Rides',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 10),
+        if (_journeys.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('No assigned auto rides.'),
+            ),
+          )
+        else
+          ..._journeys.map(
+            (j) => JourneyStatusCard(
+              journey: j.summary,
+              actions: FilledButton(
+                onPressed: () {
+                  if (j.summary.status == 'PUBLISHED') {
+                    _startJourney(j.summary.id);
+                  } else {
+                    setState(() => _tabIndex = 2);
+                  }
+                },
+                child: Text(
+                  j.summary.status == 'PUBLISHED'
+                      ? 'Start Ride'
+                      : 'Manage Active Ride',
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildActiveRideTab() {
+    final active = _journeys
+        .where((j) => j.summary.status == 'ACTIVE')
+        .toList();
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         if (_statusNote != null)
           Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(10),
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFECFDF5),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFA7F3D0)),
+              color: const Color(0xFFDCFCE7),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               _statusNote!,
               style: const TextStyle(
-                color: KidTBrandHeader.brandGreen,
-                fontWeight: FontWeight.w500,
-                fontSize: 13,
+                color: Color(0xFF15803D),
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
         if (_error != null)
           Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(10),
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: const Color(0xFFFEE2E2),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Text(_error!, style: const TextStyle(color: Color(0xFF991B1B))),
           ),
-        if (_journeys.isEmpty)
+        if (active.isEmpty)
           const Card(
             child: Padding(
               padding: EdgeInsets.all(16),
-              child: Text('No assigned journeys available right now.'),
+              child: Text(
+                'No active auto ride right now. Start an assigned ride from Home or Trips.',
+              ),
             ),
           )
         else
-          ..._journeys.map((j) {
-            final isPublished = j.summary.status == 'PUBLISHED';
-            final isActive = j.summary.status == 'ACTIVE';
-            return JourneyStatusCard(
-              journey: j.summary,
-              actions: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (isPublished)
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: KidTBrandHeader.brandGreen,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                      onPressed: () => _startJourney(j.summary.id),
-                      icon: const Icon(Icons.play_arrow),
-                      label: const Text('Start Journey'),
+          ...active.map(
+            (j) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                JourneyStatusCard(journey: j.summary),
+                const SizedBox(height: 12),
+                const Text(
+                  'Pickup & Drop-off Confirmation',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                ...j.passengers.map(
+                  (p) => Card(
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: const BorderSide(color: Color(0xFFE2E8F0)),
                     ),
-                  if (isActive) ...[
-                    const Text(
-                      'Assigned Passengers',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF64748B),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    ...j.passengers.map(
-                      (p) => Container(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                p.displayCode,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          const CircleAvatar(
+                            backgroundColor: Color(0xFFDCFCE7),
+                            child: Icon(Icons.child_care,
+                                color: Color(0xFF15803D)),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  p.displayCode,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700),
                                 ),
-                              ),
+                                Text(
+                                  p.gradeOrGroup ?? 'Verified Parent Ride',
+                                  style: const TextStyle(
+                                      fontSize: 12, color: Color(0xFF64748B)),
+                                ),
+                              ],
                             ),
-                            FilledButton.tonal(
-                              onPressed: () => _recordEvent(
-                                j.summary.id,
-                                p.childId,
-                                'PICKUP',
-                              ),
-                              child: const Text('Pickup'),
+                          ),
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: KidTBrandHeader.brandGreen,
                             ),
-                            const SizedBox(width: 6),
-                            OutlinedButton(
-                              onPressed: () => _recordEvent(
-                                j.summary.id,
-                                p.childId,
-                                'DROP',
-                              ),
-                              child: const Text('Drop'),
-                            ),
-                          ],
-                        ),
+                            onPressed: () =>
+                                _recordEvent(j.summary.id, p.childId, 'PICKUP'),
+                            child: const Text('Pickup'),
+                          ),
+                          const SizedBox(width: 6),
+                          OutlinedButton(
+                            onPressed: () =>
+                                _recordEvent(j.summary.id, p.childId, 'DROP'),
+                            child: const Text('Drop'),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => _sendLocationPing(j.summary.id),
-                            icon: const Icon(Icons.my_location, size: 16),
-                            label: const Text('GPS Ping'),
-                          ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _sendLocationPing(j.summary.id),
+                        icon: const Icon(Icons.my_location, size: 18),
+                        label: const Text('Send GPS Ping'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFFDC2626),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: FilledButton(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: KidTBrandHeader.brandTeal,
-                            ),
-                            onPressed: () => _completeJourney(j.summary.id),
-                            child: const Text('Complete'),
-                          ),
-                        ),
-                      ],
+                        onPressed: () => _completeJourney(j.summary.id),
+                        icon: const Icon(Icons.stop_circle_outlined, size: 18),
+                        label: const Text('End Trip'),
+                      ),
                     ),
                   ],
-                ],
-              ),
-            );
-          }),
-      ],
-    );
-  }
-
-  Widget _buildSafetyTab() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Card(
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: Color(0xFFE2E8F0)),
-          ),
-          child: ListTile(
-            leading: const CircleAvatar(
-              backgroundColor: Color(0xFFECFDF5),
-              child: Icon(Icons.sync, color: KidTBrandHeader.brandGreen),
-            ),
-            title: Text(
-              'Offline Event Queue (${widget.offlineQueue.pendingCount})',
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            subtitle: const Text(
-              'Pickup & drop events use idempotency keys for safe retry.',
-            ),
-            trailing: OutlinedButton(
-              onPressed: _flushQueue,
-              child: const Text('Sync'),
+                ),
+              ],
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFFDC2626),
-            padding: const EdgeInsets.symmetric(vertical: 14),
-          ),
-          onPressed: () => _reportIncident(
-            _journeys.isNotEmpty ? _journeys.first.summary.id : null,
-          ),
-          icon: const Icon(Icons.report_problem_outlined),
-          label: const Text('Report Operational / Safety Incident'),
-        ),
       ],
     );
   }

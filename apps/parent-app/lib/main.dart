@@ -26,9 +26,9 @@ class ParentApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: KidTBrandHeader.brandGreen,
-          primary: KidTBrandHeader.brandGreen,
-          secondary: KidTBrandHeader.brandTeal,
+          seedColor: KidTBrandHeader.brandBlue,
+          primary: KidTBrandHeader.brandBlue,
+          secondary: KidTBrandHeader.brandGreen,
         ),
         scaffoldBackgroundColor: KidTBrandHeader.surfaceCanvas,
         useMaterial3: true,
@@ -58,6 +58,7 @@ class ParentHomeScreen extends StatefulWidget {
 class _ParentHomeScreenState extends State<ParentHomeScreen> {
   AuthSession? _session;
   int _tabIndex = 0;
+  String _notifFilter = 'All';
   List<ChildSummary> _children = const [];
   ChildSummary? _selectedChild;
   ParentActiveJourneyView? _activeJourney;
@@ -151,22 +152,13 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
           children: [
             KidTBrandHeader(
               title: 'Kid T — Parent',
+              subtitle: 'Safe Auto Ride. Peace of Mind.',
               trailing: _session != null
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.report_problem_outlined,
-                              color: Colors.white),
-                          onPressed: _reportIssue,
-                          tooltip: 'Report an issue',
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.logout, color: Colors.white),
-                          onPressed: _signOut,
-                          tooltip: 'Sign out',
-                        ),
-                      ],
+                  ? IconButton(
+                      icon: const Icon(Icons.notifications_outlined,
+                          color: Colors.white),
+                      onPressed: () => setState(() => _tabIndex = 2),
+                      tooltip: 'Notifications',
                     )
                   : null,
             ),
@@ -180,15 +172,14 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                           child: Card(
                             elevation: 0,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(18),
                               side: const BorderSide(color: Color(0xFFE2E8F0)),
                             ),
                             child: Padding(
                               padding: const EdgeInsets.all(20),
                               child: SignInFormWidget(
                                 roleLabel: 'Guardian',
-                                initialEmail:
-                                    'guardian1@demo-school-alpha.example',
+                                initialEmail: 'parent1@kidt-auto.example',
                                 onSubmit: _signIn,
                                 errorMessage: _error,
                               ),
@@ -197,7 +188,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                         ),
                       ),
                     )
-                  : _buildAuthenticatedBody(view, freshness),
+                  : _buildTabBody(view, freshness),
             ),
           ],
         ),
@@ -209,14 +200,14 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
               onDestinationSelected: (i) => setState(() => _tabIndex = i),
               destinations: [
                 const NavigationDestination(
-                  icon: Icon(Icons.location_on_outlined),
-                  selectedIcon: Icon(Icons.location_on),
-                  label: 'Live Track',
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home),
+                  label: 'Home',
                 ),
                 const NavigationDestination(
-                  icon: Icon(Icons.timeline_outlined),
-                  selectedIcon: Icon(Icons.timeline),
-                  label: 'Milestones',
+                  icon: Icon(Icons.location_on_outlined),
+                  selectedIcon: Icon(Icons.location_on),
+                  label: 'Tracking',
                 ),
                 NavigationDestination(
                   icon: Badge(
@@ -225,80 +216,270 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                     child: const Icon(Icons.notifications_outlined),
                   ),
                   selectedIcon: const Icon(Icons.notifications),
-                  label: 'Alerts',
+                  label: 'Notifications',
+                ),
+                const NavigationDestination(
+                  icon: Icon(Icons.person_outline),
+                  selectedIcon: Icon(Icons.person),
+                  label: 'Profile',
                 ),
               ],
             ),
     );
   }
 
-  Widget _buildAuthenticatedBody(
+  Widget _buildTabBody(
     ParentActiveJourneyView? view,
     LocationFreshness freshness,
   ) {
-    if (_tabIndex == 2) {
-      return ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            'Lock-Screen-Safe Alerts (${_notifications.length})',
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+    if (_tabIndex == 0) return _buildHomeTab(view, freshness);
+    if (_tabIndex == 1) return _buildTrackingTab(view, freshness);
+    if (_tabIndex == 2) return _buildNotificationsTab();
+    return _buildProfileTab();
+  }
+
+  Widget _buildHomeTab(
+    ParentActiveJourneyView? view,
+    LocationFreshness freshness,
+  ) {
+    final journey = view?.journey;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // Greeting Card (matching parent.png)
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
-          const SizedBox(height: 8),
-          if (_notifications.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('No notifications received yet.'),
+          child: Row(
+            children: [
+              const CircleAvatar(
+                radius: 26,
+                backgroundColor: Color(0xFFE0F2FE),
+                child: Icon(Icons.child_care,
+                    color: KidTBrandHeader.brandBlue, size: 28),
               ),
-            )
-          else
-            ..._notifications.map(
-              (n) => Card(
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: const BorderSide(color: Color(0xFFE2E8F0)),
-                ),
-                child: ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFECFDF5),
-                    child: Icon(Icons.notifications_active_outlined,
-                        color: KidTBrandHeader.brandGreen, size: 18),
-                  ),
-                  title: Text(n.title,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Hello, ${_session?.displayName.split(' ').first ?? 'Parent'}!',
                       style: const TextStyle(
-                          fontWeight: FontWeight.w600, fontSize: 14)),
-                  subtitle: Text(n.body, style: const TextStyle(fontSize: 12)),
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      "Your child's auto ride safety is our priority.",
+                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Today's Auto Ride Card
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              "Today's Auto Ride",
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFDCFCE7),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                journey?.status ?? 'Scheduled',
+                style: const TextStyle(
+                  color: Color(0xFF15803D),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
-        ],
-      );
-    }
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (journey != null)
+          JourneyStatusCard(
+            journey: journey,
+            freshness: freshness,
+            lastLocationAt: view?.location?.recordedAt,
+          )
+        else
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('No active auto ride scheduled right now.'),
+            ),
+          ),
+        const SizedBox(height: 16),
 
-    if (_tabIndex == 1) {
-      final milestones = view?.milestones ?? const [];
-      return ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+        // 2x2 Quick Action Grid (matching parent.png)
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childAspectRatio: 1.55,
+          children: [
+            _quickTile(
+              icon: Icons.location_on,
+              label: 'Live Tracking',
+              onTap: () => setState(() => _tabIndex = 1),
+            ),
+            _quickTile(
+              icon: Icons.family_restroom,
+              label: 'My Children (${_children.length})',
+              onTap: () => setState(() => _tabIndex = 3),
+            ),
+            _quickTile(
+              icon: Icons.notifications_active,
+              label: 'Notifications (${_notifications.length})',
+              onTap: () => setState(() => _tabIndex = 2),
+            ),
+            _quickTile(
+              icon: Icons.report_problem_outlined,
+              label: 'Report Issue',
+              onTap: _reportIssue,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _quickTile({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: KidTBrandHeader.brandBlue, size: 28),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTrackingTab(
+    ParentActiveJourneyView? view,
+    LocationFreshness freshness,
+  ) {
+    final milestones = view?.milestones ?? const [];
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (_children.isNotEmpty)
+          Wrap(
+            spacing: 8,
+            children: _children
+                .map(
+                  (c) => ChoiceChip(
+                    label: Text(c.fullName),
+                    selected: _selectedChild?.id == c.id,
+                    onSelected: (_) => _loadChildJourney(c),
+                  ),
+                )
+                .toList(),
+          ),
+        const SizedBox(height: 12),
+        if (_loading)
+          const Center(child: CircularProgressIndicator())
+        else ...[
+          // Visual Live Auto Map Card (matching parent.png Tracking screen)
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFE0F2FE), Color(0xFFECFDF5)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFBAE6FD)),
+            ),
+            child: Column(
+              children: [
+                LocationFreshnessBadge(
+                  freshness: freshness,
+                  recordedAt: view?.location?.recordedAt,
+                ),
+                const SizedBox(height: 14),
+                const Icon(Icons.electric_rickshaw,
+                    size: 46, color: KidTBrandHeader.brandBlue),
+                const SizedBox(height: 8),
+                Text(
+                  view?.location != null
+                      ? 'Auto Live GPS: ${view!.location!.latitude.toStringAsFixed(4)}, ${view.location!.longitude.toStringAsFixed(4)}'
+                      : 'Location is shared only while the auto ride is active.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: _selectedChild == null
+                      ? null
+                      : () => _loadChildJourney(_selectedChild!),
+                  icon: const Icon(Icons.refresh, size: 16),
+                  label: const Text('Refresh Live Status'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           const Text(
-            'Pickup & Drop Timeline',
-            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+            'Ride Progress',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           if (milestones.isEmpty)
             const Card(
               child: Padding(
                 padding: EdgeInsets.all(16),
-                child: Text('No pickup or drop events recorded yet.'),
+                child: Text('Waiting for auto driver pickup confirmation.'),
               ),
             )
           else
             Card(
               elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 side: const BorderSide(color: Color(0xFFE2E8F0)),
               ),
               child: Column(
@@ -308,104 +489,130 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
               ),
             ),
         ],
-      );
-    }
+      ],
+    );
+  }
 
+  Widget _buildNotificationsTab() {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (_error != null)
-          Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFEE2E2),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(_error!, style: const TextStyle(color: Color(0xFF991B1B))),
-          ),
-        if (_children.isEmpty)
-          const Text('No verified child links found for your account.')
-        else ...[
-          Wrap(
-            spacing: 8,
-            children: _children
-                .map(
-                  (child) => ChoiceChip(
-                    label: Text(child.fullName),
-                    selected: _selectedChild?.id == child.id,
-                    onSelected: (_) => _loadChildJourney(child),
-                  ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: 16),
-          if (_loading)
-            const Center(child: CircularProgressIndicator())
-          else if (view?.journey == null)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  'No active or scheduled journey for this child right now.',
+        Wrap(
+          spacing: 8,
+          children: ['All', 'Alerts', 'Updates']
+              .map(
+                (label) => ChoiceChip(
+                  label: Text(label),
+                  selected: _notifFilter == label,
+                  onSelected: (_) => setState(() => _notifFilter = label),
                 ),
+              )
+              .toList(),
+        ),
+        const SizedBox(height: 12),
+        if (_notifications.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('No notifications yet.'),
+            ),
+          )
+        else
+          ..._notifications.map(
+            (n) => Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: Color(0xFFE2E8F0)),
               ),
-            )
-          else
-            JourneyStatusCard(
-              journey: view!.journey!,
-              freshness: freshness,
-              lastLocationAt: view.location?.recordedAt,
-              actions: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (view.location != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.my_location,
-                              size: 16, color: KidTBrandHeader.brandTeal),
-                          const SizedBox(width: 8),
-                          Text(
-                            '${view.location!.latitude.toStringAsFixed(4)}, '
-                            '${view.location!.longitude.toStringAsFixed(4)}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _loadChildJourney(_selectedChild!),
-                          icon: const Icon(Icons.refresh, size: 16),
-                          label: const Text('Refresh Status'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      OutlinedButton.icon(
-                        onPressed: _reportIssue,
-                        icon: const Icon(Icons.report_outlined, size: 16),
-                        label: const Text('Report'),
-                      ),
-                    ],
-                  ),
-                ],
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFDCFCE7),
+                  child: Icon(Icons.check_circle,
+                      color: Color(0xFF15803D), size: 20),
+                ),
+                title: Text(
+                  n.title,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w600, fontSize: 14),
+                ),
+                subtitle: Text(n.body, style: const TextStyle(fontSize: 12)),
               ),
             ),
-        ],
+          ),
+      ],
+    );
+  }
+
+  Widget _buildProfileTab() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                const CircleAvatar(
+                  radius: 30,
+                  backgroundColor: Color(0xFFE0F2FE),
+                  child: Icon(Icons.person,
+                      size: 32, color: KidTBrandHeader.brandBlue),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  _session?.displayName ?? 'Parent',
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+                const Text('Verified Parent Account',
+                    style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text(
+          'Linked Children',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        ..._children.map(
+          (c) => Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: const BorderSide(color: Color(0xFFE2E8F0)),
+            ),
+            child: ListTile(
+              leading: const CircleAvatar(
+                backgroundColor: Color(0xFFECFDF5),
+                child: Icon(Icons.verified_user,
+                    color: KidTBrandHeader.brandGreen, size: 18),
+              ),
+              title: Text(c.fullName,
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: Text('${c.displayCode} · ${c.gradeOrGroup ?? 'Active'}'),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        OutlinedButton.icon(
+          onPressed: _reportIssue,
+          icon: const Icon(Icons.help_outline),
+          label: const Text('Help & Report an Issue'),
+        ),
+        const SizedBox(height: 8),
+        FilledButton.tonalIcon(
+          onPressed: _signOut,
+          icon: const Icon(Icons.logout),
+          label: const Text('Log Out'),
+        ),
       ],
     );
   }

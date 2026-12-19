@@ -4,7 +4,7 @@ class KidTBrandHeader extends StatelessWidget {
   const KidTBrandHeader({
     super.key,
     required this.title,
-    this.subtitle = 'Trust. Tracking. Transport.',
+    this.subtitle = 'Safe Auto Ride. Peace of Mind.',
     this.trailing,
   });
 
@@ -12,26 +12,27 @@ class KidTBrandHeader extends StatelessWidget {
   final String subtitle;
   final Widget? trailing;
 
-  static const Color brandGreen = Color(0xFF0B3B31);
+  static const Color brandBlue = Color(0xFF1056A3);
+  static const Color brandGreen = Color(0xFF0F6A3B);
   static const Color brandTeal = Color(0xFF0D9488);
-  static const Color surfaceCanvas = Color(0xFFF8FAFC);
+  static const Color surfaceCanvas = Color(0xFFF4F7FB);
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       decoration: const BoxDecoration(
-        color: brandGreen,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(14)),
+        color: brandBlue,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
       ),
       child: Row(
         children: [
           Container(
-            width: 36,
-            height: 36,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(8),
+              color: brandGreen,
+              borderRadius: BorderRadius.circular(10),
             ),
             alignment: Alignment.center,
             child: const Text(
@@ -39,7 +40,7 @@ class KidTBrandHeader extends StatelessWidget {
               style: TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
-                fontSize: 20,
+                fontSize: 22,
               ),
             ),
           ),
@@ -52,14 +53,14 @@ class KidTBrandHeader extends StatelessWidget {
                   title,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 17,
                   ),
                 ),
                 Text(
                   subtitle,
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.8),
+                    color: Colors.white.withValues(alpha: 0.85),
                     fontSize: 12,
                   ),
                 ),

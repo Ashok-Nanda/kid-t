@@ -35,23 +35,23 @@ describe('End-to-End Platform Flow (Admin -> Driver -> Parent -> Incidents -> Au
     );
     const incidents = new IncidentsService(prisma, audit);
 
-    // 1. Admin signs in and inspects seeded org, children, drivers, vehicles, routes, journeys
+    // 1. Admin signs in and inspects seeded network, children, auto drivers, autos, routes, journeys
     const adminLogin = await auth.login(
-      'admin@demo-school-alpha.example',
+      'admin@kidt-auto.example',
       'ChangeMe!SyntheticAdmin2026',
     );
     const adminPrincipal = await auth.verifyAccessToken(adminLogin.accessToken);
     const org = await admin.getOrganization(adminPrincipal);
-    expect(org.slug).toBe('demo-school-alpha');
+    expect(org.slug).toBe('kid-t-auto-network');
 
     const journeys = await ops.listJourneys(adminPrincipal);
     expect(journeys.length).toBeGreaterThanOrEqual(1);
     const journeyId = journeys[0].id;
     const childId = journeys[0].passengers[0].childId;
 
-    // 2. Driver signs in, sees assigned journey, starts it, sends GPS, records Pickup & Drop
+    // 2. Auto Driver signs in, sees assigned journey, starts it, sends GPS, records Pickup & Drop
     const driverLogin = await auth.login(
-      'driver1@demo-school-alpha.example',
+      'driver1@kidt-auto.example',
       'ChangeMe!SyntheticDriver2026',
     );
     const driverPrincipal = await auth.verifyAccessToken(driverLogin.accessToken);
@@ -88,13 +88,13 @@ describe('End-to-End Platform Flow (Admin -> Driver -> Parent -> Incidents -> Au
 
     // 3. Parent signs in, sees verified child, LIVE GPS, pickup milestone, and lock-screen-safe notifications
     const parentLogin = await auth.login(
-      'guardian1@demo-school-alpha.example',
+      'parent1@kidt-auto.example',
       'ChangeMe!SyntheticGuardian2026',
     );
     const parentPrincipal = await auth.verifyAccessToken(parentLogin.accessToken);
     const myChildren = await mobile.listParentChildren(parentPrincipal);
     expect(myChildren).toHaveLength(1);
-    expect(myChildren[0].fullName).toBe('Synthetic Student One');
+    expect(myChildren[0].fullName).toBe('Aarav Sharma (Synthetic)');
 
     const activeView = await mobile.getParentChildActiveJourney(
       parentPrincipal,
@@ -109,7 +109,7 @@ describe('End-to-End Platform Flow (Admin -> Driver -> Parent -> Incidents -> Au
     expect(parentNotifs.length).toBeGreaterThanOrEqual(2); // JOURNEY_STARTED + PICKUP
     // Lock-screen privacy invariant: child full name must NOT appear in notification body
     for (const n of parentNotifs) {
-      expect(n.body).not.toContain('Synthetic Student One');
+      expect(n.body).not.toContain('Aarav Sharma');
     }
 
     // 4. Driver completes journey -> live location immediately stops & is hidden from Parent
