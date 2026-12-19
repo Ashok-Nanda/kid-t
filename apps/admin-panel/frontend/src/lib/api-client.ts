@@ -187,17 +187,60 @@ export const adminApi = {
   listChildren(accessToken: string) {
     return apiRequest<ChildRecord[]>('/admin/children', {}, accessToken);
   },
+  createChild(
+    accessToken: string,
+    payload: { displayCode: string; fullName: string; gradeOrGroup?: string },
+  ) {
+    return apiRequest<ChildRecord>(
+      '/admin/children',
+      { method: 'POST', body: JSON.stringify(payload) },
+      accessToken,
+    );
+  },
   listDrivers(accessToken: string) {
     return apiRequest<DriverRecord[]>('/admin/drivers', {}, accessToken);
   },
   listVehicles(accessToken: string) {
     return apiRequest<VehicleRecord[]>('/admin/vehicles', {}, accessToken);
   },
+  createVehicle(
+    accessToken: string,
+    payload: { registrationNumber: string; capacity: number },
+  ) {
+    return apiRequest<VehicleRecord>(
+      '/admin/vehicles',
+      { method: 'POST', body: JSON.stringify(payload) },
+      accessToken,
+    );
+  },
+  approveVehicle(accessToken: string, vehicleId: string) {
+    return apiRequest<VehicleRecord>(
+      `/admin/vehicles/${vehicleId}/status`,
+      { method: 'PATCH', body: JSON.stringify({ status: 'APPROVED' }) },
+      accessToken,
+    );
+  },
   listRoutes(accessToken: string) {
     return apiRequest<RouteRecord[]>('/admin/routes', {}, accessToken);
   },
   listJourneys(accessToken: string) {
     return apiRequest<JourneyRecord[]>('/admin/journeys', {}, accessToken);
+  },
+  createJourney(
+    accessToken: string,
+    payload: {
+      routeId: string;
+      driverId: string;
+      vehicleId: string;
+      serviceDate: string;
+      passengerChildIds: string[];
+    },
+  ) {
+    return apiRequest<JourneyRecord>(
+      '/admin/journeys',
+      { method: 'POST', body: JSON.stringify(payload) },
+      accessToken,
+    );
   },
   publishJourney(accessToken: string, journeyId: string) {
     return apiRequest<JourneyRecord>(

@@ -54,6 +54,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
   List<ChildSummary> _children = const [];
   ChildSummary? _selectedChild;
   ParentActiveJourneyView? _activeJourney;
+  List<NotificationItem> _notifications = const [];
   String? _error;
   bool _loading = false;
 
@@ -90,8 +91,14 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
       _error = null;
     });
     try {
-      final view = await widget.apiClient.getChildActiveJourney(child.id);
-      setState(() => _activeJourney = view);
+      final results = await Future.wait([
+        widget.apiClient.getChildActiveJourney(child.id),
+        widget.apiClient.listNotifications(),
+      ]);
+      setState(() {
+        _activeJourney = results[0] as ParentActiveJourneyView;
+        _notifications = results[1] as List<NotificationItem>;
+      });
     } catch (e) {
       setState(() => _error = e.toString());
     } finally {
@@ -210,6 +217,27 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                               journey: view!.journey!,
                               freshness: freshness,
                               lastLocationAt: view.location?.recordedAt,
+                              actions: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (view.location != null)
+                                    Text(
+                                      'Coords: ${view.location!.latitude.toStringAsFixed(4)}, '
+                                      '${view.location!.longitude.toStringAsFixed(4)}',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFF475569),
+                                      ),
+                                    ),
+                                  const SizedBox(height: 6),
+                                  OutlinedButton.icon(
+                                    onPressed: () =>
+                                        _loadChildJourney(_selectedChild!),
+                                    icon: const Icon(Icons.refresh, size: 16),
+                                    label: const Text('Refresh Status'),
+                                  ),
+                                ],
+                              ),
                             ),
                             const SizedBox(height: 12),
                             const Text(
@@ -229,6 +257,31 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                             else
                               ...view.milestones.map(
                                 (m) => PickupDropMilestoneTile(milestone: m),
+                              ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'Notifications (${_notifications.length})',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 15,
+                              ),
+                            ),
+                            if (_notifications.isEmpty)
+                              const Padding(
+                                padding: EdgeInsets.only(top: 8),
+                                child: Text('No notifications yet.'),
+                              )
+                            else
+                              ..._notifications.map(
+                                (n) => ListTile(
+                                  dense: true,
+                                  leading: const Icon(
+                                    Icons.notifications_none,
+                                    size: 18,
+                                  ),
+                                  title: Text(n.title),
+                                  subtitle: Text(n.body),
+                                ),
                               ),
                           ],
                         ],

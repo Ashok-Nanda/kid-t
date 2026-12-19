@@ -9,8 +9,16 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   app.use(helmet());
+  const corsOrigins = (
+    process.env.CORS_ORIGIN ??
+    'http://localhost:3000,http://127.0.0.1:8081,http://127.0.0.1:8082,http://localhost:8081,http://localhost:8082'
+  )
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: process.env.CORS_ORIGIN ?? 'http://localhost:3000',
+    origin: corsOrigins,
     credentials: true,
   });
 

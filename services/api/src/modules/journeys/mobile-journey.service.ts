@@ -16,6 +16,7 @@ import {
 import { CryptoService } from '../../common/crypto/crypto.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import {
   RecordPickupDropDto,
   SubmitLocationDto,
@@ -43,7 +44,37 @@ export class MobileJourneyService {
     private readonly crypto: CryptoService,
     private readonly audit: AuditService,
     private readonly locationCache: LocationCacheService = new LocationCacheService(),
+    private readonly notifications?: NotificationsService,
   ) {}
+
+  private async notifyVerifiedGuardians(
+    organizationId: string,
+    journeyId: string,
+    childIds: string[],
+    eventType: 'JOURNEY_STARTED' | 'PICKUP' | 'DROP' | 'JOURNEY_COMPLETED',
+  ): Promise<void> {
+    if (!this.notifications || childIds.length === 0) return;
+    const links = await this.prisma.guardianChild.findMany({
+      where: {
+        organizationId,
+        childId: { in: childIds },
+        status: GuardianLinkStatus.VERIFIED,
+        revokedAt: null,
+      },
+      select: { guardianUserId: true },
+    });
+    const guardianIds = Array.from(new Set(links.map((l) => l.guardianUserId)));
+    await Promise.all(
+      guardianIds.map((userId) =>
+        this.notifications!.createSafeMilestoneNotification({
+          organizationId,
+          userId,
+          journeyId,
+          eventType,
+        }),
+      ),
+    );
+  }
 
   // --- Driver Surface ---
 
@@ -170,6 +201,13 @@ export class MobileJourneyService {
       ipAddress,
     });
 
+    await this.notifyVerifiedGuardians(
+      principal.organizationId,
+      updated.id,
+      journey.passengers.map((p) => p.childId),
+      'JOURNEY_STARTED',
+    );
+
     return updated;
   }
 
@@ -279,6 +317,13 @@ export class MobileJourneyService {
       ipAddress,
     });
 
+    await this.notifyVerifiedGuardians(
+      principal.organizationId,
+      journey.id,
+      [dto.childId],
+      dto.eventType,
+    );
+
     return { event, deduplicated: false };
   }
 
@@ -316,6 +361,13 @@ export class MobileJourneyService {
       outcome: 'SUCCESS',
       ipAddress,
     });
+
+    await this.notifyVerifiedGuardians(
+      principal.organizationId,
+      updated.id,
+      journey.passengers.map((p) => p.childId),
+      'JOURNEY_COMPLETED',
+    );
 
     return updated;
   }

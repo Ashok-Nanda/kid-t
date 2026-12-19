@@ -175,4 +175,15 @@ class KidTApiClient {
     );
     await _decode(res);
   }
+
+  Future<List<NotificationItem>> listNotifications({int limit = 20}) async {
+    final res = await _http.get(
+      Uri.parse('$baseUrl/notifications?limit=$limit'),
+      headers: _headers(),
+    );
+    final list = await _decode(res) as List<dynamic>;
+    return list
+        .map((e) => NotificationItem.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
 }
