@@ -7,6 +7,7 @@ Kid T is a child-transport visibility and safety product. Working tagline: **Tru
 - Read `README.md` and relevant files under `docs/` before proposing or changing product behavior.
 - Read `docs/product/end-to-end-flow.md` for journey and event flows.
 - Read `docs/engineering/technology-stack.md` before selecting libraries or creating application code.
+- Follow `docs/engineering/version-control.md` for branches, commits, pull requests and releases.
 - Read `docs/planning/project-checklist.md` and update it when work is completed.
 - Treat requirements and architecture as drafts until the project owner approves them.
 - Record confirmed decisions in `docs/planning/open-questions.md` with rationale and date.
