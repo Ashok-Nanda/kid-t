@@ -22,6 +22,7 @@
 ## Planning
 - [Roadmap](planning/roadmap.md)
 - [Project Delivery Checklist](planning/project-checklist.md)
+- [Team Structure and Work Allocation](planning/team-structure-and-work-allocation.md)
 - [Open Questions and Decision Log](planning/open-questions.md)
 
 All proposed technical choices and unapproved product details must remain clearly labelled until confirmed by the project owner.
