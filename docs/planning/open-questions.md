@@ -1,0 +1,33 @@
+# Open Questions and Decision Log
+
+## Confirmed from prior discussion
+- Working name: **Kid T**.
+- Working concept: **Kids Transport & Tracking**.
+- Working tagline: **Trust. Tracking. Transport.**
+- Platform components: Parent App, Driver App, Admin / School Platform.
+- Initial goals: live location tracking, driver identity verification, pickup/drop updates, and child arrival safety.
+- Preferred logo direction: third iteration; T-derived human-like mark, white symbol on solid dark green, no gradient, no shield, no legs. Exact original asset still needs to be added.
+- GitHub repository: `Ashok-Nanda/kid-t`.
+
+## Decisions still required
+1. Who pays: parent, school, transport operator, or combination?
+2. First launch segment: school buses, private vans, contracted fleets, or all?
+3. Launch geography and applicable jurisdictions?
+4. Exact MVP boundary?
+5. How are children linked to guardians and tracking authorization approved?
+6. Who verifies drivers and which evidence is required?
+7. Is vehicle verification required?
+8. Are routes fixed, dynamically assigned, or both?
+9. What exactly counts as pickup, drop, and safe arrival?
+10. Can multiple guardians track one child?
+11. What happens when GPS/network connectivity is lost?
+12. Location update interval and historical retention?
+13. Map and push notification providers?
+14. Technology stack, database, hosting, and deployment process?
+15. Admin roles and permission boundaries?
+16. Are SOS, geofencing, route optimization, payments, attendance, or school ERP integrations required?
+17. Languages and accessibility requirements?
+18. Expected schools, vehicles, drivers, children, and concurrent journeys?
+
+## Decision rule
+Do not silently turn an open question into a requirement. Record each confirmed decision with owner, date, and rationale.
