@@ -12,7 +12,9 @@ class KidTBrandHeader extends StatelessWidget {
   final String subtitle;
   final Widget? trailing;
 
-  static const Color brandGreen = Color(0xFF0F4C3A);
+  static const Color brandGreen = Color(0xFF0B3B31);
+  static const Color brandTeal = Color(0xFF0D9488);
+  static const Color surfaceCanvas = Color(0xFFF8FAFC);
 
   @override
   Widget build(BuildContext context) {
