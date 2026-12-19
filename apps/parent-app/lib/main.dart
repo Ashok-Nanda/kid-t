@@ -99,6 +99,20 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
     }
   }
 
+  Future<void> _reportIssue() async {
+    await showDialog<bool>(
+      context: context,
+      builder: (_) => IncidentReportDialog(
+        onSubmit: ({required category, required summary}) =>
+            widget.apiClient.reportIncident(
+          journeyId: _activeJourney?.journey?.id,
+          category: category,
+          summary: summary,
+        ),
+      ),
+    );
+  }
+
   Future<void> _signOut() async {
     await widget.apiClient.logout();
     setState(() {
@@ -123,10 +137,21 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
             KidTBrandHeader(
               title: 'Kid T — Parent',
               trailing: _session != null
-                  ? IconButton(
-                      icon: const Icon(Icons.logout, color: Colors.white),
-                      onPressed: _signOut,
-                      tooltip: 'Sign out',
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.report_problem_outlined,
+                              color: Colors.white),
+                          onPressed: _reportIssue,
+                          tooltip: 'Report an issue',
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.logout, color: Colors.white),
+                          onPressed: _signOut,
+                          tooltip: 'Sign out',
+                        ),
+                      ],
                     )
                   : null,
             ),

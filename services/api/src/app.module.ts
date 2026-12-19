@@ -7,6 +7,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
 import { IncidentsModule } from './modules/incidents/incidents.module';
 import { MobileJourneyModule } from './modules/journeys/mobile-journey.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { OperationsModule } from './modules/operations/operations.module';
 
 @Module({
@@ -20,6 +21,7 @@ import { OperationsModule } from './modules/operations/operations.module';
     OperationsModule,
     MobileJourneyModule,
     IncidentsModule,
+    NotificationsModule,
   ],
 })
 export class AppModule {}

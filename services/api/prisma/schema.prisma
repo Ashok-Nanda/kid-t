@@ -113,6 +113,8 @@ model Organization {
   locationSamples     LocationSample[]
   pickupDropEvents    PickupDropEvent[]
   incidents           Incident[]
+  deviceTokens        DeviceToken[]
+  notifications       Notification[]
 
   @@map("organizations")
 }
@@ -471,4 +473,39 @@ model Incident {
 
   @@index([organizationId, status, createdAt(sort: Desc)])
   @@map("incidents")
+}
+
+// --- Notifications & Push Device Registration (Lock-Screen PII Minimized) ---
+
+model DeviceToken {
+  id             String   @id @default(uuid())
+  organizationId String
+  userId         String
+  platform       String   // ios | android | web
+  token          String   @unique
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, userId, isActive])
+  @@map("device_tokens")
+}
+
+model Notification {
+  id             String    @id @default(uuid())
+  organizationId String
+  userId         String
+  journeyId      String?
+  eventType      String
+  title          String
+  body           String    // Must never contain child full names or precise GPS coordinates
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, userId, createdAt(sort: Desc)])
+  @@map("notifications")
 }

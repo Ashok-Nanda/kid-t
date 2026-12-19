@@ -127,6 +127,35 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     }
   }
 
+  Future<void> _sendLocationPing(String journeyId) async {
+    setState(() => _error = null);
+    try {
+      await widget.apiClient.submitLocation(
+        journeyId: journeyId,
+        latitude: 12.9716,
+        longitude: 77.5946,
+        accuracyMeters: 8.0,
+      );
+      setState(() => _statusNote = 'GPS location sample submitted.');
+    } catch (e) {
+      setState(() => _error = e.toString());
+    }
+  }
+
+  Future<void> _reportIncident(String? journeyId) async {
+    await showDialog<bool>(
+      context: context,
+      builder: (_) => IncidentReportDialog(
+        onSubmit: ({required category, required summary}) =>
+            widget.apiClient.reportIncident(
+          journeyId: journeyId,
+          category: category,
+          summary: summary,
+        ),
+      ),
+    );
+  }
+
   Future<void> _completeJourney(String journeyId) async {
     setState(() => _error = null);
     try {
@@ -158,10 +187,25 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
             KidTBrandHeader(
               title: 'Kid T — Driver',
               trailing: _session != null
-                  ? IconButton(
-                      icon: const Icon(Icons.logout, color: Colors.white),
-                      onPressed: _signOut,
-                      tooltip: 'Sign out',
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.report_problem_outlined,
+                              color: Colors.white),
+                          onPressed: () => _reportIncident(
+                            _journeys.isNotEmpty
+                                ? _journeys.first.summary.id
+                                : null,
+                          ),
+                          tooltip: 'Report incident',
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.logout, color: Colors.white),
+                          onPressed: _signOut,
+                          tooltip: 'Sign out',
+                        ),
+                      ],
                     )
                   : null,
             ),
@@ -257,10 +301,27 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                                       ),
                                     ),
                                     const SizedBox(height: 8),
-                                    OutlinedButton(
-                                      onPressed: () =>
-                                          _completeJourney(j.summary.id),
-                                      child: const Text('Complete Journey'),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: OutlinedButton.icon(
+                                            onPressed: () =>
+                                                _sendLocationPing(j.summary.id),
+                                            icon: const Icon(Icons.my_location,
+                                                size: 16),
+                                            label: const Text('GPS Ping'),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            onPressed: () =>
+                                                _completeJourney(j.summary.id),
+                                            child:
+                                                const Text('Complete Journey'),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ],

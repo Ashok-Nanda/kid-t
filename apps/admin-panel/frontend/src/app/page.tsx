@@ -11,6 +11,7 @@ import {
   type AuditEventRecord,
   type ChildRecord,
   type DriverRecord,
+  type IncidentRecord,
   type JourneyRecord,
   type OrganizationMember,
   type OrganizationSummary,
@@ -18,7 +19,14 @@ import {
   type VehicleRecord,
 } from '@/lib/api-client';
 
-type TabKey = 'overview' | 'children' | 'drivers' | 'fleet' | 'journeys' | 'audit';
+type TabKey =
+  | 'overview'
+  | 'children'
+  | 'drivers'
+  | 'fleet'
+  | 'journeys'
+  | 'incidents'
+  | 'audit';
 
 export default function AdminHomePage() {
   const [email, setEmail] = useState('');
@@ -35,6 +43,7 @@ export default function AdminHomePage() {
   const [vehicles, setVehicles] = useState<VehicleRecord[]>([]);
   const [routes, setRoutes] = useState<RouteRecord[]>([]);
   const [journeys, setJourneys] = useState<JourneyRecord[]>([]);
+  const [incidents, setIncidents] = useState<IncidentRecord[]>([]);
   const [auditEvents, setAuditEvents] = useState<AuditEventRecord[]>([]);
 
   const [loading, setLoading] = useState(false);
@@ -49,6 +58,7 @@ export default function AdminHomePage() {
       vehicleData,
       routeData,
       journeyData,
+      incidentData,
       auditData,
     ] = await Promise.all([
       hasPermission(me.role, Permission.ORG_READ)
@@ -72,6 +82,9 @@ export default function AdminHomePage() {
       hasPermission(me.role, Permission.ORG_READ)
         ? adminApi.listJourneys(token)
         : Promise.resolve([]),
+      hasPermission(me.role, Permission.ORG_READ)
+        ? adminApi.listIncidents(token)
+        : Promise.resolve([]),
       hasPermission(me.role, Permission.AUDIT_READ)
         ? adminApi.listAuditEvents(token, 25)
         : Promise.resolve([]),
@@ -84,6 +97,7 @@ export default function AdminHomePage() {
     setVehicles(vehicleData);
     setRoutes(routeData);
     setJourneys(journeyData);
+    setIncidents(incidentData);
     setAuditEvents(auditData);
   }
 
@@ -121,6 +135,25 @@ export default function AdminHomePage() {
     }
   }
 
+  async function handleUpdateIncident(
+    incidentId: string,
+    status: 'ACKNOWLEDGED' | 'RESOLVED',
+  ) {
+    if (!accessToken || !principal) return;
+    setError(null);
+    try {
+      await adminApi.updateIncident(
+        accessToken,
+        incidentId,
+        status,
+        status === 'RESOLVED' ? 'Reviewed and resolved via Admin Panel.' : undefined,
+      );
+      await loadDashboard(accessToken, principal);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update incident.');
+    }
+  }
+
   async function handleSignOut() {
     if (accessToken) {
       try {
@@ -147,6 +180,7 @@ export default function AdminHomePage() {
     { key: 'drivers', label: 'Drivers & Verification', count: drivers.length },
     { key: 'fleet', label: 'Fleet & Routes', count: vehicles.length + routes.length },
     { key: 'journeys', label: 'Journeys', count: journeys.length },
+    { key: 'incidents', label: 'Incidents', count: incidents.length },
     { key: 'audit', label: 'Audit Log', count: auditEvents.length },
   ];
 
@@ -488,6 +522,61 @@ export default function AdminHomePage() {
                                 className="rounded bg-brand-green px-2.5 py-1 text-xs font-medium text-white hover:bg-brand-dark"
                               >
                                 Publish
+                              </button>
+                            )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          {activeTab === 'incidents' && (
+            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h2 className="mb-3 text-base font-semibold text-slate-900">
+                Exceptions & Incident Review ({incidents.length})
+              </h2>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <tr>
+                      <th className="py-2 pr-4">Category</th>
+                      <th className="py-2 pr-4">Summary</th>
+                      <th className="py-2 pr-4">Status</th>
+                      <th className="py-2">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {incidents.map((inc) => (
+                      <tr key={inc.id}>
+                        <td className="py-2 pr-4 font-mono text-xs">{inc.category}</td>
+                        <td className="py-2 pr-4">{inc.summary}</td>
+                        <td className="py-2 pr-4 font-mono text-xs">{inc.status}</td>
+                        <td className="py-2 space-x-2">
+                          {inc.status === 'OPEN' &&
+                            hasPermission(principal.role, Permission.JOURNEY_MANAGE) && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleUpdateIncident(inc.id, 'ACKNOWLEDGED')
+                                }
+                                className="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50"
+                              >
+                                Acknowledge
+                              </button>
+                            )}
+                          {inc.status !== 'RESOLVED' &&
+                            hasPermission(principal.role, Permission.JOURNEY_MANAGE) && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleUpdateIncident(inc.id, 'RESOLVED')
+                                }
+                                className="rounded bg-brand-green px-2 py-1 text-xs text-white hover:bg-brand-dark"
+                              >
+                                Resolve
                               </button>
                             )}
                         </td>

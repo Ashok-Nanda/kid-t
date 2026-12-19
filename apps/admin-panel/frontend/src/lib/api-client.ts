@@ -100,6 +100,16 @@ export interface JourneyRecord {
   passengers: Array<{ childId: string }>;
 }
 
+export interface IncidentRecord {
+  id: string;
+  journeyId: string | null;
+  category: string;
+  status: string;
+  summary: string;
+  resolutionNotes: string | null;
+  createdAt: string;
+}
+
 async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
@@ -193,6 +203,24 @@ export const adminApi = {
     return apiRequest<JourneyRecord>(
       `/admin/journeys/${journeyId}/publish`,
       { method: 'POST' },
+      accessToken,
+    );
+  },
+  listIncidents(accessToken: string) {
+    return apiRequest<IncidentRecord[]>('/admin/incidents', {}, accessToken);
+  },
+  updateIncident(
+    accessToken: string,
+    incidentId: string,
+    status: 'ACKNOWLEDGED' | 'RESOLVED',
+    resolutionNotes?: string,
+  ) {
+    return apiRequest<IncidentRecord>(
+      `/admin/incidents/${incidentId}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ status, resolutionNotes }),
+      },
       accessToken,
     );
   },
