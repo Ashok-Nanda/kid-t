@@ -186,4 +186,103 @@ class KidTApiClient {
         .map((e) => NotificationItem.fromJson(e as Map<String, dynamic>))
         .toList();
   }
+
+  // --- Direct Parent <-> Auto Driver Rides (10-Stage + OTP Gates) ---
+
+  Future<DirectRideView> requestAutoRide({
+    required String childId,
+    required String pickupAddress,
+    required String dropoffAddress,
+    String? instructions,
+  }) async {
+    final res = await _http.post(
+      Uri.parse('$baseUrl/parent/rides'),
+      headers: _headers(),
+      body: jsonEncode({
+        'childId': childId,
+        'pickupAddress': pickupAddress,
+        'dropoffAddress': dropoffAddress,
+        if (instructions != null && instructions.isNotEmpty)
+          'instructions': instructions,
+      }),
+    );
+    return DirectRideView.fromJson(await _decode(res) as Map<String, dynamic>);
+  }
+
+  Future<List<DirectRideView>> listParentRides() async {
+    final res = await _http.get(
+      Uri.parse('$baseUrl/parent/rides'),
+      headers: _headers(),
+    );
+    final list = await _decode(res) as List<dynamic>;
+    return list
+        .map((e) => DirectRideView.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<List<DirectRideView>> listDriverRideRequests() async {
+    final res = await _http.get(
+      Uri.parse('$baseUrl/driver/ride-requests'),
+      headers: _headers(),
+    );
+    final list = await _decode(res) as List<dynamic>;
+    return list
+        .map((e) => DirectRideView.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<DirectRideView> acceptRide(String rideId) async {
+    final res = await _http.post(
+      Uri.parse('$baseUrl/driver/rides/$rideId/accept'),
+      headers: _headers(),
+    );
+    return DirectRideView.fromJson(await _decode(res) as Map<String, dynamic>);
+  }
+
+  Future<void> declineRide(String rideId) async {
+    final res = await _http.post(
+      Uri.parse('$baseUrl/driver/rides/$rideId/decline'),
+      headers: _headers(),
+    );
+    await _decode(res);
+  }
+
+  Future<DirectRideView> advanceRideStage(String rideId, String actionPath) async {
+    final res = await _http.post(
+      Uri.parse('$baseUrl/driver/rides/$rideId/$actionPath'),
+      headers: _headers(),
+    );
+    return DirectRideView.fromJson(await _decode(res) as Map<String, dynamic>);
+  }
+
+  Future<DirectRideView> verifyRideCode(
+    String rideId,
+    String endpoint,
+    String code,
+  ) async {
+    final res = await _http.post(
+      Uri.parse('$baseUrl/driver/rides/$rideId/$endpoint'),
+      headers: _headers(),
+      body: jsonEncode({'code': code}),
+    );
+    return DirectRideView.fromJson(await _decode(res) as Map<String, dynamic>);
+  }
+
+  Future<void> submitDirectRideLocation({
+    required String rideId,
+    required double latitude,
+    required double longitude,
+    double? accuracyMeters,
+  }) async {
+    final res = await _http.post(
+      Uri.parse('$baseUrl/driver/rides/$rideId/location'),
+      headers: _headers(),
+      body: jsonEncode({
+        'latitude': latitude,
+        'longitude': longitude,
+        if (accuracyMeters != null) 'accuracyMeters': accuracyMeters,
+      }),
+    );
+    await _decode(res);
+  }
 }

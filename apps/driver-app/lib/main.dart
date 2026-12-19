@@ -65,6 +65,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
   int _tabIndex = 0;
   bool _onDuty = true;
   List<DriverAssignedJourney> _journeys = const [];
+  List<DirectRideView> _rideRequests = const [];
   String? _error;
   String? _statusNote;
 
@@ -89,11 +90,65 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
 
   Future<void> _refreshJourneys() async {
     try {
-      final journeys = await widget.apiClient.listDriverJourneys();
-      setState(() => _journeys = journeys);
+      final results = await Future.wait([
+        widget.apiClient.listDriverJourneys(),
+        widget.apiClient.listDriverRideRequests(),
+      ]);
+      setState(() {
+        _journeys = results[0] as List<DriverAssignedJourney>;
+        _rideRequests = results[1] as List<DirectRideView>;
+      });
     } catch (e) {
       setState(() => _error = e.toString());
     }
+  }
+
+  Future<void> _promptOtpAndVerify(
+    String rideId,
+    String endpoint,
+    String title,
+  ) async {
+    final codeCtrl = TextEditingController();
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          controller: codeCtrl,
+          keyboardType: TextInputType.number,
+          maxLength: 4,
+          decoration: const InputDecoration(
+            labelText: 'Enter 4-digit Parent / Recipient OTP',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Verify'),
+          ),
+        ],
+      ),
+    );
+    if (submitted == true && codeCtrl.text.trim().length == 4) {
+      setState(() => _error = null);
+      try {
+        await widget.apiClient.verifyRideCode(
+          rideId,
+          endpoint,
+          codeCtrl.text.trim(),
+        );
+        setState(() => _statusNote = '$title succeeded.');
+        await _refreshJourneys();
+      } catch (e) {
+        setState(() => _error = e.toString());
+      }
+    }
+    codeCtrl.dispose();
   }
 
   Future<void> _startJourney(String journeyId) async {
@@ -337,6 +392,157 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           ],
         ),
         const SizedBox(height: 16),
+
+        // Incoming Direct Parent Ride Requests (D11–D13)
+        if (_rideRequests.isNotEmpty) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Parent Ride Requests (${_rideRequests.length})',
+                style:
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              ),
+              TextButton(
+                onPressed: _refreshJourneys,
+                child: const Text('Refresh'),
+              ),
+            ],
+          ),
+          ..._rideRequests.map(
+            (r) => Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: Color(0xFFBAE6FD)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Child ${r.childDisplayCode}',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        Chip(
+                          label: Text(r.status,
+                              style: const TextStyle(fontSize: 11)),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
+                    ),
+                    Text(
+                      '${r.pickupAddress} → ${r.dropoffAddress}',
+                      style: const TextStyle(
+                          fontSize: 12, color: Color(0xFF475569)),
+                    ),
+                    const SizedBox(height: 10),
+                    if (r.status == 'REQUESTED')
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: KidTBrandHeader.brandGreen,
+                              ),
+                              onPressed: () async {
+                                await widget.apiClient.acceptRide(r.id);
+                                await _refreshJourneys();
+                              },
+                              child: const Text('Accept Ride'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton(
+                            onPressed: () async {
+                              await widget.apiClient.declineRide(r.id);
+                              await _refreshJourneys();
+                            },
+                            child: const Text('Decline'),
+                          ),
+                        ],
+                      )
+                    else if (r.status == 'DRIVER_ASSIGNED')
+                      FilledButton(
+                        onPressed: () async {
+                          await widget.apiClient
+                              .advanceRideStage(r.id, 'en-route');
+                          await _refreshJourneys();
+                        },
+                        child: const Text('Start to Pickup'),
+                      )
+                    else if (r.status == 'EN_ROUTE_TO_PICKUP')
+                      FilledButton(
+                        onPressed: () async {
+                          await widget.apiClient
+                              .advanceRideStage(r.id, 'arrived-pickup');
+                          await _refreshJourneys();
+                        },
+                        child: const Text('Arrived at Pickup'),
+                      )
+                    else if (r.status == 'ARRIVED_AT_PICKUP')
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: KidTBrandHeader.brandGreen,
+                        ),
+                        onPressed: () => _promptOtpAndVerify(
+                          r.id,
+                          'verify-pickup',
+                          'Verify Child Pickup OTP',
+                        ),
+                        child: const Text('Enter Pickup OTP'),
+                      )
+                    else if (r.status == 'IN_TRANSIT')
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () =>
+                                  widget.apiClient.submitDirectRideLocation(
+                                rideId: r.id,
+                                latitude: 12.9716,
+                                longitude: 77.5946,
+                                accuracyMeters: 7.5,
+                              ),
+                              child: const Text('GPS Ping'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: FilledButton(
+                              onPressed: () async {
+                                await widget.apiClient
+                                    .advanceRideStage(r.id, 'arrived-dropoff');
+                                await _refreshJourneys();
+                              },
+                              child: const Text('Arrived Drop-off'),
+                            ),
+                          ),
+                        ],
+                      )
+                    else if (r.status == 'ARRIVED_AT_DROPOFF')
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: KidTBrandHeader.brandBlue,
+                        ),
+                        onPressed: () => _promptOtpAndVerify(
+                          r.id,
+                          'verify-handover',
+                          'Verify Authorized Handover OTP',
+                        ),
+                        child: const Text('Enter Handover OTP & Complete'),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
 
         // Next Trip Card
         const Text(

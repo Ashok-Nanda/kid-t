@@ -204,6 +204,51 @@ class NotificationItem {
   }
 }
 
+class DirectRideView {
+  const DirectRideView({
+    required this.id,
+    required this.childDisplayCode,
+    required this.pickupAddress,
+    required this.dropoffAddress,
+    required this.status,
+    this.driverName,
+    this.autoRegistration,
+    this.pickupVerificationCode,
+    this.handoverVerificationCode,
+    this.location,
+    this.freshness = LocationFreshness.unavailable,
+  });
+
+  final String id;
+  final String childDisplayCode;
+  final String pickupAddress;
+  final String dropoffAddress;
+  final String status;
+  final String? driverName;
+  final String? autoRegistration;
+  final String? pickupVerificationCode;
+  final String? handoverVerificationCode;
+  final LocationPoint? location;
+  final LocationFreshness freshness;
+
+  factory DirectRideView.fromJson(Map<String, dynamic> json) {
+    final loc = json['location'] as Map<String, dynamic>?;
+    return DirectRideView(
+      id: json['id'] as String,
+      childDisplayCode: json['childDisplayCode'] as String? ?? '',
+      pickupAddress: json['pickupAddress'] as String? ?? '',
+      dropoffAddress: json['dropoffAddress'] as String? ?? '',
+      status: json['status'] as String? ?? 'REQUESTED',
+      driverName: json['driverName'] as String?,
+      autoRegistration: json['autoRegistration'] as String?,
+      pickupVerificationCode: json['pickupVerificationCode'] as String?,
+      handoverVerificationCode: json['handoverVerificationCode'] as String?,
+      location: loc == null ? null : LocationPoint.fromJson(loc),
+      freshness: LocationFreshness.fromApi(json['freshness'] as String?),
+    );
+  }
+}
+
 class DriverPassengerSummary {
   const DriverPassengerSummary({
     required this.childId,

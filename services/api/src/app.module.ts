@@ -9,6 +9,7 @@ import { IncidentsModule } from './modules/incidents/incidents.module';
 import { MobileJourneyModule } from './modules/journeys/mobile-journey.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { OperationsModule } from './modules/operations/operations.module';
+import { DirectRidesModule } from './modules/rides/direct-rides.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { OperationsModule } from './modules/operations/operations.module';
     MobileJourneyModule,
     IncidentsModule,
     NotificationsModule,
+    DirectRidesModule,
   ],
 })
 export class AppModule {}

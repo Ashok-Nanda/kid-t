@@ -62,6 +62,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
   List<ChildSummary> _children = const [];
   ChildSummary? _selectedChild;
   ParentActiveJourneyView? _activeJourney;
+  List<DirectRideView> _directRides = const [];
   List<NotificationItem> _notifications = const [];
   String? _error;
   bool _loading = false;
@@ -102,16 +103,75 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
       final results = await Future.wait([
         widget.apiClient.getChildActiveJourney(child.id),
         widget.apiClient.listNotifications(),
+        widget.apiClient.listParentRides(),
       ]);
       setState(() {
         _activeJourney = results[0] as ParentActiveJourneyView;
         _notifications = results[1] as List<NotificationItem>;
+        _directRides = results[2] as List<DirectRideView>;
       });
     } catch (e) {
       setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _openBookRideDialog() async {
+    if (_selectedChild == null) return;
+    final pickupCtrl = TextEditingController(text: 'Green Park Gate, North Zone');
+    final dropCtrl = TextEditingController(text: 'Main Road Tuition Center');
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Book an Auto Ride'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: pickupCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Pickup Address',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: dropCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Drop-off Address',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Request Auto'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && _selectedChild != null) {
+      try {
+        await widget.apiClient.requestAutoRide(
+          childId: _selectedChild!.id,
+          pickupAddress: pickupCtrl.text.trim(),
+          dropoffAddress: dropCtrl.text.trim(),
+        );
+        await _loadChildJourney(_selectedChild!);
+        if (mounted) setState(() => _tabIndex = 1);
+      } catch (e) {
+        if (mounted) setState(() => _error = e.toString());
+      }
+    }
+    pickupCtrl.dispose();
+    dropCtrl.dispose();
   }
 
   Future<void> _reportIssue() async {
@@ -328,7 +388,17 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
           ),
         const SizedBox(height: 16),
 
-        // 2x2 Quick Action Grid (matching parent.png)
+        // 2x2 Quick Action Grid (matching parent.png + Book a Ride P10)
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: KidTBrandHeader.brandBlue,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+          ),
+          onPressed: _selectedChild == null ? null : _openBookRideDialog,
+          icon: const Icon(Icons.electric_rickshaw),
+          label: const Text('Book an Auto Ride'),
+        ),
+        const SizedBox(height: 14),
         GridView.count(
           crossAxisCount: 2,
           shrinkWrap: true,
@@ -419,6 +489,93 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
         if (_loading)
           const Center(child: CircularProgressIndicator())
         else ...[
+          if (_directRides.isNotEmpty) ...[
+            Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: Color(0xFFBAE6FD)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Direct Auto Ride Status',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w700, fontSize: 14),
+                        ),
+                        Chip(
+                          label: Text(_directRides.first.status,
+                              style: const TextStyle(fontSize: 11)),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
+                    ),
+                    Text(
+                      '${_directRides.first.pickupAddress} → ${_directRides.first.dropoffAddress}',
+                      style: const TextStyle(
+                          fontSize: 12, color: Color(0xFF475569)),
+                    ),
+                    if (_directRides.first.driverName != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          'Driver: ${_directRides.first.driverName} · Auto ${_directRides.first.autoRegistration ?? ''}',
+                          style: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFECFDF5),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              'Pickup OTP: ${_directRides.first.pickupVerificationCode ?? '—'}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                                color: Color(0xFF0F6A3B),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE0F2FE),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              'Handover OTP: ${_directRides.first.handoverVerificationCode ?? '—'}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                                color: Color(0xFF1056A3),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           // Visual Live Auto Map Card (matching parent.png Tracking screen)
           Container(
             padding: const EdgeInsets.all(18),
