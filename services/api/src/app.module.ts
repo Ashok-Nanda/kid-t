@@ -1,0 +1,25 @@
+import { Module } from '@nestjs/common';
+import { CryptoModule } from './common/crypto/crypto.module';
+import { PrismaModule } from './common/prisma/prisma.module';
+import { AdminModule } from './modules/admin/admin.module';
+import { AuditModule } from './modules/audit/audit.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { HealthModule } from './modules/health/health.module';
+import { IncidentsModule } from './modules/incidents/incidents.module';
+import { MobileJourneyModule } from './modules/journeys/mobile-journey.module';
+import { OperationsModule } from './modules/operations/operations.module';
+
+@Module({
+  imports: [
+    CryptoModule,
+    PrismaModule,
+    AuditModule,
+    HealthModule,
+    AuthModule,
+    AdminModule,
+    OperationsModule,
+    MobileJourneyModule,
+    IncidentsModule,
+  ],
+})
+export class AppModule {}

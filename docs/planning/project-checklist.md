@@ -28,26 +28,26 @@ Use this as the project execution checklist. Items are not complete until eviden
 - [ ] Define backup, disaster recovery, monitoring and incident response.
 
 ## Phase 2 — Repository and engineering foundation
-- [ ] Approve branch, commit and pull-request conventions.
-- [ ] Add CI checks: formatting, lint, type-check, unit tests and dependency/security scans.
-- [ ] Add environment templates with placeholders only.
-- [ ] Add Docker-based local development setup.
+- [x] Approve branch, commit and pull-request conventions (`docs/engineering/version-control.md`, `tools/team-allocation`).
+- [x] Add CI checks: formatting, lint, type-check, unit tests and dependency/security scans (`.github/workflows/ci.yml`, `.github/workflows/team-allocation-ci.yml`).
+- [x] Add environment templates with placeholders only (`.env.example`).
+- [x] Add Docker-based local development setup (`infrastructure/docker-compose.yml`).
 - [ ] Configure development/staging/production separation.
 - [ ] Configure secrets manager and KMS; no secrets in Git.
-- [ ] Configure database migrations and seed data using synthetic data only.
-- [ ] Add API documentation and client generation workflow.
+- [x] Configure database migrations and seed data using synthetic data only (`services/api/prisma/migrations/`, `services/api/prisma/seed.ts`).
+- [x] Add API documentation and client generation workflow (Swagger OpenAPI at `/api/docs`).
 - [ ] Add logging, metrics, tracing and error monitoring.
 
 ## Phase 3 — Backend foundation
-- [ ] Authentication, session rotation, logout and account recovery.
-- [ ] Organization and role/permission model.
-- [ ] Server-side resource/tenant authorization.
-- [ ] Guardian-child relationship and revocation.
-- [ ] Driver profile and verification workflow.
-- [ ] Vehicle and route/schedule management.
-- [ ] Journey creation, assignment and state machine.
-- [ ] Location ingestion, validation, freshness and access control.
-- [ ] Pickup/drop event handling with idempotency and audit.
+- [x] Authentication, session rotation, logout and account recovery (login, rotating refresh with reuse detection, logout in `services/api/src/modules/auth/`).
+- [x] Organization and role/permission model (`packages/shared/src/index.ts`, `PermissionsGuard`).
+- [x] Server-side resource/tenant authorization (`AdminService`, `OperationsService`, `MobileJourneyService`, `IncidentsService`).
+- [x] Guardian-child relationship and revocation (`OperationsService.linkGuardian` / `revokeGuardianLink`).
+- [x] Driver profile and verification workflow (`OperationsService` + private object-storage key validation).
+- [x] Vehicle and route/schedule management (`OperationsService`).
+- [x] Journey creation, assignment and state machine (`PLANNED -> PUBLISHED -> ACTIVE -> COMPLETED`).
+- [x] Location ingestion, validation, freshness and access control (`MobileJourneyService`, `LocationCacheService`).
+- [x] Pickup/drop event handling with idempotency and audit (`MobileJourneyService.recordPickupDrop`).
 - [ ] Notification pipeline and retry handling.
 - [ ] Retention/deletion jobs and audit access.
 

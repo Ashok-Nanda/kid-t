@@ -1,0 +1,474 @@
+// Kid T — Slot 2 + Slot 3 Schema (PostgreSQL + PostGIS)
+// Sensitive PII fields (email, phone, child full name, driver license) are stored
+// AES-256-GCM encrypted at the application layer; exact-match lookups use keyed
+// HMAC-SHA-256 blind indexes. Verification evidence stores private object keys only.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum OrganizationRole {
+  PLATFORM_ADMIN
+  ORG_ADMIN
+  TRANSPORT_COORDINATOR
+  SAFETY_REVIEWER
+  DRIVER
+  GUARDIAN
+}
+
+enum MembershipStatus {
+  ACTIVE
+  INVITED
+  REVOKED
+}
+
+enum AuditOutcome {
+  SUCCESS
+  DENIED
+  FAILURE
+}
+
+enum GuardianLinkStatus {
+  PENDING
+  VERIFIED
+  REVOKED
+}
+
+enum DriverVerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+  SUSPENDED
+}
+
+enum VehicleStatus {
+  PENDING
+  APPROVED
+  SUSPENDED
+  RETIRED
+}
+
+enum JourneyStatus {
+  PLANNED
+  PUBLISHED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum PickupDropEventType {
+  PICKUP
+  DROP
+}
+
+enum IncidentCategory {
+  MISSED_PICKUP
+  INCORRECT_DROP
+  LATE_JOURNEY
+  GPS_OUTAGE
+  DISPUTED_EVENT
+  VEHICLE_BREAKDOWN
+  OTHER
+}
+
+enum IncidentStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+model Organization {
+  id        String             @id @default(uuid())
+  slug      String             @unique
+  name      String
+  timezone  String             @default("UTC")
+  status    OrganizationStatus @default(ACTIVE)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  memberships         OrganizationMembership[]
+  sessions            Session[]
+  auditEvents         AuditEvent[]
+  children            Child[]
+  guardianLinks       GuardianChild[]
+  drivers             Driver[]
+  driverVerifications DriverVerification[]
+  vehicles            Vehicle[]
+  routes              Route[]
+  routeStops          RouteStop[]
+  schedules           Schedule[]
+  journeys            Journey[]
+  journeyPassengers   JourneyPassenger[]
+  locationSamples     LocationSample[]
+  pickupDropEvents    PickupDropEvent[]
+  incidents           Incident[]
+
+  @@map("organizations")
+}
+
+model User {
+  id              String   @id @default(uuid())
+  displayName     String
+  emailEncrypted  String
+  emailBlindIndex String   @unique
+  phoneEncrypted  String?
+  passwordHash    String   // Argon2id hash (never SHA-256)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  memberships             OrganizationMembership[]
+  sessions                Session[]
+  auditEvents             AuditEvent[]             @relation("AuditActor")
+  guardianLinks           GuardianChild[]          @relation("GuardianUser")
+  verifiedGuardianLinks   GuardianChild[]          @relation("GuardianVerifier")
+  driverProfiles          Driver[]
+  reviewedVerifications   DriverVerification[]     @relation("VerificationReviewer")
+
+  @@map("users")
+}
+
+model OrganizationMembership {
+  id             String           @id @default(uuid())
+  organizationId String
+  userId         String
+  role           OrganizationRole
+  status         MembershipStatus @default(ACTIVE)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([organizationId, role])
+  @@map("organization_memberships")
+}
+
+model Session {
+  id                  String    @id @default(uuid())
+  userId              String
+  organizationId      String
+  refreshTokenHash    String    @unique
+  userAgent           String?
+  ipAddress           String?
+  expiresAt           DateTime
+  revokedAt           DateTime?
+  replacedBySessionId String?
+  createdAt           DateTime  @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([userId, organizationId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model AuditEvent {
+  id             String            @id @default(uuid())
+  organizationId String?
+  actorUserId    String?
+  actorRole      OrganizationRole?
+  action         String
+  resourceType   String
+  resourceId     String?
+  outcome        AuditOutcome
+  metadata       Json?
+  ipAddress      String?
+  createdAt      DateTime          @default(now())
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  actor        User?         @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([actorUserId, createdAt(sort: Desc)])
+  @@index([action, createdAt(sort: Desc)])
+  @@map("audit_events")
+}
+
+// --- Slot 3: Core Transport Operations ---
+
+model Child {
+  id                String   @id @default(uuid())
+  organizationId    String
+  displayCode       String
+  fullNameEncrypted String
+  gradeOrGroup      String?
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  guardianLinks     GuardianChild[]
+  journeyPassengers JourneyPassenger[]
+
+  @@unique([organizationId, displayCode])
+  @@index([organizationId, isActive])
+  @@map("children")
+}
+
+model GuardianChild {
+  id               String             @id @default(uuid())
+  organizationId   String
+  guardianUserId   String
+  childId          String
+  relationship     String
+  status           GuardianLinkStatus @default(PENDING)
+  proofReference   String?
+  verifiedByUserId String?
+  verifiedAt       DateTime?
+  revokedAt        DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  guardian     User         @relation("GuardianUser", fields: [guardianUserId], references: [id], onDelete: Cascade)
+  child        Child        @relation(fields: [childId], references: [id], onDelete: Cascade)
+  verifiedBy   User?        @relation("GuardianVerifier", fields: [verifiedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, guardianUserId, childId])
+  @@index([organizationId, childId, status])
+  @@map("guardian_children")
+}
+
+model Driver {
+  id                     String                   @id @default(uuid())
+  organizationId         String
+  userId                 String
+  licenseNumberEncrypted String
+  verificationStatus     DriverVerificationStatus @default(PENDING)
+  isActive               Boolean                  @default(true)
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime                 @updatedAt
+
+  organization  Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verifications DriverVerification[]
+  journeys      Journey[]
+
+  @@unique([organizationId, userId])
+  @@index([organizationId, verificationStatus])
+  @@map("drivers")
+}
+
+model DriverVerification {
+  id                String                   @id @default(uuid())
+  organizationId    String
+  driverId          String
+  evidenceObjectKey String                   // Private object-storage key only (never public URL)
+  status            DriverVerificationStatus @default(PENDING)
+  reviewerUserId    String?
+  reviewNotes       String?
+  reviewedAt        DateTime?
+  expiresAt         DateTime?
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  driver       Driver       @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  reviewer     User?        @relation("VerificationReviewer", fields: [reviewerUserId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, driverId, status])
+  @@map("driver_verifications")
+}
+
+model Vehicle {
+  id                 String        @id @default(uuid())
+  organizationId     String
+  registrationNumber String
+  capacity           Int
+  status             VehicleStatus @default(PENDING)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  journeys     Journey[]
+
+  @@unique([organizationId, registrationNumber])
+  @@index([organizationId, status])
+  @@map("vehicles")
+}
+
+model Route {
+  id             String   @id @default(uuid())
+  organizationId String
+  code           String
+  name           String
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  stops        RouteStop[]
+  schedules    Schedule[]
+  journeys     Journey[]
+
+  @@unique([organizationId, code])
+  @@map("routes")
+}
+
+model RouteStop {
+  id             String   @id @default(uuid())
+  organizationId String
+  routeId        String
+  sequence       Int
+  name           String
+  latitude       Float
+  longitude      Float
+  createdAt      DateTime @default(now())
+
+  organization     Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  route            Route              @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  pickupPassengers JourneyPassenger[] @relation("PickupStop")
+  dropPassengers   JourneyPassenger[] @relation("DropStop")
+
+  @@unique([routeId, sequence])
+  @@index([organizationId, routeId])
+  @@map("route_stops")
+}
+
+model Schedule {
+  id               String   @id @default(uuid())
+  organizationId   String
+  routeId          String
+  name             String
+  daysOfWeek       String[]
+  departureTimeUtc String
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  route        Route        @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  journeys     Journey[]
+
+  @@index([organizationId, routeId])
+  @@map("schedules")
+}
+
+model Journey {
+  id             String        @id @default(uuid())
+  organizationId String
+  routeId        String
+  scheduleId     String?
+  driverId       String
+  vehicleId      String
+  serviceDate    DateTime
+  status         JourneyStatus @default(PLANNED)
+  startedAt      DateTime?
+  completedAt    DateTime?
+  cancelledAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  route        Route              @relation(fields: [routeId], references: [id], onDelete: Restrict)
+  schedule     Schedule?          @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  driver       Driver             @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  vehicle      Vehicle            @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  passengers       JourneyPassenger[]
+  locationSamples  LocationSample[]
+  pickupDropEvents PickupDropEvent[]
+  incidents        Incident[]
+
+  @@index([organizationId, serviceDate, status])
+  @@index([driverId, status])
+  @@map("journeys")
+}
+
+model JourneyPassenger {
+  id             String   @id @default(uuid())
+  organizationId String
+  journeyId      String
+  childId        String
+  pickupStopId   String?
+  dropStopId     String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  journey      Journey      @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  child        Child        @relation(fields: [childId], references: [id], onDelete: Cascade)
+  pickupStop   RouteStop?   @relation("PickupStop", fields: [pickupStopId], references: [id], onDelete: SetNull)
+  dropStop     RouteStop?   @relation("DropStop", fields: [dropStopId], references: [id], onDelete: SetNull)
+
+  @@unique([journeyId, childId])
+  @@index([organizationId, childId])
+  @@map("journey_passengers")
+}
+
+// --- Slot 4: Active Journey Location & Idempotent Pickup/Drop Events ---
+
+model LocationSample {
+  id             String   @id @default(uuid())
+  organizationId String
+  journeyId      String
+  driverId       String
+  latitude       Float
+  longitude      Float
+  accuracyMeters Float?
+  recordedAt     DateTime
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  journey      Journey      @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+
+  @@index([journeyId, recordedAt(sort: Desc)])
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@map("location_samples")
+}
+
+model PickupDropEvent {
+  id             String              @id @default(uuid())
+  organizationId String
+  journeyId      String
+  childId        String
+  stopId         String?
+  actorUserId    String
+  eventType      PickupDropEventType
+  idempotencyKey String
+  notes          String?
+  recordedAt     DateTime
+  createdAt      DateTime            @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  journey      Journey      @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+
+  @@unique([journeyId, idempotencyKey])
+  @@index([organizationId, journeyId, childId])
+  @@map("pickup_drop_events")
+}
+
+// --- Slot 5: Exception & Incident Escalation ---
+
+model Incident {
+  id               String           @id @default(uuid())
+  organizationId   String
+  journeyId        String?
+  reportedByUserId String
+  category         IncidentCategory
+  status           IncidentStatus   @default(OPEN)
+  summary          String
+  resolutionNotes  String?
+  resolvedByUserId String?
+  resolvedAt       DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  journey      Journey?     @relation(fields: [journeyId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status, createdAt(sort: Desc)])
+  @@map("incidents")
+}

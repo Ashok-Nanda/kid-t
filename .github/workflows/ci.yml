@@ -1,0 +1,57 @@
+name: Kid T — Platform CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npm --workspace @kid-t/api run prisma:generate
+
+      - name: Build shared, API, and Admin Panel
+        run: npm run build
+
+      - name: Typecheck workspaces
+        run: npm run typecheck
+
+      - name: Run governance and API test suites
+        run: npm run test:all
+
+  flutter-analyze-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: "stable"
+
+      - name: Analyze & test shared Flutter kit
+        working-directory: packages/shared/flutter_kit
+        run: flutter pub get && flutter analyze && flutter test
+
+      - name: Analyze & test Parent App
+        working-directory: apps/parent-app
+        run: flutter pub get && flutter analyze && flutter test
+
+      - name: Analyze & test Driver App
+        working-directory: apps/driver-app
+        run: flutter pub get && flutter analyze && flutter test

@@ -1,0 +1,723 @@
+{
+  "schemaVersion": "1.0.0",
+  "sourceDocuments": [
+    "docs/planning/team-structure-and-work-allocation.md",
+    "docs/engineering/version-control.md",
+    "AGENTS.md",
+    "README.md"
+  ],
+  "status": "Proposed team plan. No individual names, GitHub accounts, hiring commitments or delivery dates have been assigned.",
+  "roleSlots": [
+    {
+      "id": "product_owner",
+      "name": "Product Owner",
+      "kind": "core",
+      "suggestedCapacity": 1,
+      "partTime": false,
+      "sharedInitially": false,
+      "mandatoryIndependent": false,
+      "aliases": ["Product Owner"],
+      "subRoles": [],
+      "primaryOwnership": "Product decisions, priorities, acceptance and scope",
+      "mainOutputs": ["Approved MVP", "decisions", "acceptance criteria"]
+    },
+    {
+      "id": "pm_ba",
+      "name": "Project Manager / Business Analyst",
+      "kind": "core",
+      "suggestedCapacity": 1,
+      "partTime": false,
+      "sharedInitially": false,
+      "mandatoryIndependent": false,
+      "aliases": ["PM/BA", "Project Manager / Business Analyst"],
+      "subRoles": [],
+      "primaryOwnership": "Delivery coordination, requirements, dependencies and risks",
+      "mainOutputs": ["Backlog", "sprint plan", "status and decision log"]
+    },
+    {
+      "id": "ui_ux_designer",
+      "name": "UI/UX Designer",
+      "kind": "core",
+      "suggestedCapacity": 1,
+      "partTime": false,
+      "sharedInitially": false,
+      "mandatoryIndependent": false,
+      "aliases": ["Designer", "UI/UX Designer"],
+      "subRoles": [],
+      "primaryOwnership": "Parent, Driver and Admin user experience",
+      "mainOutputs": ["Flows", "wireframes", "design system and approved screens"]
+    },
+    {
+      "id": "backend_engineer",
+      "name": "Backend/API Engineers",
+      "kind": "core",
+      "suggestedCapacity": 2,
+      "partTime": false,
+      "sharedInitially": false,
+      "mandatoryIndependent": false,
+      "aliases": ["Backend", "Backend/API Engineers", "Backend Lead", "Backend Engineer"],
+      "subRoles": ["Backend Lead", "Backend Engineer"],
+      "primaryOwnership": "NestJS modules, API contracts, authorization, database and real-time services",
+      "mainOutputs": ["APIs", "migrations", "tests", "OpenAPI docs"]
+    },
+    {
+      "id": "flutter_engineer",
+      "name": "Flutter Engineers",
+      "kind": "core",
+      "suggestedCapacity": 2,
+      "partTime": false,
+      "sharedInitially": false,
+      "mandatoryIndependent": false,
+      "aliases": [
+        "Flutter",
+        "Flutter Engineers",
+        "Flutter Lead",
+        "Driver Flutter Engineer",
+        "Parent Flutter Engineer"
+      ],
+      "subRoles": ["Flutter Lead", "Driver Flutter Engineer", "Parent Flutter Engineer"],
+      "primaryOwnership": "Parent App and Driver App",
+      "mainOutputs": ["Mobile features", "GPS", "notifications", "app tests"]
+    },
+    {
+      "id": "admin_web_engineer",
+      "name": "Admin Web Engineer",
+      "kind": "core",
+      "suggestedCapacity": 1,
+      "partTime": false,
+      "sharedInitially": false,
+      "mandatoryIndependent": false,
+      "aliases": ["Admin Engineer", "Admin Web Engineer"],
+      "subRoles": [],
+      "primaryOwnership": "Next.js Admin / School Panel frontend",
+      "mainOutputs": ["Admin screens", "forms", "dashboards and API integration"]
+    },
+    {
+      "id": "qa_engineer",
+      "name": "QA Engineer",
+      "kind": "core",
+      "suggestedCapacity": 1,
+      "partTime": false,
+      "sharedInitially": false,
+      "mandatoryIndependent": true,
+      "aliases": ["QA", "QA Lead", "QA Engineer"],
+      "subRoles": ["QA Lead", "QA"],
+      "primaryOwnership": "Test strategy, automation, regression and release verification",
+      "mainOutputs": ["Test cases", "automated suites", "defect reports and sign-off"]
+    },
+    {
+      "id": "devops_engineer",
+      "name": "DevOps / Platform Engineer",
+      "kind": "core",
+      "suggestedCapacity": 1,
+      "partTime": false,
+      "sharedInitially": true,
+      "mandatoryIndependent": false,
+      "aliases": ["DevOps", "DevOps Lead", "DevOps / Platform Engineer"],
+      "subRoles": ["DevOps Lead", "DevOps"],
+      "primaryOwnership": "Environments, CI/CD, monitoring, backups and deployment",
+      "mainOutputs": ["Infrastructure", "pipelines", "alerts and runbooks"]
+    },
+    {
+      "id": "security_reviewer",
+      "name": "Security / Privacy Reviewer",
+      "kind": "shared_specialist",
+      "suggestedCapacity": 1,
+      "partTime": false,
+      "sharedInitially": true,
+      "mandatoryIndependent": true,
+      "aliases": ["Security", "Security Reviewer", "Security/Privacy Reviewer", "Security / Privacy Reviewer"],
+      "subRoles": [],
+      "primaryOwnership": "Threat model, access control, encryption and privacy review",
+      "mainOutputs": ["Security findings", "risk sign-off and remediation tracking"]
+    },
+    {
+      "id": "operations_rep",
+      "name": "School / Transport Operations Representative",
+      "kind": "core",
+      "suggestedCapacity": 1,
+      "partTime": true,
+      "sharedInitially": false,
+      "mandatoryIndependent": false,
+      "aliases": [
+        "Operations",
+        "Operations Representative",
+        "School / Transport Operations Representative"
+      ],
+      "subRoles": [],
+      "primaryOwnership": "Validate real operating procedures and exception handling",
+      "mainOutputs": ["Operational rules", "pilot feedback and workflow approval"]
+    }
+  ],
+  "roleCombinationRules": {
+    "allowCombiningRoles": true,
+    "description": "For a smaller team, combine roles only where workload permits; do not remove QA or independent security review for child/location-sensitive features.",
+    "mandatoryQaTriggers": {
+      "slotInProgressOrCompletedFrom": 1,
+      "minSprintsCount": 1,
+      "activeWorkItemStatuses": ["In Progress", "In Review", "QA / Verification", "Done"]
+    },
+    "independentSecurityReviewRequired": true,
+    "placeholderTokens": [
+      "tbd",
+      "todo",
+      "unassigned",
+      "placeholder",
+      "none",
+      "n/a",
+      "example",
+      "fake",
+      "dummy",
+      "your-name",
+      "your-github-username",
+      "@placeholder",
+      "@example",
+      "@tbd"
+    ]
+  },
+  "ownershipWorkstreams": [
+    {
+      "id": "product-scope-and-mvp",
+      "name": "Product scope and MVP",
+      "workItemWorkstream": "Product",
+      "accountableRole": "Product Owner",
+      "supportingRoles": ["PM/BA", "Operations"]
+    },
+    {
+      "id": "requirements-and-user-journeys",
+      "name": "Requirements and user journeys",
+      "workItemWorkstream": "Product",
+      "accountableRole": "PM/BA",
+      "supportingRoles": ["Product Owner", "Designer", "Operations"]
+    },
+    {
+      "id": "brand-and-ui-ux",
+      "name": "Brand and UI/UX",
+      "workItemWorkstream": "Design",
+      "accountableRole": "UI/UX Designer",
+      "supportingRoles": ["Product Owner", "all app leads"]
+    },
+    {
+      "id": "backend-architecture-and-apis",
+      "name": "Backend architecture and APIs",
+      "workItemWorkstream": "Backend",
+      "accountableRole": "Backend Lead",
+      "supportingRoles": ["Backend Engineer", "DevOps", "Security"]
+    },
+    {
+      "id": "identity-roles-and-guardian-child-access",
+      "name": "Identity, roles and guardian-child access",
+      "workItemWorkstream": "Backend",
+      "accountableRole": "Backend Lead",
+      "supportingRoles": ["Security Reviewer", "QA"]
+    },
+    {
+      "id": "driver-verification",
+      "name": "Driver verification",
+      "workItemWorkstream": "Backend",
+      "accountableRole": "Backend Lead",
+      "supportingRoles": ["Admin Engineer", "Operations", "QA"]
+    },
+    {
+      "id": "journey-route-and-assignment",
+      "name": "Journey, route and assignment",
+      "workItemWorkstream": "Backend",
+      "accountableRole": "Backend Lead",
+      "supportingRoles": ["Admin Engineer", "Flutter Engineers", "Operations"]
+    },
+    {
+      "id": "live-gps-and-real-time-delivery",
+      "name": "Live GPS and real-time delivery",
+      "workItemWorkstream": "Backend",
+      "accountableRole": "Backend Lead",
+      "supportingRoles": ["Driver Flutter Engineer", "Parent Flutter Engineer", "DevOps", "QA"]
+    },
+    {
+      "id": "parent-app",
+      "name": "Parent App",
+      "workItemWorkstream": "Parent App",
+      "accountableRole": "Flutter Lead",
+      "supportingRoles": ["Designer", "Backend", "QA"]
+    },
+    {
+      "id": "driver-app",
+      "name": "Driver App",
+      "workItemWorkstream": "Driver App",
+      "accountableRole": "Flutter Lead",
+      "supportingRoles": ["Backend", "Operations", "QA"]
+    },
+    {
+      "id": "admin-school-panel-frontend",
+      "name": "Admin / School Panel frontend",
+      "workItemWorkstream": "Admin",
+      "accountableRole": "Admin Web Engineer",
+      "supportingRoles": ["Designer", "Backend", "QA"]
+    },
+    {
+      "id": "admin-api-admin-workflows",
+      "name": "Admin API/admin workflows",
+      "workItemWorkstream": "Backend",
+      "accountableRole": "Backend Lead",
+      "supportingRoles": ["Admin Web Engineer", "QA"]
+    },
+    {
+      "id": "database-and-data-protection",
+      "name": "Database and data protection",
+      "workItemWorkstream": "Backend",
+      "accountableRole": "Backend Lead",
+      "supportingRoles": ["Security Reviewer", "DevOps"]
+    },
+    {
+      "id": "test-automation-and-release-quality",
+      "name": "Test automation and release quality",
+      "workItemWorkstream": "QA",
+      "accountableRole": "QA Lead",
+      "supportingRoles": ["All engineering leads"]
+    },
+    {
+      "id": "cicd-environments-and-monitoring",
+      "name": "CI/CD, environments and monitoring",
+      "workItemWorkstream": "DevOps",
+      "accountableRole": "DevOps Lead",
+      "supportingRoles": ["Backend Lead", "QA"]
+    },
+    {
+      "id": "pilot-operations-and-support",
+      "name": "Pilot operations and support",
+      "workItemWorkstream": "Operations",
+      "accountableRole": "Operations Representative",
+      "supportingRoles": ["Product Owner", "PM/BA", "QA"]
+    }
+  ],
+  "workItemWorkstreams": [
+    {
+      "name": "Product",
+      "label": "workstream:product",
+      "accountableRoles": ["Product Owner", "PM/BA"],
+      "defaultReviewerRole": "Product Owner",
+      "mappedWorkstreams": [
+        "Product scope and MVP",
+        "Requirements and user journeys"
+      ]
+    },
+    {
+      "name": "Design",
+      "label": "workstream:design",
+      "accountableRoles": ["UI/UX Designer"],
+      "defaultReviewerRole": "UI/UX Designer",
+      "mappedWorkstreams": [
+        "Brand and UI/UX"
+      ]
+    },
+    {
+      "name": "Backend",
+      "label": "workstream:backend",
+      "accountableRoles": ["Backend Lead"],
+      "defaultReviewerRole": "Backend Lead",
+      "mappedWorkstreams": [
+        "Backend architecture and APIs",
+        "Identity, roles and guardian-child access",
+        "Driver verification",
+        "Journey, route and assignment",
+        "Live GPS and real-time delivery",
+        "Admin API/admin workflows",
+        "Database and data protection"
+      ]
+    },
+    {
+      "name": "Parent App",
+      "label": "workstream:parent-app",
+      "accountableRoles": ["Flutter Lead"],
+      "defaultReviewerRole": "Flutter Lead",
+      "mappedWorkstreams": [
+        "Parent App"
+      ]
+    },
+    {
+      "name": "Driver App",
+      "label": "workstream:driver-app",
+      "accountableRoles": ["Flutter Lead"],
+      "defaultReviewerRole": "Flutter Lead",
+      "mappedWorkstreams": [
+        "Driver App"
+      ]
+    },
+    {
+      "name": "Admin",
+      "label": "workstream:admin",
+      "accountableRoles": ["Admin Web Engineer", "Backend Lead"],
+      "defaultReviewerRole": "Admin Web Engineer",
+      "mappedWorkstreams": [
+        "Admin / School Panel frontend",
+        "Admin API/admin workflows"
+      ]
+    },
+    {
+      "name": "QA",
+      "label": "workstream:qa",
+      "accountableRoles": ["QA Lead"],
+      "defaultReviewerRole": "QA Lead",
+      "mappedWorkstreams": [
+        "Test automation and release quality"
+      ]
+    },
+    {
+      "name": "DevOps",
+      "label": "workstream:devops",
+      "accountableRoles": ["DevOps Lead"],
+      "defaultReviewerRole": "DevOps Lead",
+      "mappedWorkstreams": [
+        "CI/CD, environments and monitoring"
+      ]
+    },
+    {
+      "name": "Security",
+      "label": "workstream:security",
+      "accountableRoles": ["Security Reviewer"],
+      "defaultReviewerRole": "Security Reviewer",
+      "mappedWorkstreams": []
+    },
+    {
+      "name": "Operations",
+      "label": "workstream:operations",
+      "accountableRoles": ["Operations Representative"],
+      "defaultReviewerRole": "Operations Representative",
+      "mappedWorkstreams": [
+        "Pilot operations and support"
+      ]
+    }
+  ],
+  "deliverySlots": [
+    {
+      "id": "slot-0",
+      "number": 0,
+      "name": "Discovery and decisions",
+      "leads": ["Product Owner", "PM/BA"],
+      "leadRoleIds": ["product_owner", "pm_ba"],
+      "support": ["Designer", "Operations", "Security"],
+      "tasks": [
+        "Confirm target operating model and MVP.",
+        "Confirm guardian consent and child-linking rules.",
+        "Define driver verification and handover policy.",
+        "Define journey states and exception handling.",
+        "Confirm stack, privacy classification and launch geography."
+      ],
+      "exitGate": "Owner-approved requirements, user journeys, open-decision log and MVP acceptance criteria."
+    },
+    {
+      "id": "slot-1",
+      "number": 1,
+      "name": "UX and architecture",
+      "leads": ["Designer", "Backend Lead"],
+      "leadRoleIds": ["ui_ux_designer", "backend_engineer"],
+      "support": ["Product Owner", "Flutter Lead", "Admin Engineer", "QA", "DevOps", "Security"],
+      "tasks": [
+        "Design Parent, Driver and Admin user flows.",
+        "Define API contracts and conceptual-to-physical data model.",
+        "Define tenant isolation, authorization and encryption design.",
+        "Define environment and deployment plan.",
+        "Create test strategy and architecture decision records."
+      ],
+      "exitGate": "Approved wireframes, API contract baseline, data model proposal and threat model."
+    },
+    {
+      "id": "slot-2",
+      "number": 2,
+      "name": "Engineering foundation",
+      "leads": ["Backend Lead", "DevOps Lead"],
+      "leadRoleIds": ["backend_engineer", "devops_engineer"],
+      "support": ["All engineering leads", "QA"],
+      "tasks": [
+        "Establish app/service project scaffolds.",
+        "Configure CI, lint, type checks and test runners.",
+        "Configure development/staging environments and secrets handling.",
+        "Implement authentication, sessions, organization roles and audit foundation.",
+        "Add database migration workflow and synthetic seed data."
+      ],
+      "exitGate": "Reproducible builds, passing baseline CI and reviewed authentication/authorization foundation."
+    },
+    {
+      "id": "slot-3",
+      "number": 3,
+      "name": "Core transport operations",
+      "leads": ["Backend Lead", "Admin Web Engineer"],
+      "leadRoleIds": ["backend_engineer", "admin_web_engineer"],
+      "support": ["Flutter Engineers", "QA", "Operations"],
+      "tasks": [
+        "Organization, guardian-child and driver records.",
+        "Driver verification review.",
+        "Vehicle, route, stop and schedule management.",
+        "Journey creation, passenger membership and assignment.",
+        "Admin workflows and audit trail."
+      ],
+      "exitGate": "Admin can configure and assign a test journey using synthetic data with authorization tests passing."
+    },
+    {
+      "id": "slot-4",
+      "number": 4,
+      "name": "Mobile journey experience",
+      "leads": ["Flutter Lead"],
+      "leadRoleIds": ["flutter_engineer"],
+      "support": ["Backend", "Designer", "QA", "Operations"],
+      "tasks": [
+        "Parent journey status and authorized child view.",
+        "Driver assigned-journey view and start/end actions.",
+        "GPS permissions, background behavior and freshness indicators.",
+        "Pickup/drop event workflows and parent notifications.",
+        "Offline retry and duplicate-event protection."
+      ],
+      "exitGate": "End-to-end test journey works on supported test devices; stale/offline states and access boundaries are verified."
+    },
+    {
+      "id": "slot-5",
+      "number": 5,
+      "name": "Quality, safety and pilot",
+      "leads": ["QA Lead", "Security Reviewer"],
+      "leadRoleIds": ["qa_engineer", "security_reviewer"],
+      "support": ["Product Owner", "Operations", "all engineering leads"],
+      "tasks": [
+        "Functional, integration, device and regression tests.",
+        "Cross-tenant and cross-child authorization tests.",
+        "GPS, battery, network loss and notification testing.",
+        "Security/privacy review and remediation.",
+        "Pilot runbooks, incident escalation and support training."
+      ],
+      "exitGate": "Product Owner accepts pilot criteria; critical security/safety defects are closed; operational owners are ready.",
+      "requiresPilotCriteriaAcceptanceByRole": "product_owner"
+    },
+    {
+      "id": "slot-6",
+      "number": 6,
+      "name": "Production readiness and launch",
+      "leads": ["Product Owner", "DevOps Lead"],
+      "leadRoleIds": ["product_owner", "devops_engineer"],
+      "support": ["QA", "Backend Lead", "Operations", "Security"],
+      "tasks": [
+        "Production deployment and backup-restore verification.",
+        "Monitoring, alerts, support and incident response.",
+        "Release notes, rollback/forward-fix plan and app-store release process.",
+        "Controlled rollout and post-launch review."
+      ],
+      "exitGate": "Production readiness checklist approved and rollback path tested."
+    }
+  ],
+  "sprintRules": {
+    "fixedDurationDays": null,
+    "requireTeamAvailabilityBeforePlanning": true,
+    "requireSingleAccountableOwner": true,
+    "requireIndependentReviewer": true,
+    "requireApiContractBeforeClientIntegration": true,
+    "clientIntegrationWorkstreams": ["Parent App", "Driver App", "Admin"],
+    "qaParticipatesDuringDesignAndImplementation": true,
+    "requireSecurityReviewForSensitiveCategories": true,
+    "requireBlockerReasonWhenBlocked": true,
+    "requireAcceptanceCriteriaMetBeforeDone": true,
+    "requireTestEvidenceBeforeDone": true,
+    "allowUnguessedTbdEstimate": true
+  },
+  "workItemSchema": {
+    "requiredFields": [
+      "title",
+      "workstream",
+      "owner",
+      "reviewer",
+      "priority",
+      "dependencies",
+      "acceptanceCriteria",
+      "testing",
+      "riskClassification",
+      "estimate"
+    ],
+    "priorities": ["P0", "P1", "P2", "P3"],
+    "riskClassifications": ["child", "guardian", "identity", "location"],
+    "securityCategories": [
+      "identity",
+      "child_data",
+      "guardian_access",
+      "driver_verification",
+      "gps_location",
+      "pickup_drop",
+      "encryption",
+      "admin_permissions"
+    ],
+    "securityLabelMapping": {
+      "child": "privacy:child-data",
+      "guardian": "privacy:guardian-access",
+      "identity": "privacy:identity",
+      "location": "privacy:location-gps",
+      "child_data": "privacy:child-data",
+      "guardian_access": "privacy:guardian-access",
+      "driver_verification": "privacy:driver-verification",
+      "gps_location": "privacy:location-gps",
+      "pickup_drop": "privacy:pickup-drop",
+      "encryption": "privacy:encryption",
+      "admin_permissions": "privacy:admin-permissions"
+    }
+  },
+  "boardColumns": [
+    "Backlog",
+    "Ready",
+    "In Progress",
+    "In Review",
+    "QA / Verification",
+    "Blocked",
+    "Done"
+  ],
+  "labels": {
+    "workstream": [
+      "workstream:product",
+      "workstream:design",
+      "workstream:backend",
+      "workstream:parent-app",
+      "workstream:driver-app",
+      "workstream:admin",
+      "workstream:qa",
+      "workstream:devops",
+      "workstream:security",
+      "workstream:operations"
+    ],
+    "priority": [
+      "priority:P0",
+      "priority:P1",
+      "priority:P2",
+      "priority:P3"
+    ],
+    "securityAndPrivacy": [
+      "security:review-required",
+      "privacy:child-data",
+      "privacy:guardian-access",
+      "privacy:identity",
+      "privacy:driver-verification",
+      "privacy:location-gps",
+      "privacy:pickup-drop",
+      "privacy:encryption",
+      "privacy:admin-permissions"
+    ],
+    "area": [
+      "area:parent-app",
+      "area:driver-app",
+      "area:admin-panel",
+      "area:api",
+      "area:admin-api",
+      "area:shared",
+      "area:infrastructure",
+      "area:docs"
+    ]
+  },
+  "teamAssignmentChecklist": [
+    {
+      "key": "name_product_owner",
+      "label": "Name the Product Owner."
+    },
+    {
+      "key": "name_pm_ba",
+      "label": "Name the Project Manager / Business Analyst."
+    },
+    {
+      "key": "assign_ui_ux_designer",
+      "label": "Assign UI/UX Designer."
+    },
+    {
+      "key": "assign_backend_lead_and_engineer",
+      "label": "Assign Backend Lead and Backend Engineer."
+    },
+    {
+      "key": "assign_flutter_lead_and_app_ownership",
+      "label": "Assign Flutter Lead and Parent/Driver app ownership."
+    },
+    {
+      "key": "assign_admin_web_engineer",
+      "label": "Assign Admin Web Engineer."
+    },
+    {
+      "key": "assign_qa_lead",
+      "label": "Assign QA Lead."
+    },
+    {
+      "key": "assign_devops_owner",
+      "label": "Assign DevOps owner."
+    },
+    {
+      "key": "identify_security_privacy_reviewer",
+      "label": "Identify independent Security/Privacy Reviewer."
+    },
+    {
+      "key": "identify_operations_rep",
+      "label": "Identify School/Transport Operations Representative."
+    },
+    {
+      "key": "confirm_availability_and_weekly_capacity",
+      "label": "Confirm actual availability and weekly capacity for each person."
+    },
+    {
+      "key": "create_github_teams_and_map_roles",
+      "label": "Create GitHub team(s), grant least-privilege repository access and map members to roles."
+    },
+    {
+      "key": "create_project_board_and_initial_issues",
+      "label": "Create GitHub Project board and initial issues from the approved MVP."
+    },
+    {
+      "key": "assign_owners_after_confirmation",
+      "label": "Assign issue owners and reviewers only after members are confirmed."
+    }
+  ],
+  "decisionsRequired": [
+    {
+      "key": "team_composition",
+      "label": "Actual team size, member names and GitHub usernames."
+    },
+    {
+      "key": "flutter_app_ownership",
+      "label": "Whether Parent and Driver Flutter apps are owned by separate developers or one shared mobile team."
+    },
+    {
+      "key": "admin_api_boundary",
+      "label": "Whether Admin API is a module in the core NestJS API or a separately deployed service."
+    },
+    {
+      "key": "sprint_schedule",
+      "label": "Sprint length, start date and capacity."
+    },
+    {
+      "key": "mvp_and_pilot_date",
+      "label": "MVP scope and pilot date."
+    }
+  ],
+  "versionControl": {
+    "defaultBranch": "main",
+    "allowedExactBranches": ["main"],
+    "allowedBranchPrefixes": [
+      "feature/",
+      "fix/",
+      "hotfix/",
+      "docs/",
+      "chore/"
+    ],
+    "branchPattern": "^(main|(feature|fix|hotfix|docs|chore)/[a-z0-9][a-z0-9._/-]*)$",
+    "conventionalCommitTypes": [
+      "feat",
+      "fix",
+      "docs",
+      "refactor",
+      "test",
+      "chore",
+      "perf",
+      "ci",
+      "build",
+      "revert"
+    ],
+    "conventionalCommitPattern": "^(feat|fix|docs|refactor|test|chore|perf|ci|build|revert)(\\([a-z0-9._-]+\\))?: .+",
+    "requiredPrSections": [
+      "Purpose",
+      "Scope",
+      "Linked Issue",
+      "Workstream",
+      "Test Evidence",
+      "Screenshots",
+      "Database Migration Impact",
+      "Security/Privacy Impact",
+      "Rollback / Forward-fix Considerations"
+    ]
+  }
+}

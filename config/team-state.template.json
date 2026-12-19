@@ -1,0 +1,166 @@
+{
+  "schemaVersion": "1.0.0",
+  "members": [],
+  "teamAssignmentChecklist": {
+    "name_product_owner": false,
+    "name_pm_ba": false,
+    "assign_ui_ux_designer": false,
+    "assign_backend_lead_and_engineer": false,
+    "assign_flutter_lead_and_app_ownership": false,
+    "assign_admin_web_engineer": false,
+    "assign_qa_lead": false,
+    "assign_devops_owner": false,
+    "identify_security_privacy_reviewer": false,
+    "identify_operations_rep": false,
+    "confirm_availability_and_weekly_capacity": false,
+    "create_github_teams_and_map_roles": false,
+    "create_project_board_and_initial_issues": false,
+    "assign_owners_after_confirmation": false
+  },
+  "decisions": {
+    "team_composition": {
+      "status": "pending",
+      "value": null,
+      "decidedBy": null,
+      "decidedAt": null,
+      "rationale": null
+    },
+    "flutter_app_ownership": {
+      "status": "pending",
+      "value": null,
+      "decidedBy": null,
+      "decidedAt": null,
+      "rationale": null
+    },
+    "admin_api_boundary": {
+      "status": "pending",
+      "value": null,
+      "decidedBy": null,
+      "decidedAt": null,
+      "rationale": null
+    },
+    "sprint_schedule": {
+      "status": "pending",
+      "value": null,
+      "decidedBy": null,
+      "decidedAt": null,
+      "rationale": null
+    },
+    "mvp_and_pilot_date": {
+      "status": "pending",
+      "value": null,
+      "decidedBy": null,
+      "decidedAt": null,
+      "rationale": null
+    }
+  },
+  "slots": {
+    "slot-0": {
+      "id": "slot-0",
+      "number": 0,
+      "status": "ready",
+      "startedAt": null,
+      "startedBy": null,
+      "completedDeliverables": [],
+      "exitGate": {
+        "approved": false,
+        "approvedBy": [],
+        "pilotCriteriaAcceptedBy": null,
+        "evidence": [],
+        "approvedAt": null
+      }
+    },
+    "slot-1": {
+      "id": "slot-1",
+      "number": 1,
+      "status": "locked",
+      "startedAt": null,
+      "startedBy": null,
+      "completedDeliverables": [],
+      "exitGate": {
+        "approved": false,
+        "approvedBy": [],
+        "pilotCriteriaAcceptedBy": null,
+        "evidence": [],
+        "approvedAt": null
+      }
+    },
+    "slot-2": {
+      "id": "slot-2",
+      "number": 2,
+      "status": "locked",
+      "startedAt": null,
+      "startedBy": null,
+      "completedDeliverables": [],
+      "exitGate": {
+        "approved": false,
+        "approvedBy": [],
+        "pilotCriteriaAcceptedBy": null,
+        "evidence": [],
+        "approvedAt": null
+      }
+    },
+    "slot-3": {
+      "id": "slot-3",
+      "number": 3,
+      "status": "locked",
+      "startedAt": null,
+      "startedBy": null,
+      "completedDeliverables": [],
+      "exitGate": {
+        "approved": false,
+        "approvedBy": [],
+        "pilotCriteriaAcceptedBy": null,
+        "evidence": [],
+        "approvedAt": null
+      }
+    },
+    "slot-4": {
+      "id": "slot-4",
+      "number": 4,
+      "status": "locked",
+      "startedAt": null,
+      "startedBy": null,
+      "completedDeliverables": [],
+      "exitGate": {
+        "approved": false,
+        "approvedBy": [],
+        "pilotCriteriaAcceptedBy": null,
+        "evidence": [],
+        "approvedAt": null
+      }
+    },
+    "slot-5": {
+      "id": "slot-5",
+      "number": 5,
+      "status": "locked",
+      "startedAt": null,
+      "startedBy": null,
+      "completedDeliverables": [],
+      "exitGate": {
+        "approved": false,
+        "approvedBy": [],
+        "pilotCriteriaAcceptedBy": null,
+        "evidence": [],
+        "approvedAt": null
+      }
+    },
+    "slot-6": {
+      "id": "slot-6",
+      "number": 6,
+      "status": "locked",
+      "startedAt": null,
+      "startedBy": null,
+      "completedDeliverables": [],
+      "exitGate": {
+        "approved": false,
+        "approvedBy": [],
+        "pilotCriteriaAcceptedBy": null,
+        "evidence": [],
+        "approvedAt": null
+      }
+    }
+  },
+  "sprints": [],
+  "workItems": []
+}

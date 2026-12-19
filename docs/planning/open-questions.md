@@ -8,6 +8,8 @@
 - Initial goals: live location tracking, driver identity verification, pickup/drop updates, and child arrival safety.
 - Preferred logo direction: third iteration; T-derived human-like mark, white symbol on solid dark green, no gradient, no shield, no legs. Exact original asset still needs to be added.
 - GitHub repository: `Ashok-Nanda/kid-t`.
+- **2026-12-19 (Owner confirmed):** Technology stack baseline approved for Slot 2 foundation: NestJS + TypeScript, PostgreSQL + PostGIS, Redis, Next.js + React + TypeScript + Tailwind CSS, and Flutter + Dart for mobile apps.
+- **2026-12-19 (Owner confirmed):** Admin API starts as a dedicated `AdminModule` inside the single NestJS modular monolith (`services/api`) rather than a separately deployed service, keeping module boundaries strict so it can be split later if needed.
 
 ## Decisions still required
 1. Who pays: parent, school, transport operator, or combination?

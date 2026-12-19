@@ -1,36 +1,9 @@
-# Admin / School Panel — Backend API
+# Kid T — Admin API Boundary
 
-Backend service for the Kid T Admin / School Panel. It may share approved domain services and data contracts with the parent and driver applications, but must enforce authorization centrally.
+**Status (Confirmed 2026-12-19):** Per project owner decision recorded in `docs/planning/open-questions.md`, the Admin API is currently implemented as strict, dedicated NestJS modules inside the single modular monolith (`services/api`):
 
-## Responsibilities
-- Admin/school authentication and session lifecycle.
-- Organization, role, and permission enforcement.
-- Operational APIs for approved child/guardian, driver, vehicle, route, journey, and assignment workflows.
-- Journey status and pickup/drop event access.
-- Audit logging for sensitive administrative actions.
-- Integration with approved notification and real-time delivery components.
+- `services/api/src/modules/admin/` — organization summary, members, and audit log endpoints (`/api/v1/admin/organization`, `/members`, `/audit-events`)
+- `services/api/src/modules/operations/` — children, guardian-child authorization, driver verification, vehicles, routes, stops, schedules, and journey publishing (`/api/v1/admin/*`)
+- `services/api/src/modules/incidents/` — operational exception tracking (`/api/v1/admin/incidents`)
 
-## Suggested module boundaries
-- auth/
-- organizations/
-- users-and-roles/
-- children-and-guardians/
-- drivers-and-verification/
-- vehicles/
-- routes-and-schedules/
-- journeys/
-- assignments/
-- notifications/
-- audit/
-
-These are logical boundaries only. Final API contracts, persistence model, and module ownership must be agreed before implementation.
-
-## Technology
-Framework, database, ORM, transport protocol, and deployment are not selected yet. Do not assume a stack from another project.
-
-## Security requirements
-- Enforce resource-level authorization on every endpoint.
-- Verify school/organization scope server-side.
-- Minimize child and precise-location data returned.
-- Validate and audit sensitive changes.
-- Never commit credentials, private keys, or production environment files.
+This directory is preserved as the logical boundary so the Admin API can be extracted into a separately deployed NestJS service later if scale, team ownership, or security isolation requires it.
