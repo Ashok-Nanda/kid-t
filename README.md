@@ -2,12 +2,12 @@
 
 **Working tagline:** Trust. Tracking. Transport.
 
-Kid T is an early-stage concept for safer, more transparent child and school transportation. This repository is starting as a **documentation-first project**; no application code or technology stack has been selected yet.
+Kid T is an early-stage concept for safer, more transparent child and school transportation. This repository is documentation-first; application frameworks and infrastructure choices remain subject to discovery and approval.
 
-## Product components
+## Product surfaces
 - **Parent App** — journey visibility and pickup/drop communication for authorized guardians.
 - **Driver App** — driver-facing journey and pickup/drop workflows.
-- **Admin / School Platform** — operational oversight for authorized school or transport staff.
+- **Admin / School Panel** — web-based operational tools for authorized school and transport staff, with a dedicated frontend and backend boundary.
 
 ## Initial goals discussed
 - Live location tracking during an active journey.
@@ -20,13 +20,15 @@ These are initial discussion outcomes, not a complete or approved specification.
 ## Repository structure
 - `docs/product/` — overview, requirements, user journeys.
 - `docs/design/` — UX and brand direction.
-- `docs/engineering/` — architecture, conceptual data model, API, security.
+- `docs/engineering/` — architecture, data model, API, security, Admin Panel design.
 - `docs/planning/` — roadmap and open decisions.
 - `apps/parent-app/` — future parent mobile app.
 - `apps/driver-app/` — future driver mobile app.
-- `platform/admin-school/` — future admin/school platform.
-- `services/api/` — future backend API.
-- `packages/shared/` — future shared contracts.
+- `apps/admin-panel/frontend/` — Admin / School Panel web frontend.
+- `services/api/` — shared/core API placeholder; service boundary to be decided.
+- `services/admin-api/` — Admin / School Panel backend API.
+- `platform/admin-school/` — Admin / School platform overview and entry point.
+- `packages/shared/` — future shared contracts and utilities.
 - `infrastructure/` — future deployment and operations.
 - `assets/brand/` — approved brand assets.
 
@@ -35,8 +37,9 @@ These are initial discussion outcomes, not a complete or approved specification.
 2. [Requirements baseline](docs/product/requirements.md)
 3. [User journeys](docs/product/user-journeys.md)
 4. [Architecture proposal](docs/engineering/architecture.md)
-5. [Open questions](docs/planning/open-questions.md)
+5. [Admin Panel frontend/backend scope](docs/engineering/admin-panel.md)
+6. [Open questions](docs/planning/open-questions.md)
 
 **Current phase:** Discovery and documentation.  
-**Implementation status:** Not started.  
+**Implementation status:** Application scaffolding not started.  
 **Technology stack:** To be selected after discovery.
