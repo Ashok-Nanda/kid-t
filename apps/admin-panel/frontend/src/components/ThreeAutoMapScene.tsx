@@ -670,16 +670,6 @@ function buildAutoDriver() {
     color: 0xc2a067,
     roughness: 0.68,
   });
-  const lanyardMat = new THREE.MeshStandardMaterial({
-    color: 0x26043a,
-    roughness: 0.5,
-  });
-  const badgeMat = new THREE.MeshStandardMaterial({
-    color: 0x00c853,
-    emissive: 0x00c853,
-    emissiveIntensity: 0.35,
-    roughness: 0.25,
-  });
   const pantsMat = new THREE.MeshStandardMaterial({
     color: 0x1f1630,
     roughness: 0.65,
@@ -722,29 +712,6 @@ function buildAutoDriver() {
   collarR.position.x = 0.07;
   collarR.rotation.z = 0.25;
   bodyPivot.add(collarR);
-
-  // Chest Pocket & Glowing Mint Kid-T Verified ID Lanyard Badge
-  const pocket = new THREE.Mesh(
-    new THREE.BoxGeometry(0.095, 0.09, 0.024),
-    shirtDarkMat,
-  );
-  pocket.position.set(-0.095, 0.34, 0.148);
-  bodyPivot.add(pocket);
-
-  const lanyardStrapL = new THREE.Mesh(
-    new THREE.BoxGeometry(0.018, 0.18, 0.016),
-    lanyardMat,
-  );
-  lanyardStrapL.position.set(0.035, 0.42, 0.142);
-  lanyardStrapL.rotation.z = -0.18;
-  bodyPivot.add(lanyardStrapL);
-
-  const badge = new THREE.Mesh(
-    new THREE.BoxGeometry(0.088, 0.105, 0.022),
-    badgeMat,
-  );
-  badge.position.set(0.07, 0.3, 0.155);
-  bodyPivot.add(badge);
 
   // Neck
   const neck = new THREE.Mesh(

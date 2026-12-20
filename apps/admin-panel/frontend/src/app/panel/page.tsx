@@ -572,9 +572,9 @@ export default function AdminHomePage() {
           <div className="bg-[#26043A] px-6 py-6 text-white">
             <div className="flex items-center gap-3">
               <img
-                src="/kid-t-logo.svg"
-                alt="Kid T logo"
-                className="h-10 w-10 rounded-xl shadow-sm"
+                src="/kid-t-icon.png"
+                alt="Kid T icon"
+                className="h-10 w-10 rounded-xl bg-white/10 object-contain p-1 shadow-sm"
               />
               <div>
                 <h1 className="text-lg font-bold tracking-tight">Kid T</h1>
@@ -656,9 +656,9 @@ export default function AdminHomePage() {
         <div>
           <div className="flex items-center gap-3 px-5 py-5">
             <img
-              src="/kid-t-logo.svg"
-              alt="Kid T logo"
-              className="h-9 w-9 rounded-xl shadow-sm"
+              src="/kid-t-icon.png"
+              alt="Kid T icon"
+              className="h-9 w-9 rounded-xl bg-white/10 object-contain p-1 shadow-sm"
             />
             <div>
               <span className="text-xl font-extrabold tracking-tight text-white">

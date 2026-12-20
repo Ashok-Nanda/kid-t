@@ -29,9 +29,9 @@ export default function LandingPage() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <Link href="/" className="flex min-w-0 items-center gap-2.5">
             <img
-              src="/kid-t-logo.svg"
-              alt="Kid T logo"
-              className="h-9 w-9 shrink-0 rounded-xl shadow-sm"
+              src="/kid-t-icon.png"
+              alt="Kid T icon"
+              className="h-9 w-9 shrink-0 rounded-xl bg-[#FAF7FD] object-contain p-1 shadow-sm"
             />
             <div className="min-w-0 leading-tight">
               <span className="text-base font-extrabold tracking-tight text-[#26043A] sm:text-lg">
@@ -397,9 +397,9 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-4 sm:px-6 md:flex-row md:items-center lg:px-8">
           <div className="flex items-center gap-3">
             <img
-              src="/kid-t-logo.svg"
-              alt="Kid T logo"
-              className="h-10 w-10 rounded-xl"
+              src="/kid-t-icon.png"
+              alt="Kid T icon"
+              className="h-10 w-10 rounded-xl bg-white/10 object-contain p-1"
             />
             <div>
               <p className="text-base font-extrabold tracking-tight text-white">
