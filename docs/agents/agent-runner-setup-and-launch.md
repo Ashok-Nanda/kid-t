@@ -158,15 +158,9 @@ After providing the repository and the document paths above, paste this instruct
 
 > Read `docs/agents/agent-runner-setup-and-launch.md`, `docs/agents/master-orchestrator-prompt.md`, `docs/agents/agent-team-and-orchestration.md`, and `docs/production/end-to-end-production-specification.md` from the repository. You are A0, the Chief Orchestrator. First inspect the real repository and report the baseline; do not claim files or apps exist unless verified. Confirm your actual platform capabilities and whether independent agents can run concurrently. Instantiate the defined role slots to the extent supported and report each confirmed run ID/status. Start independent UX, backend/API, database, QA, Security, DevOps and app workstreams in parallel where dependencies allow. The first bootable application milestone is the Flutter Parent (Customer) App tracked by GitHub issue #1. Work on feature branches, use PRs, run real builds and tests, and keep QA/security review independent. Continue bounded implementation and defect-fix cycles while the platform run remains active. Persist checkpoints and report commits, test output, evidence, blockers and next actions. Do not deploy to production or invent unresolved product policies. If you cannot launch multiple agents or run Flutter/emulator tests, state the limitation clearly and do not pretend.
 
-## 12. Platform-specific setup still to confirm
+## 12. Antigravity operating assumptions
 
-Before using this guide, confirm what the operator means by "Nyan Medium":
-- Exact product/platform name and URL, if available.
-- Whether "Medium" is the model tier or the agent's execution mode.
-- Whether it has a multi-agent/team feature and repository write permissions.
-
-This guide intentionally does not invent platform-specific buttons, commands or agent-launch syntax. Once the exact platform is confirmed, add a short platform-specific setup section without changing the product requirements above.
-
+The operator uses Antigravity with the Gemini Nyan model at Medium setting. Keep the currently selected model and setting; do not spend project time configuring or discussing agent frameworks. Use only the execution and repository capabilities actually available in the Antigravity session. The product requirements and visible app acceptance criteria are the source of truth.
 
 ## 13. Product-owner experience: preview-first, no backend knowledge required
 
@@ -197,3 +191,36 @@ At every gate, provide a preview artifact and a short plain-language report. If 
 Keep progressing through bounded implementation and review cycles while the Antigravity task/session is actively running and has the required permissions and resources. Before a run ends, save repository changes, update issues, record test results and write a resume checkpoint. If the platform stops, loses access, reaches a limit or needs human input, report the exact reason and the next action. Do not promise that agents will run forever or continue in the background after the platform has stopped.
 
 Use the model currently selected by the operator in Antigravity (reported by the operator as Gemini Nyan Medium). Do not change the model or invent a model identifier. The project requirements and acceptance criteria—not the model brand or agent roster—are the source of truth.
+
+## 16. First deliverable: a complete, interactive Parent App demo
+
+The first user-facing deliverable is not a blank app shell or a collection of design mockups. Build one coherent, polished, navigable Parent (Customer) App demo that feels like opening a real app. The Human Product Owner should be able to launch it and explore the main customer journey without needing backend knowledge.
+
+### Demo experience requirements
+
+- Implement the agreed Parent App screens and navigation as a consistent end-to-end experience, not isolated screen samples.
+- Include the core parent journey: welcome/onboarding, sign-in and OTP states, parent home, child profiles, saved addresses, ride booking/request flow, assigned driver/auto details, authorized trip tracking presentation, ride status, ride history and help/support entry points.
+- Use realistic synthetic demo data and clearly label any simulated service response, map position, notification or ride state. Never imply that simulated GPS, a simulated driver, or a mock backend is live or real.
+- Make primary buttons and navigation functional. No dead buttons. Provide useful empty, loading, validation, error, offline and permission-denied states where relevant.
+- Apply a complete UI/UX system: typography, color, spacing, reusable components, icons, forms, cards, bottom navigation, dialogs, accessibility labels and responsive layouts.
+- Keep the experience consistent across screens and include sensible back navigation and confirmation for consequential actions.
+- Do not add school management, school bus, school van, school-admin or ERP features. Do not create a separate Child App or child login.
+
+### Demo versus production boundary
+
+The demo may use a local mock service and synthetic data so that the complete UI/UX can be explored before backend services are ready. Isolate mock data and service adapters so they can later be replaced by real API integrations without rebuilding the UI. Clearly mark simulated functions and do not claim production authentication, payments, notifications, live location, matching or ride dispatch unless they are actually integrated and verified. Backend implementation can proceed behind the scenes, but it must not block delivery of the first complete interactive demo unless a genuine dependency requires it.
+
+### Preview and feedback loop
+
+1. Deliver the complete runnable demo and give the operator simple steps to open it.
+2. Provide a short walkthrough of the available screens and the journeys that can be tested.
+3. Let the operator request small UI, UX, wording or flow changes in ordinary language.
+4. Apply each requested change, run relevant checks and provide an updated runnable preview.
+5. Maintain a concise change log so the operator can see what changed between previews.
+6. After the operator accepts the demo experience, continue replacing mock services with verified backend integrations, then complete end-to-end QA and release preparation.
+
+Do not treat the first boot milestone as the final demo. The acceptance target for the first user review is a complete, coherent and interactive Parent App demo.
+
+## 17. Updated copy/paste project instruction
+
+> Work on the Kid T product, not on explaining or showcasing an agent team. Keep the currently selected Antigravity Gemini Nyan Medium setting. Read the production specification, repository baseline, master orchestrator prompt and this guide. First inspect the repository and preserve the existing product requirements. The first visible deliverable is a complete, polished, navigable Flutter Parent (Customer) App demo—not merely a blank shell, static design, or first-launch screen. Implement the core parent journey using clearly labelled synthetic data and an isolated local mock service wherever backend APIs are not ready. Make the main navigation and primary interactions work; include realistic loading, empty, validation, error, offline and permission states. Provide an actual emulator/device preview and simple instructions to open it. Do not fake live GPS, real driver assignment, real authentication or backend success. Do not add school management or a separate Child App. Once the complete demo is available, let the Product Owner request small changes in plain language; apply them, test them and show an updated preview. Continue backend integration, QA, security/privacy checks and defect fixing behind the scenes and report only meaningful decisions or blockers in plain language. Save work and a resume checkpoint whenever the Antigravity session approaches a limit. Do not claim completion without a runnable app and verifiable test evidence.
