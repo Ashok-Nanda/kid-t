@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/driver_theme.dart';
 
-/// Enforced 4-digit OTP verification dialog for Child Pickup and Authorized Handover.
+/// Enforced 4-digit OTP verification dialog for Child Pickup and Authorized Handover,
+/// styled with Navi Deep Plum (#26043A) + Vibrant Mint (#00C853) + Soft Mint (#E6FBF0).
 class OtpVerificationDialog extends StatefulWidget {
   const OtpVerificationDialog({
     super.key,
@@ -43,23 +44,31 @@ class _OtpVerificationDialogState extends State<OtpVerificationDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      backgroundColor: DriverTheme.cardWhite,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: const BorderSide(color: DriverTheme.cardBorder),
+      ),
       title: Row(
         children: [
           const CircleAvatar(
-            radius: 16,
-            backgroundColor: DriverTheme.mintSurface,
+            radius: 18,
+            backgroundColor: DriverTheme.softMint,
             child: Icon(
               Icons.verified_user,
-              color: DriverTheme.verifiedGreen,
-              size: 18,
+              color: DriverTheme.vibrantMint,
+              size: 19,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               widget.title,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: DriverTheme.inkDark,
+              ),
             ),
           ),
         ],
@@ -70,23 +79,23 @@ class _OtpVerificationDialogState extends State<OtpVerificationDialog> {
         children: [
           Text(
             widget.subtitle,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+            style: const TextStyle(fontSize: 13, color: DriverTheme.inkBody),
           ),
           if (widget.demoOtpHint != null) ...[
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF3C7),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFF59E0B)),
+                color: DriverTheme.demoAmber,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: DriverTheme.demoAmberBorder),
               ),
               child: Row(
                 children: [
                   const Icon(
                     Icons.science_outlined,
                     size: 16,
-                    color: Color(0xFF92400E),
+                    color: DriverTheme.demoAmberText,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -95,7 +104,7 @@ class _OtpVerificationDialogState extends State<OtpVerificationDialog> {
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF92400E),
+                        color: DriverTheme.demoAmberText,
                       ),
                     ),
                   ),
@@ -112,15 +121,26 @@ class _OtpVerificationDialogState extends State<OtpVerificationDialog> {
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 24,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
               letterSpacing: 10,
+              color: DriverTheme.deepPlum,
             ),
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             decoration: InputDecoration(
               labelText: '4-Digit OTP',
               hintText: '0000',
               errorText: _validationError,
-              border: const OutlineInputBorder(),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: DriverTheme.cardBorder),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(
+                  color: DriverTheme.deepPlum,
+                  width: 1.8,
+                ),
+              ),
             ),
             onChanged: (_) {
               if (_validationError != null) {
@@ -132,29 +152,34 @@ class _OtpVerificationDialogState extends State<OtpVerificationDialog> {
           const SizedBox(height: 6),
           const Text(
             'Safety check: Never confirm pickup or handover without verifying this code.',
-            style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+            style: TextStyle(fontSize: 11, color: DriverTheme.inkMuted),
           ),
         ],
       ),
       actions: [
         TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: DriverTheme.inkMuted,
+            shape: DriverTheme.pillShape,
+          ),
           onPressed: () => Navigator.of(context).pop(null),
-          child: const Text('Cancel'),
+          child: const Text(
+            'Cancel',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
         ),
         FilledButton(
           key: const Key('otp_verify_submit'),
           style: FilledButton.styleFrom(
-            backgroundColor: DriverTheme.verifiedGreen,
+            backgroundColor: DriverTheme.deepPlum,
             foregroundColor: Colors.white,
-            minimumSize: const Size(128, 48),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            minimumSize: const Size(136, 48),
+            shape: DriverTheme.pillShape,
           ),
           onPressed: _submit,
           child: Text(
             widget.confirmLabel,
-            style: const TextStyle(fontWeight: FontWeight.w700),
+            style: const TextStyle(fontWeight: FontWeight.w800),
           ),
         ),
       ],

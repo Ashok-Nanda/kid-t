@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/driver_theme.dart';
 
-/// Curved Cobalt Blue (#1056A3) header inspired by docs/design/mock-ups/driver.png.
+/// Curved Navi Deep Plum (#26043A → #3B0764) header for Kid T Auto Drivers.
 class DriverCurvedHeader extends StatelessWidget {
   const DriverCurvedHeader({
     super.key,
@@ -34,7 +34,7 @@ class DriverCurvedHeader extends StatelessWidget {
       width: double.infinity,
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [DriverTheme.cobaltBlue, DriverTheme.cobaltDeep],
+          colors: [DriverTheme.deepPlum, DriverTheme.deepPlumAccent],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -50,7 +50,7 @@ class DriverCurvedHeader extends StatelessWidget {
                     ? _buildHomeGreetingHeader()
                     : _buildSubScreenHeader(),
           ),
-          // Curved white arch rising into the Cobalt Blue header
+          // Curved canvas arch rising into the Deep Plum header
           Container(
             height: 18,
             width: double.infinity,
@@ -73,7 +73,7 @@ class DriverCurvedHeader extends StatelessWidget {
           width: 46,
           height: 46,
           decoration: BoxDecoration(
-            color: DriverTheme.verifiedGreen,
+            color: DriverTheme.vibrantMint,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: Colors.white.withValues(alpha: 0.3),
@@ -104,7 +104,7 @@ class DriverCurvedHeader extends StatelessWidget {
               Text(
                 'Safe Auto Ride. Happy Kids.',
                 style: TextStyle(
-                  color: Color(0xFFDCEBFF),
+                  color: DriverTheme.headerSubtitle,
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                 ),
@@ -129,12 +129,12 @@ class DriverCurvedHeader extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
+                    color: Colors.white.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
                     Icons.electric_rickshaw,
-                    color: Colors.white,
+                    color: DriverTheme.vibrantMint,
                     size: 18,
                   ),
                 ),
@@ -177,11 +177,11 @@ class DriverCurvedHeader extends StatelessWidget {
                   ),
                   child: CircleAvatar(
                     radius: 26,
-                    backgroundColor: const Color(0xFFDBEAFE),
+                    backgroundColor: DriverTheme.softLavender,
                     child: Text(
                       initials,
                       style: const TextStyle(
-                        color: DriverTheme.cobaltBlue,
+                        color: DriverTheme.deepPlum,
                         fontWeight: FontWeight.w800,
                         fontSize: 18,
                       ),
@@ -192,10 +192,10 @@ class DriverCurvedHeader extends StatelessWidget {
                   right: 0,
                   bottom: 0,
                   child: Container(
-                    width: 16,
-                    height: 16,
+                    width: 17,
+                    height: 17,
                     decoration: BoxDecoration(
-                      color: DriverTheme.verifiedGreen,
+                      color: DriverTheme.vibrantMint,
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white, width: 2),
                     ),
@@ -216,7 +216,7 @@ class DriverCurvedHeader extends StatelessWidget {
                   const Text(
                     'Good Morning!',
                     style: TextStyle(
-                      color: Color(0xFFDCEBFF),
+                      color: DriverTheme.headerSubtitle,
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                     ),
@@ -233,23 +233,34 @@ class DriverCurvedHeader extends StatelessWidget {
                       letterSpacing: -0.3,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 5),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
+                      horizontal: 10,
+                      vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(12),
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
                     ),
-                    child: Text(
-                      'Verified Auto · $autoRegistration',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.verified,
+                          size: 12,
+                          color: DriverTheme.vibrantMint,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Verified Auto · $autoRegistration',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -309,8 +320,8 @@ class DriverCurvedHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
               decoration: BoxDecoration(
                 color: DriverTheme.alertRed,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: DriverTheme.cobaltBlue, width: 1.5),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: DriverTheme.deepPlum, width: 1.5),
               ),
               child: Text(
                 notificationCount > 9 ? '9+' : '$notificationCount',

@@ -18,12 +18,12 @@ export function LiveMapCanvas({
   const driverName = selectedJourney?.driver.user.displayName ?? 'Verified Auto Driver';
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[#DCE6F0] bg-[#EEF5EF]">
+    <div className="relative overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#EEF7F1]">
       {/* Top-left floating live indicator */}
-      <div className="absolute left-3.5 top-3.5 z-10 flex items-center gap-2 rounded-full border border-white/80 bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-slate-700 shadow-sm backdrop-blur">
+      <div className="absolute left-3.5 top-3.5 z-10 flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#26043A] shadow-sm backdrop-blur">
         <span
           className={`h-2 w-2 rounded-full ${
-            activeRidesCount > 0 ? 'animate-pulse bg-emerald-500' : 'bg-amber-400'
+            activeRidesCount > 0 ? 'animate-pulse bg-[#00C853]' : 'bg-amber-400'
           }`}
         />
         <span>
@@ -33,22 +33,22 @@ export function LiveMapCanvas({
         </span>
       </div>
 
-      {/* Floating Auto Callout Card (matching admin.png) */}
-      <div className="absolute right-4 top-4 z-10 w-60 rounded-xl border border-slate-200/90 bg-white/95 p-3 shadow-lg backdrop-blur">
+      {/* Floating Auto Callout Card */}
+      <div className="absolute right-4 top-4 z-10 w-60 rounded-2xl border border-[#E5E7EB] bg-white/95 p-3 shadow-lg backdrop-blur">
         <div className="flex items-start gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E8F1FD] text-[#1A73E8]">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E6FBF0] text-[#059669]">
             <AutoRickshawIcon className="h-4 w-4" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-1">
-              <p className="truncate font-mono text-xs font-bold text-slate-900">
+              <p className="truncate font-mono text-xs font-bold text-[#26043A]">
                 Auto {autoReg}
               </p>
               <span
                 className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${
                   isLive
-                    ? 'bg-emerald-100 text-emerald-700'
-                    : 'bg-sky-100 text-sky-700'
+                    ? 'bg-[#E6FBF0] text-[#059669]'
+                    : 'bg-[#F3E8FF] text-[#26043A]'
                 }`}
               >
                 {isLive ? 'Live' : 'Active-Only'}
@@ -119,19 +119,19 @@ export function LiveMapCanvas({
           <path d="M 140 -10 L 265 135 L 435 190 L 560 350" stroke="#FFFFFF" strokeWidth="8.5" />
         </g>
 
-        {/* Active Auto Route Polyline (Royal Blue matching admin.png) */}
+        {/* Active Auto Route Polyline (Navi Vibrant Mint Glow) */}
         <path
           d="M 88 265 L 185 215 L 265 135 L 395 162 L 488 124"
           fill="none"
-          stroke="#1A73E8"
-          strokeWidth="5"
+          stroke="#00C853"
+          strokeWidth="5.5"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
         <path
           d="M 88 265 L 185 215 L 265 135 L 395 162 L 488 124"
           fill="none"
-          stroke="#60A5FA"
+          stroke="#86EFAC"
           strokeWidth="2"
           strokeDasharray="6 6"
           strokeLinecap="round"
@@ -139,8 +139,8 @@ export function LiveMapCanvas({
 
         {/* Pickup Stop Pin (Start) */}
         <g transform="translate(88, 265)">
-          <circle r="10" fill="#10B981" opacity="0.22" />
-          <circle r="5.5" fill="#10B981" stroke="#FFFFFF" strokeWidth="2" />
+          <circle r="10" fill="#00C853" opacity="0.22" />
+          <circle r="5.5" fill="#00C853" stroke="#FFFFFF" strokeWidth="2" />
         </g>
         <g transform="translate(36, 286)">
           <rect x="0" y="-11" width="112" height="19" rx="9.5" fill="#FFFFFF" opacity="0.92" />
@@ -151,21 +151,21 @@ export function LiveMapCanvas({
 
         {/* Intermediate Neighborhood Hub Pin */}
         <g transform="translate(265, 135)">
-          <circle r="13" fill="#EC4899" opacity="0.18" />
-          <circle r="7" fill="#EC4899" stroke="#FFFFFF" strokeWidth="2" />
+          <circle r="13" fill="#A855F7" opacity="0.22" />
+          <circle r="7" fill="#A855F7" stroke="#FFFFFF" strokeWidth="2" />
         </g>
         <g transform="translate(185, 160)">
           <rect x="0" y="-11" width="154" height="20" rx="10" fill="#FFFFFF" opacity="0.94" />
-          <text x="77" y="2.5" textAnchor="middle" className="fill-slate-800 text-[10px] font-bold">
+          <text x="77" y="2.5" textAnchor="middle" className="fill-[#26043A] text-[10px] font-bold">
             {routeName.length > 22 ? `${routeName.slice(0, 22)}…` : routeName}
           </text>
         </g>
 
         {/* Live Auto Marker Pin (with pulse ring) */}
         <g transform="translate(488, 124)">
-          <circle r="22" fill="#1A73E8" opacity="0.16" />
-          <circle r="13" fill="#1A73E8" stroke="#FFFFFF" strokeWidth="3" />
-          <circle r="4" fill="#FFFFFF" />
+          <circle r="22" fill="#26043A" opacity="0.16" />
+          <circle r="13" fill="#26043A" stroke="#FFFFFF" strokeWidth="3" />
+          <circle r="4" fill="#00C853" />
         </g>
 
         {/* Map Street Labels */}

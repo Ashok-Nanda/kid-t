@@ -6,6 +6,37 @@ class ParentDemoRepository {
   static const String demoParentName = 'Ananya Sharma';
   static const String demoParentPhone = '+91 98765 43210';
   static const String demoParentEmail = 'ananya.sharma@kidt-demo.example';
+  static const String demoReferralCode = 'KIDT-ANANYA';
+  static const int referralRewardPoints = 500;
+
+  static List<ParentReferralRecord> initialReferrals() {
+    final now = DateTime.now();
+    return [
+      ParentReferralRecord(
+        id: 'ref-demo-1',
+        referredName: 'Priya Menon',
+        referredContactMasked: '98****41',
+        status: ReferralStatus.subscribed,
+        pointsAwarded: referralRewardPoints,
+        createdAt: now.subtract(const Duration(days: 5)),
+        subscribedAt: now.subtract(const Duration(days: 3)),
+      ),
+      ParentReferralRecord(
+        id: 'ref-demo-2',
+        referredName: 'Sneha Reddy',
+        referredContactMasked: '91****78',
+        status: ReferralStatus.waitingForSubscription,
+        pointsAwarded: 0,
+        createdAt: now.subtract(const Duration(days: 1)),
+      ),
+    ];
+  }
+
+  static String maskContact(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.length <= 4) return '****';
+    return '${trimmed.substring(0, 2)}****${trimmed.substring(trimmed.length - 2)}';
+  }
 
   static List<ParentChildProfile> initialChildren() => const [
         ParentChildProfile(

@@ -71,9 +71,9 @@ export function StatusBadge({ value }: { value: string }) {
     upper === 'ACKNOWLEDGED';
 
   const cls = isPositive
-    ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+    ? 'bg-[#E6FBF0] text-[#059669] border-[#00C853]/30'
     : isCompleted
-      ? 'bg-sky-50 text-sky-700 border-sky-200/80'
+      ? 'bg-[#F3E8FF] text-[#26043A] border-[#A855F7]/30'
       : isWarning
         ? 'bg-amber-50 text-amber-700 border-amber-200/80'
         : 'bg-rose-50 text-rose-700 border-rose-200/80';
@@ -118,7 +118,7 @@ export function TableFilterBar({
             aria-label={f.label}
             value={f.value}
             onChange={(e) => f.onChange(e.target.value)}
-            className="h-9 cursor-pointer appearance-none rounded-lg border border-slate-200 bg-white pl-3 pr-8 text-xs font-medium text-slate-700 shadow-2xs transition hover:border-slate-300 focus:border-[#1A73E8] focus:outline-none"
+            className="h-9 cursor-pointer appearance-none rounded-full border border-[#E5E7EB] bg-white pl-3.5 pr-8 text-xs font-medium text-slate-700 shadow-2xs transition hover:border-slate-300 focus:border-[#26043A] focus:outline-none"
           >
             {f.options.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -139,7 +139,7 @@ export function TableFilterBar({
           value={searchValue}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={searchPlaceholder}
-          className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/70 pl-8 pr-3 text-xs text-slate-800 placeholder:text-slate-400 transition focus:border-[#1A73E8] focus:bg-white focus:outline-none"
+          className="h-9 w-full rounded-full border border-[#E5E7EB] bg-slate-50/70 pl-8 pr-3.5 text-xs text-slate-800 placeholder:text-slate-400 transition focus:border-[#26043A] focus:bg-white focus:outline-none"
         />
       </div>
     </div>
@@ -192,9 +192,9 @@ export function TablePaginationFooter({
             key={num}
             type="button"
             onClick={() => onPageChange(num)}
-            className={`flex h-7 min-w-[28px] items-center justify-center rounded-md px-2 text-xs font-semibold transition ${
+            className={`flex h-7 min-w-[28px] items-center justify-center rounded-full px-2 text-xs font-semibold transition ${
               num === safePage
-                ? 'bg-[#1A73E8] text-white shadow-sm'
+                ? 'bg-[#26043A] text-white shadow-sm'
                 : 'border border-transparent text-slate-600 hover:bg-slate-100'
             }`}
           >

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../theme/driver_theme.dart';
 
-/// CustomPainter Navigation map canvas inspired by docs/design/mock-ups/driver.png
-/// adapted strictly for private Auto-Rickshaw child rides.
+/// CustomPainter Navigation map canvas styled with the Navi Deep Plum (#26043A)
+/// + Vibrant Mint (#00C853) + Soft Mint (#E6FBF0) palette, adapted strictly for
+/// private Auto-Rickshaw child rides.
 class AutoNavigationMapCard extends StatelessWidget {
   const AutoNavigationMapCard({
     super.key,
@@ -64,11 +65,12 @@ class AutoNavigationMapCard extends StatelessWidget {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
+                      color: DriverTheme.cardWhite,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: DriverTheme.cardBorder),
                       boxShadow: const [
                         BoxShadow(
-                          color: Color(0x1F0F172A),
+                          color: Color(0x1F111827),
                           blurRadius: 12,
                           offset: Offset(0, 4),
                         ),
@@ -79,14 +81,14 @@ class AutoNavigationMapCard extends StatelessWidget {
                         Container(
                           width: 40,
                           height: 40,
-                          decoration: BoxDecoration(
-                            color: DriverTheme.cobaltSoft,
-                            borderRadius: BorderRadius.circular(12),
+                          decoration: const BoxDecoration(
+                            color: DriverTheme.softMint,
+                            shape: BoxShape.circle,
                           ),
                           child: const Icon(
                             Icons.turn_right_rounded,
-                            color: DriverTheme.cobaltBlue,
-                            size: 26,
+                            color: DriverTheme.deepPlum,
+                            size: 24,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -129,7 +131,7 @@ class AutoNavigationMapCard extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
-                                color: DriverTheme.inkDark,
+                                color: DriverTheme.deepPlum,
                               ),
                             ),
                             Text(
@@ -153,20 +155,20 @@ class AutoNavigationMapCard extends StatelessWidget {
                   top: 98,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
+                      horizontal: 10,
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.94),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: DriverTheme.cardBorder),
+                      color: DriverTheme.softLavender.withValues(alpha: 0.96),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: DriverTheme.lavenderBorder),
                     ),
                     child: Text(
                       destinationTag,
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
-                        color: DriverTheme.inkDark,
+                        color: DriverTheme.deepPlum,
                       ),
                     ),
                   ),
@@ -177,7 +179,7 @@ class AutoNavigationMapCard extends StatelessWidget {
 
           // Speed, Auto Info & Freshness Bar
           Container(
-            color: Colors.white,
+            color: DriverTheme.cardWhite,
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -187,14 +189,14 @@ class AutoNavigationMapCard extends StatelessWidget {
                     Container(
                       width: 42,
                       height: 42,
-                      decoration: BoxDecoration(
-                        color: DriverTheme.cobaltSoft,
-                        borderRadius: BorderRadius.circular(12),
+                      decoration: const BoxDecoration(
+                        color: DriverTheme.softMint,
+                        shape: BoxShape.circle,
                       ),
                       child: const Icon(
                         Icons.electric_rickshaw_rounded,
-                        color: DriverTheme.cobaltBlue,
-                        size: 24,
+                        color: DriverTheme.deepPlum,
+                        size: 22,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -230,12 +232,10 @@ class AutoNavigationMapCard extends StatelessWidget {
                   const SizedBox(height: 12),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: DriverTheme.alertRed,
+                      backgroundColor: DriverTheme.alertRedDeep,
                       foregroundColor: Colors.white,
                       minimumSize: const Size.fromHeight(50),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+                      shape: DriverTheme.pillShape,
                     ),
                     onPressed: onEndTripPressed,
                     icon: const Icon(Icons.stop_rounded, size: 22),
@@ -267,7 +267,7 @@ class AutoNavigationMapCard extends StatelessWidget {
               height: h,
               margin: const EdgeInsets.only(left: 3),
               decoration: BoxDecoration(
-                color: DriverTheme.verifiedGreen,
+                color: DriverTheme.vibrantMint,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -289,11 +289,11 @@ class _AutoNavigationMapPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     // Base map canvas
-    final bgPaint = Paint()..color = const Color(0xFFE9EFF6);
+    final bgPaint = Paint()..color = const Color(0xFFF3F4F6);
     canvas.drawRect(Offset.zero & size, bgPaint);
 
-    // Park patches
-    final parkPaint = Paint()..color = const Color(0xFFD5F5E3);
+    // Park patches in Soft Mint
+    final parkPaint = Paint()..color = const Color(0xFFD9F7E6);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(size.width * 0.05, size.height * 0.25, 76, 56),
@@ -311,9 +311,9 @@ class _AutoNavigationMapPainter extends CustomPainter {
 
     // Stylized river curve
     final riverPaint = Paint()
-      ..color = const Color(0xFFBFDBFE)
+      ..color = const Color(0xFFE9D5FF)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 22
+      ..strokeWidth = 20
       ..strokeCap = StrokeCap.round;
     final riverPath = Path()
       ..moveTo(-10, size.height * 0.42)
@@ -333,7 +333,7 @@ class _AutoNavigationMapPainter extends CustomPainter {
 
     // Road grid
     final roadBorderPaint = Paint()
-      ..color = const Color(0xFFCBD5E1)
+      ..color = const Color(0xFFD1D5DB)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 11
       ..strokeCap = StrokeCap.round;
@@ -355,7 +355,7 @@ class _AutoNavigationMapPainter extends CustomPainter {
       canvas.drawLine(seg[0], seg[1], roadPaint);
     }
 
-    // Active Cobalt Blue Route Path
+    // Active Navi Deep Plum Route Path
     final start = Offset(size.width * 0.38, size.height * 0.88);
     final bend = Offset(size.width * 0.53, size.height * 0.36);
     final dest = Offset(size.width * 0.74, size.height * 0.34);
@@ -366,13 +366,13 @@ class _AutoNavigationMapPainter extends CustomPainter {
       ..lineTo(dest.dx, dest.dy);
 
     final routeHaloPaint = Paint()
-      ..color = DriverTheme.cobaltBlue.withValues(alpha: 0.22)
+      ..color = DriverTheme.deepPlumAccent.withValues(alpha: 0.20)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 14
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
     final routeLinePaint = Paint()
-      ..color = DriverTheme.cobaltBlue
+      ..color = DriverTheme.deepPlum
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6.5
       ..strokeJoin = StrokeJoin.round
@@ -385,9 +385,9 @@ class _AutoNavigationMapPainter extends CustomPainter {
     canvas.drawCircle(
       start,
       14,
-      Paint()..color = DriverTheme.cobaltBlue.withValues(alpha: 0.22),
+      Paint()..color = DriverTheme.deepPlum.withValues(alpha: 0.20),
     );
-    canvas.drawCircle(start, 9.5, Paint()..color = DriverTheme.cobaltBlue);
+    canvas.drawCircle(start, 9.5, Paint()..color = DriverTheme.deepPlum);
     canvas.drawCircle(
       start,
       9.5,
@@ -401,7 +401,7 @@ class _AutoNavigationMapPainter extends CustomPainter {
     canvas.drawCircle(
       Offset(dest.dx, dest.dy + 2),
       6,
-      Paint()..color = const Color(0x330F172A),
+      Paint()..color = const Color(0x33111827),
     );
     final pinHead = Offset(dest.dx, dest.dy - 14);
     final pinPath = Path()
@@ -424,7 +424,7 @@ class _AutoNavigationMapPainter extends CustomPainter {
     );
     canvas.drawRRect(
       markerRect.shift(const Offset(0, 3)),
-      Paint()..color = const Color(0x330F172A),
+      Paint()..color = const Color(0x33111827),
     );
     // Classic yellow-and-green Auto-Rickshaw badge
     canvas.drawRRect(markerRect, Paint()..color = const Color(0xFFFACC15));
@@ -438,7 +438,7 @@ class _AutoNavigationMapPainter extends CustomPainter {
         ),
         const Radius.circular(4),
       ),
-      Paint()..color = DriverTheme.verifiedGreen,
+      Paint()..color = DriverTheme.vibrantMint,
     );
     canvas.drawRRect(
       markerRect,

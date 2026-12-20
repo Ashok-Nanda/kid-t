@@ -229,3 +229,104 @@ class ParentNotificationRecord {
     );
   }
 }
+
+enum ReferralStatus {
+  waitingForSubscription,
+  subscribed;
+
+  static ReferralStatus fromApi(String raw) {
+    return raw.toUpperCase() == 'SUBSCRIBED'
+        ? ReferralStatus.subscribed
+        : ReferralStatus.waitingForSubscription;
+  }
+
+  String get displayLabel => this == ReferralStatus.subscribed
+      ? 'Subscribed (+500 pts)'
+      : 'Waiting for Subscription (0 pts)';
+}
+
+class ParentReferralRecord {
+  const ParentReferralRecord({
+    required this.id,
+    required this.referredName,
+    required this.referredContactMasked,
+    required this.status,
+    required this.pointsAwarded,
+    required this.createdAt,
+    this.subscribedAt,
+  });
+
+  final String id;
+  final String referredName;
+  final String referredContactMasked;
+  final ReferralStatus status;
+  final int pointsAwarded;
+  final DateTime createdAt;
+  final DateTime? subscribedAt;
+
+  factory ParentReferralRecord.fromJson(Map<String, dynamic> json) {
+    return ParentReferralRecord(
+      id: json['id']?.toString() ?? '',
+      referredName: json['referredName']?.toString() ?? 'Parent',
+      referredContactMasked:
+          json['referredContactMasked']?.toString() ?? '****',
+      status: ReferralStatus.fromApi(json['status']?.toString() ?? ''),
+      pointsAwarded: (json['pointsAwarded'] as num?)?.toInt() ?? 0,
+      createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
+          DateTime.now(),
+      subscribedAt: json['subscribedAt'] != null
+          ? DateTime.tryParse(json['subscribedAt'].toString())
+          : null,
+    );
+  }
+
+  ParentReferralRecord copyWith({
+    ReferralStatus? status,
+    int? pointsAwarded,
+    DateTime? subscribedAt,
+  }) {
+    return ParentReferralRecord(
+      id: id,
+      referredName: referredName,
+      referredContactMasked: referredContactMasked,
+      status: status ?? this.status,
+      pointsAwarded: pointsAwarded ?? this.pointsAwarded,
+      createdAt: createdAt,
+      subscribedAt: subscribedAt ?? this.subscribedAt,
+    );
+  }
+}
+
+class ParentReferralSummary {
+  const ParentReferralSummary({
+    required this.referralCode,
+    required this.pointsBalance,
+    required this.pointsPerSubscription,
+    required this.referrals,
+  });
+
+  final String referralCode;
+  final int pointsBalance;
+  final int pointsPerSubscription;
+  final List<ParentReferralRecord> referrals;
+
+  int get pendingCount => referrals
+      .where((r) => r.status == ReferralStatus.waitingForSubscription)
+      .length;
+
+  int get subscribedCount =>
+      referrals.where((r) => r.status == ReferralStatus.subscribed).length;
+
+  factory ParentReferralSummary.fromJson(Map<String, dynamic> json) {
+    final rawList = (json['referrals'] as List<dynamic>? ?? const []);
+    return ParentReferralSummary(
+      referralCode: json['referralCode']?.toString() ?? 'KIDT-PARENT',
+      pointsBalance: (json['pointsBalance'] as num?)?.toInt() ?? 0,
+      pointsPerSubscription:
+          (json['pointsPerSubscription'] as num?)?.toInt() ?? 500,
+      referrals: rawList
+          .map((e) => ParentReferralRecord.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}

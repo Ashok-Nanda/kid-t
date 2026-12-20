@@ -69,10 +69,10 @@ export function AutoRideOverviewChart({
   const yTicks = [0, 0.33, 0.66, 1].map((t) => Math.round(niceMax * t));
 
   return (
-    <div className="rounded-2xl border border-[#E5ECF3] bg-white p-5 shadow-card">
+    <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-card">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-bold text-slate-900">Auto Ride Overview</h2>
+          <h2 className="text-sm font-bold text-[#26043A]">Auto Ride Overview</h2>
           <p className="text-[11px] text-slate-400">
             Daily completed auto rides vs on-time pickups
           </p>
@@ -80,11 +80,11 @@ export function AutoRideOverviewChart({
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#1A73E8]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#26043A]" />
               Completed
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#14B8A6]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#00C853]" />
               On Time
             </span>
           </div>
@@ -92,7 +92,7 @@ export function AutoRideOverviewChart({
             aria-label="Timeframe"
             value={range}
             onChange={(e) => setRange(e.target.value as 'week' | 'last')}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 focus:border-[#1A73E8] focus:outline-none"
+            className="rounded-full border border-[#E5E7EB] bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-700 focus:border-[#26043A] focus:outline-none"
           >
             <option value="week">This Week</option>
             <option value="last">Last Week</option>
@@ -109,12 +109,12 @@ export function AutoRideOverviewChart({
         >
           <defs>
             <linearGradient id="completedGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#1A73E8" stopOpacity="0.24" />
-              <stop offset="100%" stopColor="#1A73E8" stopOpacity="0.01" />
+              <stop offset="0%" stopColor="#26043A" stopOpacity="0.20" />
+              <stop offset="100%" stopColor="#26043A" stopOpacity="0.01" />
             </linearGradient>
             <linearGradient id="onTimeGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#14B8A6" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#14B8A6" stopOpacity="0.01" />
+              <stop offset="0%" stopColor="#00C853" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#00C853" stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
@@ -152,7 +152,7 @@ export function AutoRideOverviewChart({
           <path
             d={completedLine}
             fill="none"
-            stroke="#1A73E8"
+            stroke="#26043A"
             strokeWidth="2.3"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -160,7 +160,7 @@ export function AutoRideOverviewChart({
           <path
             d={onTimeLine}
             fill="none"
-            stroke="#14B8A6"
+            stroke="#00C853"
             strokeWidth="2.3"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -203,7 +203,7 @@ export function AutoRideOverviewChart({
                   cy={cyComp}
                   r={isHovered ? 4.5 : 3}
                   fill="#FFFFFF"
-                  stroke="#1A73E8"
+                  stroke="#26043A"
                   strokeWidth="2.2"
                 />
                 <circle
@@ -211,7 +211,7 @@ export function AutoRideOverviewChart({
                   cy={cyOn}
                   r={isHovered ? 4.5 : 3}
                   fill="#FFFFFF"
-                  stroke="#14B8A6"
+                  stroke="#00C853"
                   strokeWidth="2.2"
                 />
                 <text
@@ -230,12 +230,12 @@ export function AutoRideOverviewChart({
         </svg>
 
         {hoveredIdx !== null && (
-          <div className="pointer-events-none absolute right-4 top-2 rounded-lg border border-slate-200 bg-white/95 px-3 py-1.5 text-[11px] shadow-md backdrop-blur">
-            <p className="font-bold text-slate-900">{data[hoveredIdx].day}</p>
-            <p className="text-[#1A73E8]">
+          <div className="pointer-events-none absolute right-4 top-2 rounded-xl border border-[#E5E7EB] bg-white/95 px-3 py-1.5 text-[11px] shadow-md backdrop-blur">
+            <p className="font-bold text-[#26043A]">{data[hoveredIdx].day}</p>
+            <p className="text-[#26043A]">
               Completed: <strong>{data[hoveredIdx].completed}</strong>
             </p>
-            <p className="text-[#0D9488]">
+            <p className="text-[#00A844]">
               On Time: <strong>{data[hoveredIdx].onTime}</strong>
             </p>
           </div>
@@ -274,17 +274,17 @@ export function PerformanceTrendBarChart() {
   const yTicks = [0, 25, 50, 75, 100];
 
   return (
-    <div className="rounded-2xl border border-[#E5ECF3] bg-white p-5 shadow-card">
+    <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-card">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-bold text-slate-900">Performance Trend</h3>
+          <h3 className="text-sm font-bold text-[#26043A]">Performance Trend</h3>
           <p className="text-[11px] text-slate-400">
             Daily on-time vs delayed auto rides (%)
           </p>
         </div>
         <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#1A73E8]" />
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#26043A]" />
             On Time
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -339,7 +339,7 @@ export function PerformanceTrendBarChart() {
                 width={barW}
                 height={onTimeH}
                 rx="3"
-                fill="#1A73E8"
+                fill="#26043A"
               />
               <rect
                 x={xBase + barW + 2.5}
@@ -379,9 +379,9 @@ export function OnTimeDonutGauge({
   const dashOffset = circumference * (1 - clamped / 100);
 
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-[#E5ECF3] bg-white p-5 shadow-card">
+    <div className="flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-card">
       <div>
-        <h3 className="text-sm font-bold text-slate-900">Route Performance</h3>
+        <h3 className="text-sm font-bold text-[#26043A]">Route Performance</h3>
         <p className="text-[11px] text-slate-400">
           Verified auto-ride punctuality ratio
         </p>
@@ -408,7 +408,7 @@ export function OnTimeDonutGauge({
               cy="75"
               r={radius}
               fill="none"
-              stroke="#1A73E8"
+              stroke="#00C853"
               strokeWidth="16"
               strokeLinecap="round"
               strokeDasharray={circumference}
@@ -416,7 +416,7 @@ export function OnTimeDonutGauge({
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span className="text-2xl font-extrabold tracking-tight text-slate-900">
+            <span className="text-2xl font-extrabold tracking-tight text-[#26043A]">
               {clamped.toFixed(1)}%
             </span>
             <span className="text-[11px] font-medium text-slate-400">
@@ -428,15 +428,15 @@ export function OnTimeDonutGauge({
 
       <div className="flex items-center justify-center gap-6 border-t border-slate-100 pt-3 text-xs">
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-sm bg-[#1A73E8]" />
+          <span className="h-2.5 w-2.5 rounded-sm bg-[#00C853]" />
           <span className="text-slate-600">
-            On Time <strong className="text-slate-900">{clamped.toFixed(1)}%</strong>
+            On Time <strong className="text-[#26043A]">{clamped.toFixed(1)}%</strong>
           </span>
         </div>
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-sm bg-[#F59E0B]" />
           <span className="text-slate-600">
-            Delayed <strong className="text-slate-900">{delayed}%</strong>
+            Delayed <strong className="text-[#26043A]">{delayed}%</strong>
           </span>
         </div>
       </div>

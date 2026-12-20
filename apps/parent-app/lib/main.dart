@@ -5,10 +5,12 @@ import 'data/parent_demo_repository.dart';
 import 'models/parent_demo_models.dart';
 import 'screens/book_ride_flow_screen.dart';
 import 'screens/my_children_screen.dart';
+import 'screens/refer_and_earn_screen.dart';
 import 'screens/ride_history_screen.dart';
 import 'screens/saved_addresses_screen.dart';
 import 'screens/track_my_kid_tab.dart';
 import 'screens/welcome_auth_screen.dart';
+import 'services/parent_referral_api.dart';
 import 'theme/parent_theme.dart';
 
 void main() {
@@ -82,6 +84,21 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
   int _tabIndex = 0;
   String _notifFilter = 'All';
 
+  // Refer & Earn state (synced across Home pill, Profile row, and ReferAndEarnScreen)
+  late final ParentReferralApi _referralApi;
+  ParentReferralSummary _referralSummary = const ParentReferralSummary(
+    referralCode: ParentDemoRepository.demoReferralCode,
+    pointsBalance: 0,
+    pointsPerSubscription: ParentDemoRepository.referralRewardPoints,
+    referrals: [],
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _referralApi = ParentReferralApi(apiClient: widget.apiClient);
+  }
+
   bool get _isSignedIn => _isDemoMode || _session != null;
 
   String get _displayParentName => _isDemoMode
@@ -109,6 +126,11 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
 
   void _enterDemoMode({String? phoneNumber}) {
     final children = ParentDemoRepository.initialChildren();
+    final demoReferrals = ParentDemoRepository.initialReferrals();
+    final demoPoints = demoReferrals.fold<int>(
+      0,
+      (sum, r) => sum + r.pointsAwarded,
+    );
     setState(() {
       _isDemoMode = true;
       _error = null;
@@ -122,6 +144,12 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
       _activeDemoRide = ParentDemoRepository.initialActiveRide();
       _rideHistory = ParentDemoRepository.initialRideHistory();
       _demoNotifications = ParentDemoRepository.initialNotifications();
+      _referralSummary = ParentReferralSummary(
+        referralCode: ParentDemoRepository.demoReferralCode,
+        pointsBalance: demoPoints,
+        pointsPerSubscription: ParentDemoRepository.referralRewardPoints,
+        referrals: demoReferrals,
+      );
     });
   }
 
@@ -148,9 +176,103 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
       if (_selectedLiveChild != null) {
         await _loadLiveChildJourney(_selectedLiveChild!);
       }
+      await _loadLiveReferrals();
     } catch (e) {
       setState(() => _error = e.toString());
     }
+  }
+
+  Future<void> _loadLiveReferrals() async {
+    try {
+      final summary = await _referralApi.getSummary();
+      if (mounted) {
+        setState(() => _referralSummary = summary);
+      }
+    } catch (_) {
+      // Keep default summary if backend referral endpoint is unavailable
+    }
+  }
+
+  Future<ParentReferralSummary> _handleInviteParent(
+    String name,
+    String contact,
+  ) async {
+    if (_isDemoMode) {
+      final now = DateTime.now();
+      final newRecord = ParentReferralRecord(
+        id: 'ref-demo-${now.millisecondsSinceEpoch}',
+        referredName: name,
+        referredContactMasked: ParentDemoRepository.maskContact(contact),
+        status: ReferralStatus.waitingForSubscription,
+        pointsAwarded: 0,
+        createdAt: now,
+      );
+      final updatedList = [newRecord, ..._referralSummary.referrals];
+      final updatedSummary = ParentReferralSummary(
+        referralCode: _referralSummary.referralCode,
+        pointsBalance: updatedList.fold<int>(0, (s, r) => s + r.pointsAwarded),
+        pointsPerSubscription: _referralSummary.pointsPerSubscription,
+        referrals: updatedList,
+      );
+      setState(() => _referralSummary = updatedSummary);
+      return updatedSummary;
+    }
+
+    await _referralApi.inviteParent(
+      referredName: name,
+      referredContact: contact,
+    );
+    final updatedSummary = await _referralApi.getSummary();
+    if (mounted) {
+      setState(() => _referralSummary = updatedSummary);
+    }
+    return updatedSummary;
+  }
+
+  Future<ParentReferralSummary> _handleActivateSubscription(
+    String referralId,
+  ) async {
+    if (_isDemoMode) {
+      final now = DateTime.now();
+      final updatedList = _referralSummary.referrals.map((r) {
+        if (r.id != referralId || r.status == ReferralStatus.subscribed) {
+          return r;
+        }
+        return r.copyWith(
+          status: ReferralStatus.subscribed,
+          pointsAwarded: _referralSummary.pointsPerSubscription,
+          subscribedAt: now,
+        );
+      }).toList();
+      final updatedSummary = ParentReferralSummary(
+        referralCode: _referralSummary.referralCode,
+        pointsBalance: updatedList.fold<int>(0, (s, r) => s + r.pointsAwarded),
+        pointsPerSubscription: _referralSummary.pointsPerSubscription,
+        referrals: updatedList,
+      );
+      setState(() => _referralSummary = updatedSummary);
+      return updatedSummary;
+    }
+
+    await _referralApi.activateSubscription(referralId);
+    final updatedSummary = await _referralApi.getSummary();
+    if (mounted) {
+      setState(() => _referralSummary = updatedSummary);
+    }
+    return updatedSummary;
+  }
+
+  void _openReferAndEarn() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ReferAndEarnScreen(
+          isDemoMode: _isDemoMode,
+          initialSummary: _referralSummary,
+          onInviteParent: _handleInviteParent,
+          onActivateSubscription: _handleActivateSubscription,
+        ),
+      ),
+    );
   }
 
   Future<void> _loadLiveChildJourney(ChildSummary child) async {
@@ -704,7 +826,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                           Text(
                             'Safe Auto Rides. Peace of Mind.',
                             style: TextStyle(
-                              color: Color(0xFFDCEBFF),
+                              color: Color(0xFFE9D5FF),
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                             ),
@@ -712,6 +834,15 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                         ],
                       ),
                     ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: GoldCoinPointsPill(
+                        points: _referralSummary.pointsBalance,
+                        compact: true,
+                        onTap: _openReferAndEarn,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
                     IconButton(
                       onPressed: () => setState(() => _tabIndex = 2),
                       tooltip: 'Notifications',
@@ -851,47 +982,122 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
               ),
               const SizedBox(height: 18),
 
-              // Crisp 2x2 Quick Action Cards with colored circular icon badges
+              // Navi-style 3x2 Quick Action Cards with Soft Mint (#E6FBF0) icon circles
               const SectionHeader(title: 'Quick Actions'),
               const SizedBox(height: 10),
               GridView.count(
-                crossAxisCount: 2,
+                crossAxisCount: 3,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
-                childAspectRatio: 1.48,
+                childAspectRatio: 0.98,
                 children: [
                   _quickTile(
                     icon: Icons.location_on_rounded,
                     label: 'Track My Kid',
-                    badgeBg: ParentTheme.softBlueBg,
-                    iconColor: ParentTheme.primaryBlue,
+                    badgeBg: ParentTheme.mintCircleBg,
+                    iconColor: ParentTheme.vibrantMint,
                     onTap: () => setState(() => _tabIndex = 1),
                   ),
                   _quickTile(
                     icon: Icons.child_care_rounded,
                     label: 'My Children',
-                    badgeBg: ParentTheme.softGreenBg,
-                    iconColor: ParentTheme.pillGreenText,
+                    badgeBg: ParentTheme.mintCircleBg,
+                    iconColor: ParentTheme.deepPlum,
                     onTap: _openMyChildren,
                   ),
                   _quickTile(
-                    icon: Icons.notifications_active_rounded,
-                    label: 'Notifications',
-                    badgeBg: const Color(0xFFEFF6FF),
-                    iconColor: ParentTheme.primaryBlue,
-                    badgeCount: _unreadNotifCount,
-                    onTap: () => setState(() => _tabIndex = 2),
+                    icon: Icons.card_giftcard_rounded,
+                    label: 'Refer & Earn',
+                    badgeBg: ParentTheme.softLavender,
+                    iconColor: ParentTheme.deepPlum,
+                    onTap: _openReferAndEarn,
                   ),
                   _quickTile(
                     icon: Icons.place_rounded,
                     label: 'Saved Addresses',
-                    badgeBg: ParentTheme.softIndigoBg,
-                    iconColor: ParentTheme.indigoText,
+                    badgeBg: ParentTheme.mintCircleBg,
+                    iconColor: ParentTheme.vibrantMint,
                     onTap: _openSavedAddresses,
                   ),
+                  _quickTile(
+                    icon: Icons.history_rounded,
+                    label: 'Ride History',
+                    badgeBg: ParentTheme.mintCircleBg,
+                    iconColor: ParentTheme.deepPlum,
+                    onTap: _openRideHistory,
+                  ),
+                  _quickTile(
+                    icon: Icons.notifications_active_rounded,
+                    label: 'Notifications',
+                    badgeBg: ParentTheme.mintCircleBg,
+                    iconColor: ParentTheme.vibrantMint,
+                    badgeCount: _unreadNotifCount,
+                    onTap: () => setState(() => _tabIndex = 2),
+                  ),
                 ],
+              ),
+              const SizedBox(height: 14),
+
+              // Soft Lavender Refer & Earn Promo Card (Navi-style reward highlight)
+              ParentSurfaceCard(
+                color: ParentTheme.softLavender,
+                borderColor: ParentTheme.lavenderBorder,
+                padding: const EdgeInsets.all(14),
+                onTap: _openReferAndEarn,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            ParentTheme.goldCoinLight,
+                            ParentTheme.goldCoin,
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.monetization_on_rounded,
+                        color: ParentTheme.deepPlum,
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Refer a Parent, Earn +500 Points',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: ParentTheme.deepPlum,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Balance: ${_referralSummary.pointsBalance} pts · Credited once your friend subscribes',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: ParentTheme.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: ParentTheme.deepPlum,
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 18),
 
@@ -1738,9 +1944,19 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                 child: Column(
                   children: [
                     _profileSettingsRow(
+                      icon: Icons.card_giftcard_rounded,
+                      iconBg: ParentTheme.softLavender,
+                      iconColor: ParentTheme.deepPlum,
+                      title: 'Refer & Earn',
+                      subtitle:
+                          '${_referralSummary.pointsBalance} Gold Coin pts · +500 per subscription',
+                      onTap: _openReferAndEarn,
+                    ),
+                    const Divider(height: 1, indent: 62),
+                    _profileSettingsRow(
                       icon: Icons.child_care_rounded,
-                      iconBg: ParentTheme.softBlueBg,
-                      iconColor: ParentTheme.primaryBlue,
+                      iconBg: ParentTheme.mintCircleBg,
+                      iconColor: ParentTheme.vibrantMint,
                       title: 'My Children',
                       subtitle: '${children.length} registered profiles',
                       onTap: _openMyChildren,

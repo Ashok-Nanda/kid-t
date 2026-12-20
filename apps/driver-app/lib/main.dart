@@ -38,27 +38,53 @@ class DriverApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: DriverTheme.cobaltBlue,
-          primary: DriverTheme.cobaltBlue,
-          secondary: DriverTheme.verifiedGreen,
+          seedColor: DriverTheme.deepPlum,
+          primary: DriverTheme.deepPlum,
+          secondary: DriverTheme.vibrantMint,
+          surface: DriverTheme.cardWhite,
         ),
         scaffoldBackgroundColor: DriverTheme.canvas,
+        cardTheme: CardThemeData(
+          color: DriverTheme.cardWhite,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: DriverTheme.cardBorder),
+          ),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            backgroundColor: DriverTheme.deepPlum,
+            foregroundColor: Colors.white,
+            shape: DriverTheme.pillShape,
+            textStyle: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: DriverTheme.deepPlum,
+            side: const BorderSide(color: DriverTheme.cardBorder),
+            shape: DriverTheme.pillShape,
+            textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
         navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: Colors.white,
+          backgroundColor: DriverTheme.cardWhite,
+          surfaceTintColor: Colors.transparent,
           elevation: 8,
-          indicatorColor: DriverTheme.cobaltSoft,
+          indicatorColor: DriverTheme.softLavender,
           labelTextStyle: WidgetStateProperty.resolveWith((states) {
             final selected = states.contains(WidgetState.selected);
             return TextStyle(
               fontSize: 11,
               fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-              color: selected ? DriverTheme.cobaltBlue : DriverTheme.inkMuted,
+              color: selected ? DriverTheme.deepPlum : DriverTheme.inkMuted,
             );
           }),
           iconTheme: WidgetStateProperty.resolveWith((states) {
             final selected = states.contains(WidgetState.selected);
             return IconThemeData(
-              color: selected ? DriverTheme.cobaltBlue : DriverTheme.inkMuted,
+              color: selected ? DriverTheme.deepPlum : DriverTheme.inkMuted,
             );
           }),
         ),
@@ -679,9 +705,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
             children: [
               Card(
                 elevation: 0,
+                color: DriverTheme.cardWhite,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(18),
-                  side: const BorderSide(color: Color(0xFFE2E8F0)),
+                  side: const BorderSide(color: DriverTheme.cardBorder),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(20),
@@ -693,7 +720,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                           Icon(
                             Icons.verified_user,
                             size: 18,
-                            color: KidTBrandHeader.brandGreen,
+                            color: DriverTheme.vibrantMint,
                           ),
                           SizedBox(width: 6),
                           Expanded(
@@ -701,8 +728,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                               'Private Auto-Rickshaw Driver Portal',
                               style: TextStyle(
                                 fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: KidTBrandHeader.brandGreen,
+                                fontWeight: FontWeight.w700,
+                                color: DriverTheme.mintDark,
                               ),
                             ),
                           ),
@@ -722,10 +749,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               const SizedBox(height: 16),
               Card(
                 elevation: 0,
-                color: const Color(0xFFFFFBEB),
+                color: DriverTheme.softLavender,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(18),
-                  side: const BorderSide(color: Color(0xFFFCD34D)),
+                  side: const BorderSide(color: DriverTheme.lavenderBorder),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(18),
@@ -736,7 +763,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                         children: [
                           Icon(
                             Icons.science_outlined,
-                            color: Color(0xFF92400E),
+                            color: DriverTheme.deepPlum,
                             size: 20,
                           ),
                           SizedBox(width: 8),
@@ -744,9 +771,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                             child: Text(
                               'Interactive Product Walkthrough',
                               style: TextStyle(
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
                                 fontSize: 14,
-                                color: Color(0xFF92400E),
+                                color: DriverTheme.deepPlum,
                               ),
                             ),
                           ),
@@ -757,21 +784,26 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                         'Try the full OTP-verified Auto Driver flow (Accept Ride → En Route → Pickup OTP → Simulated GPS → Handover OTP → Completed) with sample data.',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF78350F),
+                          color: DriverTheme.inkBody,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
                       FilledButton.icon(
                         key: const Key('explore_driver_demo_button'),
                         style: FilledButton.styleFrom(
-                          backgroundColor: KidTBrandHeader.brandBlue,
-                          minimumSize: const Size.fromHeight(50),
+                          backgroundColor: DriverTheme.deepPlum,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size.fromHeight(52),
+                          shape: DriverTheme.pillShape,
                         ),
                         onPressed: _enterDemoMode,
-                        icon: const Icon(Icons.play_circle_outline),
+                        icon: const Icon(
+                          Icons.play_circle_outline,
+                          color: DriverTheme.vibrantMint,
+                        ),
                         label: const Text(
                           'Explore Driver Demo (Simulated)',
-                          style: TextStyle(fontWeight: FontWeight.w700),
+                          style: TextStyle(fontWeight: FontWeight.w800),
                         ),
                       ),
                     ],
@@ -811,15 +843,15 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFDCFCE7),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF86EFAC)),
+              color: DriverTheme.softMint,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: DriverTheme.mintBorder),
             ),
             child: Row(
               children: [
                 const Icon(
                   Icons.check_circle,
-                  color: Color(0xFF15803D),
+                  color: DriverTheme.vibrantMint,
                   size: 18,
                 ),
                 const SizedBox(width: 8),
@@ -827,7 +859,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   child: Text(
                     _statusNote!,
                     style: const TextStyle(
-                      color: Color(0xFF15803D),
+                      color: DriverTheme.mintDark,
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
                     ),
@@ -899,7 +931,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
       children: [
         _buildStatusAndErrorBanners(),
-        // Crisp On Duty Toggle Card (matching driver.png)
+        // Crisp On Duty Toggle Card (Navi Pure White + Vibrant Mint Switch)
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: DriverTheme.cardDecoration(radius: 18),
@@ -911,12 +943,12 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: _onDuty
-                      ? DriverTheme.verifiedGreen
-                      : const Color(0xFF94A3B8),
+                      ? DriverTheme.vibrantMint
+                      : const Color(0xFF9CA3AF),
                   boxShadow: _onDuty
                       ? const [
                           BoxShadow(
-                            color: Color(0x4D16A34A),
+                            color: Color(0x4D00C853),
                             blurRadius: 6,
                             spreadRadius: 1,
                           ),
@@ -953,9 +985,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               Switch(
                 value: _onDuty,
                 activeThumbColor: Colors.white,
-                activeTrackColor: DriverTheme.emerald,
+                activeTrackColor: DriverTheme.vibrantMint,
                 inactiveThumbColor: Colors.white,
-                inactiveTrackColor: const Color(0xFFCBD5E1),
+                inactiveTrackColor: const Color(0xFFD1D5DB),
                 onChanged: (v) => setState(() => _onDuty = v),
               ),
             ],
@@ -963,21 +995,21 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         ),
         const SizedBox(height: 12),
 
-        // 3-Column Stat Cards with Colored Icon Tops (matching driver.png)
+        // 3-Column Stat Cards with Soft Mint (#E6FBF0) Circular Icon Tops
         Row(
           children: [
             _statCard(
               icon: Icons.electric_rickshaw_rounded,
-              iconColor: DriverTheme.cobaltBlue,
-              iconBg: DriverTheme.cobaltSoft,
+              iconColor: DriverTheme.deepPlum,
+              iconBg: DriverTheme.softMint,
               value: '$ridesTodayCount',
               label: 'Rides Today',
             ),
             const SizedBox(width: 10),
             _statCard(
               icon: Icons.verified_user_rounded,
-              iconColor: DriverTheme.verifiedGreen,
-              iconBg: DriverTheme.mintSurface,
+              iconColor: DriverTheme.vibrantMint,
+              iconBg: DriverTheme.softMint,
               value: 'Approved',
               label: 'Driver ID',
             ),
@@ -986,8 +1018,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               icon: _demoMode
                   ? Icons.account_balance_wallet_rounded
                   : Icons.schedule_rounded,
-              iconColor: const Color(0xFFD97706),
-              iconBg: const Color(0xFFFEF3C7),
+              iconColor: DriverTheme.deepPlum,
+              iconBg: DriverTheme.softMint,
               value: todayEarningsLabel,
               label: thirdMetricLabel,
             ),
@@ -995,7 +1027,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         ),
         const SizedBox(height: 16),
 
-        // Next Auto Ride Section Header + Green On Time Badge
+        // Next Auto Ride Section Header + Vibrant Mint On Time Badge
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -1010,8 +1042,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: DriverTheme.mintSurface,
-                borderRadius: BorderRadius.circular(20),
+                color: DriverTheme.softMint,
+                borderRadius: BorderRadius.circular(999),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -1019,7 +1051,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   const Icon(
                     Icons.check_circle,
                     size: 14,
-                    color: DriverTheme.verifiedGreen,
+                    color: DriverTheme.vibrantMint,
                   ),
                   const SizedBox(width: 4),
                   Text(
@@ -1029,7 +1061,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF15803D),
+                      color: DriverTheme.mintDark,
                     ),
                   ),
                 ],
@@ -1039,7 +1071,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         ),
         const SizedBox(height: 10),
 
-        // Next Auto Ride Card with Prominent Full-Width Cobalt Blue CTA
+        // Next Auto Ride Card with Bold Full-Width Navi Deep Plum Pill CTA
         Container(
           padding: const EdgeInsets.all(16),
           decoration: DriverTheme.cardDecoration(radius: 20),
@@ -1051,14 +1083,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   Container(
                     width: 44,
                     height: 44,
-                    decoration: BoxDecoration(
-                      color: DriverTheme.cobaltSoft,
-                      borderRadius: BorderRadius.circular(14),
+                    decoration: const BoxDecoration(
+                      color: DriverTheme.softMint,
+                      shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.electric_rickshaw_rounded,
-                      color: DriverTheme.cobaltBlue,
-                      size: 24,
+                      color: DriverTheme.deepPlum,
+                      size: 23,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1107,14 +1139,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                 const SizedBox(height: 10),
                 _addressRow(
                   Icons.trip_origin,
-                  DriverTheme.verifiedGreen,
+                  DriverTheme.vibrantMint,
                   'Pickup',
                   nextRide.pickupAddress,
                 ),
                 const SizedBox(height: 4),
                 _addressRow(
                   Icons.location_on,
-                  DriverTheme.cobaltBlue,
+                  DriverTheme.deepPlum,
                   'Drop-off',
                   nextRide.dropoffAddress,
                 ),
@@ -1124,15 +1156,17 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                 FilledButton.icon(
                   key: Key('accept_ride_${nextRide.id}'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: DriverTheme.cobaltBlue,
+                    backgroundColor: DriverTheme.deepPlum,
                     foregroundColor: Colors.white,
-                    minimumSize: const Size.fromHeight(50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    minimumSize: const Size.fromHeight(52),
+                    shape: DriverTheme.pillShape,
                   ),
                   onPressed: () => _acceptDirectRide(nextRide.id),
-                  icon: const Icon(Icons.near_me_rounded, size: 19),
+                  icon: const Icon(
+                    Icons.near_me_rounded,
+                    size: 19,
+                    color: DriverTheme.vibrantMint,
+                  ),
                   label: const Text(
                     'Accept & View Ride',
                     style: TextStyle(
@@ -1144,17 +1178,19 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               else
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: DriverTheme.cobaltBlue,
+                    backgroundColor: DriverTheme.deepPlum,
                     foregroundColor: Colors.white,
-                    minimumSize: const Size.fromHeight(50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    minimumSize: const Size.fromHeight(52),
+                    shape: DriverTheme.pillShape,
                   ),
                   onPressed: () {
                     setState(() => _tabIndex = nextIsActive ? 2 : 1);
                   },
-                  icon: const Icon(Icons.near_me_rounded, size: 19),
+                  icon: const Icon(
+                    Icons.near_me_rounded,
+                    size: 19,
+                    color: DriverTheme.vibrantMint,
+                  ),
                   label: Text(
                     nextIsActive ? 'View Active Route' : 'View Assigned Rides',
                     style: const TextStyle(
@@ -1223,20 +1259,20 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           ...remainingRequests.map(_buildRideRequestCard),
         ],
 
-        // Safe-driving notice
+        // Safe-driving notice in Soft Lavender (#F3E8FF)
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: DriverTheme.cobaltSoft,
+            color: DriverTheme.softLavender,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: DriverTheme.cobaltBorder),
+            border: Border.all(color: DriverTheme.lavenderBorder),
           ),
           child: const Row(
             children: [
               Icon(
                 Icons.health_and_safety_outlined,
                 size: 18,
-                color: DriverTheme.cobaltBlue,
+                color: DriverTheme.deepPlum,
               ),
               SizedBox(width: 10),
               Expanded(
@@ -1244,8 +1280,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   'Drive safely: Use pickup and handover OTP controls only when your auto-rickshaw is safely stopped.',
                   style: TextStyle(
                     fontSize: 12,
-                    color: DriverTheme.cobaltDeep,
-                    fontWeight: FontWeight.w500,
+                    color: DriverTheme.deepPlum,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -1261,10 +1297,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
-      decoration: DriverTheme.cardDecoration(
-        radius: 18,
-        borderColor: DriverTheme.cobaltBorder,
-      ),
+      decoration: DriverTheme.cardDecoration(radius: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1302,8 +1335,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: DriverTheme.cobaltSoft,
-                  borderRadius: BorderRadius.circular(20),
+                  color: DriverTheme.softLavender,
+                  borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   demoMeta != null
@@ -1312,7 +1345,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    color: DriverTheme.cobaltBlue,
+                    color: DriverTheme.deepPlum,
                   ),
                 ),
               ),
@@ -1321,14 +1354,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           const SizedBox(height: 10),
           _addressRow(
             Icons.trip_origin,
-            DriverTheme.verifiedGreen,
+            DriverTheme.vibrantMint,
             'Pickup',
             ride.pickupAddress,
           ),
           const SizedBox(height: 5),
           _addressRow(
             Icons.location_on,
-            DriverTheme.cobaltBlue,
+            DriverTheme.deepPlum,
             'Drop-off',
             ride.dropoffAddress,
           ),
@@ -1360,15 +1393,17 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                 child: FilledButton.icon(
                   key: Key('accept_ride_${ride.id}'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: DriverTheme.verifiedGreen,
+                    backgroundColor: DriverTheme.deepPlum,
                     foregroundColor: Colors.white,
                     minimumSize: const Size.fromHeight(48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    shape: DriverTheme.pillShape,
                   ),
                   onPressed: () => _acceptDirectRide(ride.id),
-                  icon: const Icon(Icons.check_circle_outline, size: 18),
+                  icon: const Icon(
+                    Icons.check_circle_outline,
+                    size: 18,
+                    color: DriverTheme.vibrantMint,
+                  ),
                   label: const Text(
                     'Accept Ride',
                     style: TextStyle(fontWeight: FontWeight.w800),
@@ -1379,10 +1414,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               Expanded(
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
+                    foregroundColor: DriverTheme.deepPlum,
+                    side: const BorderSide(color: DriverTheme.cardBorder),
                     minimumSize: const Size.fromHeight(48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    shape: DriverTheme.pillShape,
                   ),
                   onPressed: () => _declineDirectRide(ride.id),
                   child: const Text('Decline'),
@@ -1466,10 +1501,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
             ...assignedDirect.map(
               (r) => Card(
                 elevation: 0,
+                color: DriverTheme.cardWhite,
                 margin: const EdgeInsets.only(bottom: 10),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: const BorderSide(color: Color(0xFFE2E8F0)),
+                  borderRadius: BorderRadius.circular(16),
+                  side: const BorderSide(color: DriverTheme.cardBorder),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
@@ -1481,29 +1517,46 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                         children: [
                           Text(
                             'Child ${r.childDisplayCode}',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          Chip(
-                            label: Text(
-                              _friendlyStatus(r.status),
-                              style: const TextStyle(fontSize: 11),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: DriverTheme.inkDark,
                             ),
-                            visualDensity: VisualDensity.compact,
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: DriverTheme.softLavender,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              _friendlyStatus(r.status),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: DriverTheme.deepPlum,
+                              ),
+                            ),
                           ),
                         ],
                       ),
+                      const SizedBox(height: 6),
                       Text(
                         '${r.pickupAddress} → ${r.dropoffAddress}',
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF475569),
+                          color: DriverTheme.inkBody,
                         ),
                       ),
                       const SizedBox(height: 10),
                       FilledButton(
                         style: FilledButton.styleFrom(
-                          backgroundColor: KidTBrandHeader.brandBlue,
+                          backgroundColor: DriverTheme.deepPlum,
+                          foregroundColor: Colors.white,
                           minimumSize: const Size.fromHeight(46),
+                          shape: DriverTheme.pillShape,
                         ),
                         onPressed: () {
                           setState(() {
@@ -1523,7 +1576,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                 journey: j.summary,
                 actions: FilledButton(
                   style: FilledButton.styleFrom(
+                    backgroundColor: DriverTheme.deepPlum,
+                    foregroundColor: Colors.white,
                     minimumSize: const Size.fromHeight(46),
+                    shape: DriverTheme.pillShape,
                   ),
                   onPressed: () {
                     if (j.summary.status == 'PUBLISHED') {
@@ -1553,19 +1609,19 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
             ...historyItems.map(_buildHistoryCard),
         ],
         const SizedBox(height: 12),
-        // Ride Guidelines card (matching driver.png Screen 2)
+        // Ride Guidelines card in Soft Lavender (#F3E8FF)
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: DriverTheme.cobaltSoft,
+            color: DriverTheme.softLavender,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: DriverTheme.cobaltBorder),
+            border: Border.all(color: DriverTheme.lavenderBorder),
           ),
           child: const Row(
             children: [
               CircleAvatar(
                 radius: 16,
-                backgroundColor: DriverTheme.cobaltBlue,
+                backgroundColor: DriverTheme.deepPlum,
                 child: Icon(Icons.info_rounded, color: Colors.white, size: 18),
               ),
               SizedBox(width: 12),
@@ -1578,7 +1634,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
-                        color: DriverTheme.cobaltDeep,
+                        color: DriverTheme.deepPlum,
                       ),
                     ),
                     SizedBox(height: 2),
@@ -1586,7 +1642,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                       'Confirm 4-digit OTP at pickup and drop-off for every child ride.',
                       style: TextStyle(
                         fontSize: 12,
-                        color: DriverTheme.cobaltDeep,
+                        color: DriverTheme.deepPlumAccent,
                       ),
                     ),
                   ],
@@ -1604,16 +1660,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     return Expanded(
       child: InkWell(
         onTap: () => setState(() => _ridesSegment = index),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(999),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
           decoration: BoxDecoration(
-            color: selected ? KidTBrandHeader.brandBlue : Colors.white,
-            borderRadius: BorderRadius.circular(12),
+            color: selected ? DriverTheme.deepPlum : DriverTheme.cardWhite,
+            borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: selected
-                  ? KidTBrandHeader.brandBlue
-                  : const Color(0xFFE2E8F0),
+              color: selected ? DriverTheme.deepPlum : DriverTheme.cardBorder,
             ),
           ),
           alignment: Alignment.center,
@@ -1623,7 +1677,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: selected ? Colors.white : const Color(0xFF334155),
+              color: selected ? Colors.white : DriverTheme.inkBody,
             ),
           ),
         ),
@@ -1635,10 +1689,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     final completed = item.status == 'COMPLETED';
     return Card(
       elevation: 0,
+      color: DriverTheme.cardWhite,
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: DriverTheme.cardBorder),
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -1650,7 +1705,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               children: [
                 Text(
                   'Child ${item.childDisplayCode} · ${item.dateLabel}',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: DriverTheme.inkDark,
+                  ),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -1659,9 +1717,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   ),
                   decoration: BoxDecoration(
                     color: completed
-                        ? const Color(0xFFDCFCE7)
-                        : const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(20),
+                        ? DriverTheme.softMint
+                        : DriverTheme.softLavender,
+                    borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     completed ? 'Completed' : item.status,
@@ -1669,8 +1727,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: completed
-                          ? const Color(0xFF15803D)
-                          : const Color(0xFF475569),
+                          ? DriverTheme.mintDark
+                          : DriverTheme.deepPlum,
                     ),
                   ),
                 ),
@@ -1679,7 +1737,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
             const SizedBox(height: 6),
             Text(
               '${item.pickupAddress} → ${item.dropoffAddress}',
-              style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+              style: const TextStyle(fontSize: 12, color: DriverTheme.inkBody),
             ),
             const SizedBox(height: 6),
             Row(
@@ -1689,15 +1747,15 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   'Pickup ${item.pickupTimeLabel} · Drop-off ${item.dropoffTimeLabel}',
                   style: const TextStyle(
                     fontSize: 11,
-                    color: Color(0xFF64748B),
+                    color: DriverTheme.inkMuted,
                   ),
                 ),
                 if (item.fareInr > 0)
                   Text(
                     '₹${item.fareInr}',
                     style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: KidTBrandHeader.brandGreen,
+                      fontWeight: FontWeight.w800,
+                      color: DriverTheme.deepPlum,
                     ),
                   ),
               ],
@@ -1724,37 +1782,54 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         if (activeDirect == null && activeJourneys.isEmpty)
           Card(
             elevation: 0,
+            color: DriverTheme.cardWhite,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: const BorderSide(color: Color(0xFFE2E8F0)),
+              borderRadius: BorderRadius.circular(18),
+              side: const BorderSide(color: DriverTheme.cardBorder),
             ),
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(
-                    Icons.electric_rickshaw_outlined,
-                    size: 40,
-                    color: KidTBrandHeader.brandBlue,
+                  Center(
+                    child: Container(
+                      width: 60,
+                      height: 60,
+                      decoration: const BoxDecoration(
+                        color: DriverTheme.softMint,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.electric_rickshaw_outlined,
+                        size: 32,
+                        color: DriverTheme.deepPlum,
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   const Text(
                     'No active auto ride right now',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: DriverTheme.inkDark,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   const Text(
                     'Accept a parent ride request from Home or Rides to start an OTP-verified auto journey.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 13, color: DriverTheme.inkMuted),
                   ),
                   const SizedBox(height: 14),
                   FilledButton(
                     style: FilledButton.styleFrom(
-                      backgroundColor: KidTBrandHeader.brandBlue,
-                      minimumSize: const Size.fromHeight(48),
+                      backgroundColor: DriverTheme.deepPlum,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(50),
+                      shape: DriverTheme.pillShape,
                     ),
                     onPressed: () => setState(() => _tabIndex = 0),
                     child: const Text('View Ride Requests'),
@@ -1942,24 +2017,25 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         ),
         const SizedBox(height: 14),
 
-        // Large Touch-Target Next Required Safety Action
+        // Large Touch-Target Next Required Safety Action (Bold Navi Deep Plum Pill)
         if (ride.status == 'DRIVER_ASSIGNED')
           FilledButton.icon(
             key: const Key('btn_start_to_pickup'),
             style: FilledButton.styleFrom(
-              backgroundColor: DriverTheme.cobaltBlue,
+              backgroundColor: DriverTheme.deepPlum,
               foregroundColor: Colors.white,
               minimumSize: const Size.fromHeight(54),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
+              shape: DriverTheme.pillShape,
             ),
             onPressed: () => _advanceDirectRideStage(
               ride.id,
               'en-route',
               'En route to pickup point. Drive safely.',
             ),
-            icon: const Icon(Icons.navigation_rounded),
+            icon: const Icon(
+              Icons.navigation_rounded,
+              color: DriverTheme.vibrantMint,
+            ),
             label: const Text(
               'Start to Pickup (En Route)',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
@@ -1969,19 +2045,20 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           FilledButton.icon(
             key: const Key('btn_arrived_pickup'),
             style: FilledButton.styleFrom(
-              backgroundColor: DriverTheme.cobaltBlue,
+              backgroundColor: DriverTheme.deepPlum,
               foregroundColor: Colors.white,
               minimumSize: const Size.fromHeight(54),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
+              shape: DriverTheme.pillShape,
             ),
             onPressed: () => _advanceDirectRideStage(
               ride.id,
               'arrived-pickup',
               'Arrived at pickup. Verify 4-digit Parent Pickup OTP before boarding.',
             ),
-            icon: const Icon(Icons.pin_drop_rounded),
+            icon: const Icon(
+              Icons.pin_drop_rounded,
+              color: DriverTheme.vibrantMint,
+            ),
             label: const Text(
               'Arrived at Pickup',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
@@ -1994,15 +2071,16 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                 child: OutlinedButton.icon(
                   key: const Key('btn_gps_ping'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: DriverTheme.cobaltBlue,
-                    side: const BorderSide(color: DriverTheme.cobaltBorder),
+                    foregroundColor: DriverTheme.deepPlum,
+                    side: const BorderSide(color: DriverTheme.cardBorder),
                     minimumSize: const Size.fromHeight(54),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    shape: DriverTheme.pillShape,
                   ),
                   onPressed: () => _sendDirectRideGpsPing(ride.id),
-                  icon: const Icon(Icons.my_location),
+                  icon: const Icon(
+                    Icons.my_location,
+                    color: DriverTheme.vibrantMint,
+                  ),
                   label: Text(
                     _demoMode ? 'Simulated GPS Ping' : 'Send GPS Ping',
                     style: const TextStyle(fontWeight: FontWeight.w700),
@@ -2014,19 +2092,20 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                 child: FilledButton.icon(
                   key: const Key('btn_arrived_dropoff'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: DriverTheme.cobaltBlue,
+                    backgroundColor: DriverTheme.deepPlum,
                     foregroundColor: Colors.white,
                     minimumSize: const Size.fromHeight(54),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    shape: DriverTheme.pillShape,
                   ),
                   onPressed: () => _advanceDirectRideStage(
                     ride.id,
                     'arrived-dropoff',
                     'Arrived at drop-off. Verify 4-digit Handover OTP with authorized recipient.',
                   ),
-                  icon: const Icon(Icons.flag_outlined),
+                  icon: const Icon(
+                    Icons.flag_outlined,
+                    color: DriverTheme.vibrantMint,
+                  ),
                   label: const Text(
                     'Arrived Drop-off',
                     style: TextStyle(fontWeight: FontWeight.w800),
@@ -2040,12 +2119,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         const SizedBox(height: 10),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xFFB91C1C),
-            side: const BorderSide(color: Color(0xFFFCA5A5)),
+            foregroundColor: DriverTheme.alertRedDeep,
+            side: const BorderSide(color: DriverTheme.alertRedBorder),
             minimumSize: const Size.fromHeight(48),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
+            shape: DriverTheme.pillShape,
           ),
           onPressed: () => _reportIncident(null),
           icon: const Icon(Icons.report_problem_outlined, size: 18),
@@ -2090,9 +2167,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                 ),
                 decoration: BoxDecoration(
                   color: ride.status == 'COMPLETED'
-                      ? DriverTheme.mintSurface
-                      : DriverTheme.cobaltSoft,
-                  borderRadius: BorderRadius.circular(20),
+                      ? DriverTheme.softMint
+                      : DriverTheme.softLavender,
+                  borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   _friendlyStatus(ride.status),
@@ -2100,8 +2177,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     color: ride.status == 'COMPLETED'
-                        ? const Color(0xFF15803D)
-                        : DriverTheme.cobaltBlue,
+                        ? DriverTheme.mintDark
+                        : DriverTheme.deepPlum,
                   ),
                 ),
               ),
@@ -2110,14 +2187,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           const SizedBox(height: 10),
           _addressRow(
             Icons.trip_origin,
-            DriverTheme.verifiedGreen,
+            DriverTheme.vibrantMint,
             'Pickup',
             ride.pickupAddress,
           ),
           const SizedBox(height: 5),
           _addressRow(
             Icons.location_on,
-            DriverTheme.cobaltBlue,
+            DriverTheme.deepPlum,
             'Drop-off',
             ride.dropoffAddress,
           ),
@@ -2157,10 +2234,13 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       children: List.generate(stages.length, (i) {
         final done = i <= currentStage;
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
           decoration: BoxDecoration(
-            color: done ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(12),
+            color: done ? DriverTheme.softMint : DriverTheme.canvas,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: done ? DriverTheme.mintBorder : DriverTheme.cardBorder,
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -2168,9 +2248,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               Icon(
                 done ? Icons.check_circle : Icons.radio_button_unchecked,
                 size: 13,
-                color: done
-                    ? const Color(0xFF15803D)
-                    : const Color(0xFF94A3B8),
+                color: done ? DriverTheme.vibrantMint : DriverTheme.inkMuted,
               ),
               const SizedBox(width: 4),
               Text(
@@ -2178,9 +2256,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: done
-                      ? const Color(0xFF15803D)
-                      : const Color(0xFF64748B),
+                  color: done ? DriverTheme.mintDark : DriverTheme.inkMuted,
                 ),
               ),
             ],
@@ -2198,23 +2274,27 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         const SizedBox(height: 10),
         const Text(
           'OTP-Verified Pickup & Handover',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 8),
         ...j.passengers.map(
           (p) => Card(
             elevation: 0,
+            color: DriverTheme.cardWhite,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: Color(0xFFE2E8F0)),
+              borderRadius: BorderRadius.circular(16),
+              side: const BorderSide(color: DriverTheme.cardBorder),
             ),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
                   const CircleAvatar(
-                    backgroundColor: Color(0xFFDCFCE7),
-                    child: Icon(Icons.child_care, color: Color(0xFF15803D)),
+                    backgroundColor: DriverTheme.softMint,
+                    child: Icon(
+                      Icons.child_care,
+                      color: DriverTheme.deepPlum,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -2223,13 +2303,13 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                       children: [
                         Text(
                           p.displayCode,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+                          style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
                         const Text(
                           'OTP Verification Required',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF64748B),
+                            color: DriverTheme.inkMuted,
                           ),
                         ),
                       ],
@@ -2237,7 +2317,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   ),
                   FilledButton(
                     style: FilledButton.styleFrom(
-                      backgroundColor: KidTBrandHeader.brandGreen,
+                      backgroundColor: DriverTheme.deepPlum,
+                      foregroundColor: Colors.white,
+                      shape: DriverTheme.pillShape,
                     ),
                     onPressed: () => _recordVerifiedJourneyEvent(
                       j.summary.id,
@@ -2248,6 +2330,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   ),
                   const SizedBox(width: 6),
                   OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: DriverTheme.deepPlum,
+                      side: const BorderSide(color: DriverTheme.cardBorder),
+                      shape: DriverTheme.pillShape,
+                    ),
                     onPressed: () => _recordVerifiedJourneyEvent(
                       j.summary.id,
                       p.childId,
@@ -2265,8 +2352,17 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           children: [
             Expanded(
               child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: DriverTheme.deepPlum,
+                  side: const BorderSide(color: DriverTheme.cardBorder),
+                  shape: DriverTheme.pillShape,
+                ),
                 onPressed: () => _sendJourneyLocationPing(j.summary.id),
-                icon: const Icon(Icons.my_location, size: 18),
+                icon: const Icon(
+                  Icons.my_location,
+                  size: 18,
+                  color: DriverTheme.vibrantMint,
+                ),
                 label: const Text('Send GPS Ping'),
               ),
             ),
@@ -2274,7 +2370,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
             Expanded(
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFDC2626),
+                  backgroundColor: DriverTheme.alertRedDeep,
+                  foregroundColor: Colors.white,
+                  shape: DriverTheme.pillShape,
                 ),
                 onPressed: () => _completeJourney(j.summary.id),
                 icon: const Icon(Icons.stop_circle_outlined, size: 18),
@@ -2301,9 +2399,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         // Offline Sync Queue Card
         Card(
           elevation: 0,
+          color: DriverTheme.cardWhite,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: Color(0xFFE2E8F0)),
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: DriverTheme.cardBorder),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -2318,21 +2417,36 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                         'Offline Event Sync Queue',
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
+                          color: DriverTheme.inkDark,
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Chip(
-                      label: Text('${pendingEvents.length} pending'),
-                      visualDensity: VisualDensity.compact,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: DriverTheme.softLavender,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${pendingEvents.length} pending',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: DriverTheme.deepPlum,
+                        ),
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 6),
                 const Text(
                   'Verified pickup and handover events are queued with idempotency keys if network drops, and retried safely in order.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  style: TextStyle(fontSize: 12, color: DriverTheme.inkMuted),
                 ),
                 if (pendingEvents.isNotEmpty) ...[
                   const SizedBox(height: 10),
@@ -2342,21 +2456,23 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(
                         Icons.schedule,
-                        color: KidTBrandHeader.brandBlue,
+                        color: DriverTheme.deepPlum,
                       ),
                       title: Text('${e.eventType} · Child ${e.childId}'),
                       subtitle: Text('Key: ${e.idempotencyKey}'),
                     ),
                   ),
                 ],
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: KidTBrandHeader.brandBlue,
-                    minimumSize: const Size.fromHeight(46),
+                    backgroundColor: DriverTheme.deepPlum,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(48),
+                    shape: DriverTheme.pillShape,
                   ),
                   onPressed: _flushQueue,
-                  icon: const Icon(Icons.sync),
+                  icon: const Icon(Icons.sync, color: DriverTheme.vibrantMint),
                   label: const Text('Sync Queued Events'),
                 ),
               ],
@@ -2368,9 +2484,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         // Safety & Incident Reporting Card
         Card(
           elevation: 0,
+          color: DriverTheme.cardWhite,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: Color(0xFFFECACA)),
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: DriverTheme.alertRedBorder),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -2379,18 +2496,24 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               children: [
                 const Text(
                   'Report Incident / Safety Escalation',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: DriverTheme.inkDark,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 const Text(
                   'Report traffic delay, absent child, auto-rickshaw breakdown, unauthorized recipient, or emergency.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  style: TextStyle(fontSize: 12, color: DriverTheme.inkMuted),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFDC2626),
+                    backgroundColor: DriverTheme.alertRedDeep,
+                    foregroundColor: Colors.white,
                     minimumSize: const Size.fromHeight(48),
+                    shape: DriverTheme.pillShape,
                   ),
                   onPressed: () => _reportIncident(null),
                   icon: const Icon(Icons.report_problem_outlined),
@@ -2408,7 +2531,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           children: [
             Text(
               'Alerts & Activity (${alerts.length})',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: DriverTheme.inkDark,
+              ),
             ),
             if (!_demoMode)
               TextButton(
@@ -2429,17 +2556,18 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           ...alerts.map(
             (n) => Card(
               elevation: 0,
+              color: DriverTheme.cardWhite,
               margin: const EdgeInsets.only(bottom: 8),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: Color(0xFFE2E8F0)),
+                borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: DriverTheme.cardBorder),
               ),
               child: ListTile(
                 leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFE0F2FE),
+                  backgroundColor: DriverTheme.softMint,
                   child: Icon(
                     Icons.notifications_active_outlined,
-                    color: KidTBrandHeader.brandBlue,
+                    color: DriverTheme.deepPlum,
                     size: 20,
                   ),
                 ),
@@ -2448,11 +2576,15 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
+                    color: DriverTheme.inkDark,
                   ),
                 ),
                 subtitle: Text(
                   n.body,
-                  style: const TextStyle(fontSize: 12),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: DriverTheme.inkMuted,
+                  ),
                 ),
               ),
             ),
@@ -2487,9 +2619,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         // Driver Verification Status Card
         Card(
           elevation: 0,
+          color: DriverTheme.cardWhite,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: Color(0xFFE2E8F0)),
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: DriverTheme.cardBorder),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -2500,7 +2633,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   children: [
                     const CircleAvatar(
                       radius: 26,
-                      backgroundColor: KidTBrandHeader.brandBlue,
+                      backgroundColor: DriverTheme.deepPlum,
                       child: Icon(Icons.person, color: Colors.white, size: 28),
                     ),
                     const SizedBox(width: 12),
@@ -2512,14 +2645,15 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                             profile.fullName,
                             style: const TextStyle(
                               fontSize: 16,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w800,
+                              color: DriverTheme.inkDark,
                             ),
                           ),
                           Text(
                             '${profile.driverId} · ${profile.phone}',
                             style: const TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF64748B),
+                              color: DriverTheme.inkMuted,
                             ),
                           ),
                         ],
@@ -2531,8 +2665,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFDCFCE7),
-                        borderRadius: BorderRadius.circular(20),
+                        color: DriverTheme.softMint,
+                        borderRadius: BorderRadius.circular(999),
                       ),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
@@ -2540,7 +2674,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                           Icon(
                             Icons.verified,
                             size: 14,
-                            color: Color(0xFF15803D),
+                            color: DriverTheme.vibrantMint,
                           ),
                           SizedBox(width: 4),
                           Text(
@@ -2548,7 +2682,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF15803D),
+                              color: DriverTheme.mintDark,
                             ),
                           ),
                         ],
@@ -2556,10 +2690,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                     ),
                   ],
                 ),
-                const Divider(height: 22),
+                const Divider(height: 22, color: DriverTheme.cardBorder),
                 const Text(
                   'Driver Verification Status',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: DriverTheme.inkDark,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 _verificationRow(
@@ -2588,9 +2726,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         // Auto-Rickshaw Details Card
         Card(
           elevation: 0,
+          color: DriverTheme.cardWhite,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: Color(0xFFE2E8F0)),
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: DriverTheme.cardBorder),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -2599,16 +2738,22 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               children: [
                 const Row(
                   children: [
-                    Icon(
-                      Icons.electric_rickshaw,
-                      color: KidTBrandHeader.brandBlue,
+                    CircleAvatar(
+                      radius: 16,
+                      backgroundColor: DriverTheme.softMint,
+                      child: Icon(
+                        Icons.electric_rickshaw,
+                        color: DriverTheme.deepPlum,
+                        size: 18,
+                      ),
                     ),
-                    SizedBox(width: 8),
+                    SizedBox(width: 10),
                     Text(
                       'Auto-Rickshaw Details',
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
+                        color: DriverTheme.inkDark,
                       ),
                     ),
                   ],
@@ -2619,14 +2764,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
-                    color: KidTBrandHeader.brandBlue,
+                    color: DriverTheme.deepPlum,
                   ),
                 ),
                 Text(
                   '${auto.makeModel} · ${auto.fuelType}',
                   style: const TextStyle(
                     fontSize: 13,
-                    color: Color(0xFF475569),
+                    color: DriverTheme.inkBody,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -2648,9 +2793,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         // Earnings Summary Card
         Card(
           elevation: 0,
+          color: DriverTheme.cardWhite,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: Color(0xFFE2E8F0)),
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: DriverTheme.cardBorder),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -2659,16 +2805,22 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               children: [
                 const Row(
                   children: [
-                    Icon(
-                      Icons.account_balance_wallet_outlined,
-                      color: KidTBrandHeader.brandGreen,
+                    CircleAvatar(
+                      radius: 16,
+                      backgroundColor: DriverTheme.softMint,
+                      child: Icon(
+                        Icons.account_balance_wallet_outlined,
+                        color: DriverTheme.vibrantMint,
+                        size: 18,
+                      ),
                     ),
-                    SizedBox(width: 8),
+                    SizedBox(width: 10),
                     Text(
                       'Earnings Summary',
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
+                        color: DriverTheme.inkDark,
                       ),
                     ),
                   ],
@@ -2699,7 +2851,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                       : 'Earnings and payout statements sync automatically after completed OTP-verified rides.',
                   style: const TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF64748B),
+                    color: DriverTheme.inkMuted,
                   ),
                 ),
               ],
@@ -2710,7 +2862,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
 
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
+            foregroundColor: DriverTheme.deepPlum,
+            side: const BorderSide(color: DriverTheme.cardBorder),
             minimumSize: const Size.fromHeight(48),
+            shape: DriverTheme.pillShape,
           ),
           onPressed: _signOut,
           icon: const Icon(Icons.logout),
@@ -2737,11 +2892,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         child: Column(
           children: [
             Container(
-              width: 36,
-              height: 36,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
                 color: iconBg,
-                borderRadius: BorderRadius.circular(11),
+                shape: BoxShape.circle,
               ),
               child: Icon(icon, color: iconColor, size: 20),
             ),
@@ -2786,7 +2941,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
-                color: DriverTheme.cobaltBlue,
+                color: DriverTheme.deepPlum,
               ),
             ),
             const SizedBox(height: 2),
@@ -2815,15 +2970,15 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           child: Column(
             children: [
               Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: DriverTheme.cobaltSoft,
-                  borderRadius: BorderRadius.circular(12),
+                width: 44,
+                height: 44,
+                decoration: const BoxDecoration(
+                  color: DriverTheme.softMint,
+                  shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: DriverTheme.cobaltBlue, size: 20),
+                child: Icon(icon, color: DriverTheme.deepPlum, size: 21),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
                 label,
                 maxLines: 1,
@@ -2850,7 +3005,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         Expanded(
           child: Text(
             '$label: $value',
-            style: const TextStyle(fontSize: 13, color: Color(0xFF334155)),
+            style: const TextStyle(fontSize: 13, color: DriverTheme.inkBody),
           ),
         ),
       ],
@@ -2863,23 +3018,25 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         Icon(
           verified ? Icons.check_circle : Icons.schedule,
           size: 16,
-          color: verified ? const Color(0xFF15803D) : const Color(0xFFD97706),
+          color: verified ? DriverTheme.vibrantMint : DriverTheme.demoAmberBorder,
         ),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: DriverTheme.inkDark,
+            ),
           ),
         ),
         Text(
           status,
           style: TextStyle(
             fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: verified
-                ? const Color(0xFF15803D)
-                : const Color(0xFFD97706),
+            fontWeight: FontWeight.w700,
+            color: verified ? DriverTheme.mintDark : DriverTheme.demoAmberText,
           ),
         ),
       ],
@@ -2890,15 +3047,15 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: active ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
-        borderRadius: BorderRadius.circular(20),
+        color: active ? DriverTheme.softMint : DriverTheme.alertRedSurface,
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,
-          color: active ? const Color(0xFF15803D) : const Color(0xFF991B1B),
+          color: active ? DriverTheme.mintDark : DriverTheme.alertRedDeep,
         ),
       ),
     );

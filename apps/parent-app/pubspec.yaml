@@ -10,6 +10,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  http: ^1.2.2
   kid_t_flutter_kit:
     path: ../../packages/shared/flutter_kit
 

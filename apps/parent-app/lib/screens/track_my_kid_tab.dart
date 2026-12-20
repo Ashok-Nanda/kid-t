@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:kid_t_flutter_kit/kid_t_flutter_kit.dart';
@@ -94,6 +95,17 @@ class TrackMyKidTab extends StatelessWidget {
             onAction: onBookRide,
           )
         else ...[
+          // 2-Minute Stop Arrival Countdown when driver is en route to pickup
+          if (currentStage == RideStage.driverEnRoute) ...[
+            _StopArrivalCountdownCard(
+              pickupLabel: isDemoMode
+                  ? (activeDemoRide?.pickupLabel ?? 'Authorized Pickup Stop')
+                  : 'Authorized Pickup Stop',
+              isDemoMode: isDemoMode,
+            ),
+            const SizedBox(height: 14),
+          ],
+
           // Styled Vector Route Map Canvas (explicitly distinguishes Simulated vs Live/Stale/Unavailable)
           _buildStyledRouteMapCard(currentStage),
           const SizedBox(height: 14),
@@ -1014,5 +1026,136 @@ class _AutoRouteMapPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _AutoRouteMapPainter oldDelegate) {
     return (oldDelegate.progress - progress).abs() > math.pow(10, -4);
+  }
+}
+
+/// 2-Minute Stop Arrival Countdown banner shown when the auto driver is en route
+/// to the authorized pickup stop (`RideStage.driverEnRoute`).
+class _StopArrivalCountdownCard extends StatefulWidget {
+  const _StopArrivalCountdownCard({
+    required this.pickupLabel,
+    required this.isDemoMode,
+  });
+
+  final String pickupLabel;
+  final bool isDemoMode;
+
+  @override
+  State<_StopArrivalCountdownCard> createState() =>
+      _StopArrivalCountdownCardState();
+}
+
+class _StopArrivalCountdownCardState extends State<_StopArrivalCountdownCard> {
+  static const int _initialSeconds = 118; // 01:58
+  late int _remainingSeconds;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _remainingSeconds = _initialSeconds;
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_remainingSeconds <= 0) {
+        timer.cancel();
+        return;
+      }
+      setState(() => _remainingSeconds -= 1);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  String get _formattedCountdown {
+    final mins = (_remainingSeconds ~/ 60).toString().padLeft(2, '0');
+    final secs = (_remainingSeconds % 60).toString().padLeft(2, '0');
+    return '$mins:$secs';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [ParentTheme.deepPlum, ParentTheme.deepPlumSoft],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: ParentTheme.cardShadow,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: ParentTheme.mintCircleBg,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.timer_rounded,
+              color: ParentTheme.vibrantMint,
+              size: 26,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Auto arriving at your stop in ~$_formattedCountdown — Be ready!',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    height: 1.25,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  widget.isDemoMode
+                      ? 'Pickup stop: ${widget.pickupLabel} (Simulated countdown)'
+                      : 'Pickup stop: ${widget.pickupLabel}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFFE9D5FF),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: ParentTheme.vibrantMint,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              _formattedCountdown,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w900,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -8,7 +8,8 @@ enum ConfirmationHeroMode {
 }
 
 /// High-impact Pickup Confirmation & Drop-off Confirmation hero card
-/// matching docs/design/mock-ups/driver.png while strictly enforcing OTP verification.
+/// styled with Navi Deep Plum (#26043A) + Vibrant Mint (#00C853) + Soft Mint (#E6FBF0)
+/// while strictly enforcing OTP verification.
 class ConfirmationHeroCard extends StatelessWidget {
   const ConfirmationHeroCard({
     super.key,
@@ -72,26 +73,25 @@ class ConfirmationHeroCard extends StatelessWidget {
     return Container(
       decoration: DriverTheme.cardDecoration(
         radius: 22,
-        borderColor: isCompleted
-            ? DriverTheme.mintBorder
-            : DriverTheme.cardBorder,
+        borderColor:
+            isCompleted ? DriverTheme.mintBorder : DriverTheme.cardBorder,
       ),
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Top status banner
+          // Top status banner in Soft Mint (#E6FBF0)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: DriverTheme.mintSurface,
+              color: DriverTheme.softMint,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
               children: [
                 const CircleAvatar(
                   radius: 14,
-                  backgroundColor: DriverTheme.verifiedGreen,
+                  backgroundColor: DriverTheme.vibrantMint,
                   child: Icon(Icons.check, color: Colors.white, size: 17),
                 ),
                 const SizedBox(width: 10),
@@ -104,14 +104,14 @@ class ConfirmationHeroCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF14532D),
+                          color: DriverTheme.mintDark,
                         ),
                       ),
                       Text(
                         topBannerSubtitle,
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF166534),
+                          color: DriverTheme.mintDark,
                         ),
                       ),
                     ],
@@ -122,7 +122,7 @@ class ConfirmationHeroCard extends StatelessWidget {
           ),
           const SizedBox(height: 18),
 
-          // Centered Child Avatar with Mint Halo & Green Verified Check Badge
+          // Centered Child Avatar with Soft Mint Halo & Vibrant Mint Verified Check Badge
           Center(
             child: Stack(
               clipBehavior: Clip.none,
@@ -132,9 +132,9 @@ class ConfirmationHeroCard extends StatelessWidget {
                   height: 124,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: DriverTheme.mintSurface,
+                    color: DriverTheme.softMint,
                     border: Border.all(
-                      color: const Color(0xFFBBF7D0),
+                      color: DriverTheme.mintBorder,
                       width: 6,
                     ),
                   ),
@@ -145,7 +145,10 @@ class ConfirmationHeroCard extends StatelessWidget {
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: LinearGradient(
-                          colors: [Color(0xFFE0F2FE), Color(0xFFBAE6FD)],
+                          colors: [
+                            DriverTheme.softLavender,
+                            DriverTheme.lavenderBorder,
+                          ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -156,14 +159,14 @@ class ConfirmationHeroCard extends StatelessWidget {
                           Icon(
                             isPickup ? Icons.face_6 : Icons.face_3,
                             size: 46,
-                            color: DriverTheme.cobaltBlue,
+                            color: DriverTheme.deepPlum,
                           ),
                           Text(
                             childCode,
                             style: const TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
-                              color: DriverTheme.cobaltDeep,
+                              color: DriverTheme.deepPlumAccent,
                             ),
                           ),
                         ],
@@ -178,12 +181,12 @@ class ConfirmationHeroCard extends StatelessWidget {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: DriverTheme.verifiedGreen,
+                      color: DriverTheme.vibrantMint,
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white, width: 3),
                       boxShadow: const [
                         BoxShadow(
-                          color: Color(0x3316A34A),
+                          color: Color(0x3300C853),
                           blurRadius: 8,
                           offset: Offset(0, 3),
                         ),
@@ -227,9 +230,7 @@ class ConfirmationHeroCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: isCompleted
-                  ? DriverTheme.mintSurface
-                  : const Color(0xFFF0FDF4),
+              color: DriverTheme.softMint,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: DriverTheme.mintBorder),
             ),
@@ -237,7 +238,7 @@ class ConfirmationHeroCard extends StatelessWidget {
               children: [
                 Icon(
                   isCompleted ? Icons.check_circle : Icons.verified_user,
-                  color: DriverTheme.verifiedGreen,
+                  color: DriverTheme.vibrantMint,
                   size: 24,
                 ),
                 const SizedBox(width: 10),
@@ -250,7 +251,7 @@ class ConfirmationHeroCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF14532D),
+                          color: DriverTheme.mintDark,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -258,7 +259,7 @@ class ConfirmationHeroCard extends StatelessWidget {
                         statusPillSubtitle,
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF166534),
+                          color: DriverTheme.mintDark,
                         ),
                       ),
                     ],
@@ -273,15 +274,15 @@ class ConfirmationHeroCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: DriverTheme.cobaltSoft,
-                borderRadius: BorderRadius.circular(14),
+                color: DriverTheme.softLavender,
+                borderRadius: BorderRadius.circular(999),
               ),
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
                     Icons.notifications_active_rounded,
-                    color: DriverTheme.cobaltBlue,
+                    color: DriverTheme.deepPlum,
                     size: 18,
                   ),
                   SizedBox(width: 8),
@@ -290,7 +291,7 @@ class ConfirmationHeroCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: DriverTheme.cobaltDeep,
+                      color: DriverTheme.deepPlum,
                     ),
                   ),
                 ],
@@ -303,18 +304,15 @@ class ConfirmationHeroCard extends StatelessWidget {
             FilledButton.icon(
               key: ctaKey,
               style: FilledButton.styleFrom(
-                backgroundColor: isCompleted
-                    ? DriverTheme.cobaltBlue
-                    : DriverTheme.verifiedGreen,
+                backgroundColor: DriverTheme.deepPlum,
                 foregroundColor: Colors.white,
                 minimumSize: const Size.fromHeight(54),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                shape: DriverTheme.pillShape,
               ),
               onPressed: onCtaPressed,
               icon: Icon(
                 isCompleted ? Icons.home_rounded : Icons.verified_user_rounded,
+                color: isCompleted ? Colors.white : DriverTheme.vibrantMint,
               ),
               label: Text(
                 ctaLabel!,
@@ -330,12 +328,10 @@ class ConfirmationHeroCard extends StatelessWidget {
             const SizedBox(height: 10),
             OutlinedButton(
               style: OutlinedButton.styleFrom(
-                foregroundColor: DriverTheme.cobaltBlue,
-                side: const BorderSide(color: DriverTheme.cobaltBorder),
+                foregroundColor: DriverTheme.deepPlum,
+                side: const BorderSide(color: DriverTheme.cardBorder),
                 minimumSize: const Size.fromHeight(48),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                shape: DriverTheme.pillShape,
               ),
               onPressed: onSecondaryPressed,
               child: Text(

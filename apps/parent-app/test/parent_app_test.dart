@@ -80,8 +80,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Simulated GPS (Demo Only)'), findsOneWidget);
+    // 2-Minute Stop Arrival Countdown is visible while driver is en route to pickup
+    expect(
+      find.textContaining('Auto arriving at your stop in ~'),
+      findsOneWidget,
+    );
 
-    // Advance simulated stage
+    // Advance simulated stage (scroll clear of bottom navigation bar)
+    await tester.drag(find.byType(ListView).first, const Offset(0, -180));
+    await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Simulate Next Stage:'));
     await tester.pumpAndSettle();
     expect(find.text('Arrived at Pickup'), findsOneWidget);
@@ -206,7 +213,9 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    // Open Saved Addresses and add a new address
+    // Open Saved Addresses and add a new address (scroll clear of bottom bar/snackbar)
+    await tester.drag(find.byType(ListView).first, const Offset(0, -180));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Saved Addresses'));
     await tester.pumpAndSettle();
     expect(find.text('Authorized Locations (4)'), findsOneWidget);
@@ -240,5 +249,75 @@ void main() {
     await tester.tap(find.text('Ride History'));
     await tester.pumpAndSettle();
     expect(find.text('Past Auto Rides (3)'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Refer & Earn invites a friend (Waiting for Subscription 0 pts) and credits +500 pts once subscribed',
+      (tester) async {
+    await tester.pumpWidget(_buildApp());
+
+    await tester.tap(find.text('Explore Interactive Demo (Simulated)'));
+    await tester.pumpAndSettle();
+
+    // Gold Coin Points pill in Home top bar shows initial 500 points
+    expect(find.text('500'), findsOneWidget);
+    await tester.tap(find.text('500'));
+    await tester.pumpAndSettle();
+
+    // Refer & Earn screen renders with referral code and initial 500 pts
+    expect(find.text('Refer & Earn'), findsOneWidget);
+    expect(find.text('KIDT-ANANYA'), findsOneWidget);
+    expect(find.text('500 pts'), findsOneWidget);
+
+    // Invite a new parent
+    await tester.scrollUntilVisible(
+      find.text('Send Invite'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, "Friend's Full Name"),
+      'Kavita Nair',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Mobile Number or Email'),
+      '9876543211',
+    );
+    await tester.ensureVisible(find.text('Send Invite'));
+    await tester.tap(find.text('Send Invite'));
+    await tester.pumpAndSettle();
+
+    // Friend appears with "Waiting for Subscription (0 pts)"
+    await tester.scrollUntilVisible(
+      find.text('Kavita Nair'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Kavita Nair'), findsOneWidget);
+    expect(
+      find.text('Waiting for Subscription (0 pts)'),
+      findsAtLeastNWidgets(1),
+    );
+
+    // Simulate friend subscribing -> status becomes Subscribed (+500 pts) & balance increases to 1000 pts
+    await tester.scrollUntilVisible(
+      find.text('Simulate Friend Subscribing (+500 pts)').first,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Simulate Friend Subscribing (+500 pts)').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Subscribed (+500 pts)'), findsAtLeastNWidgets(2));
+
+    // Scroll back to top to verify Gold Coin balance updated to 1000 pts
+    await tester.drag(find.byType(ListView).first, const Offset(0, 800));
+    await tester.pumpAndSettle();
+    expect(find.text('1000 pts'), findsOneWidget);
+
+    // Return to Home and verify top bar Gold Coin pill shows 1000
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('1000'), findsOneWidget);
   });
 }
