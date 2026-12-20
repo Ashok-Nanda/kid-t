@@ -11,13 +11,23 @@ import {
 } from '@/components/Icons';
 import { ScrollJourneyStage } from '@/components/ScrollJourneyStage';
 import { ScrollReveal } from '@/components/ScrollReveal';
+import { SetupPhonePreview } from '@/components/SetupPhonePreview';
+import {
+  LANDING_TRANSLATIONS,
+  LANG_OPTIONS,
+  type LandingLang,
+} from '@/lib/landingTranslations';
 
 type SetupRole = 'parent' | 'driver';
 type PolicyKey = 'privacy' | 'terms' | 'refund' | 'safety';
 
 const POLICY_CONTENT: Record<
   PolicyKey,
-  { title: string; updated: string; sections: Array<{ heading: string; body: string }> }
+  {
+    title: string;
+    updated: string;
+    sections: Array<{ heading: string; body: string }>;
+  }
 > = {
   privacy: {
     title: 'Privacy Policy',
@@ -46,12 +56,12 @@ const POLICY_CONTENT: Record<
         body: 'Kid T is a safety, live tracking, and notification platform connecting Parents with their regular neighborhood Auto Drivers. Kid T does not operate school buses, school vans, or per-ride booking marketplaces.',
       },
       {
-        heading: '2. Subscription Fee vs. Auto Fare',
-        body: 'The ₹29/month per child subscription covers Kid T’s live GPS tracking, 2-minute stop countdowns, Student ID Card scan proofs, and instant notifications. Regular monthly auto-rickshaw fare is settled directly between the Parent and their Auto Driver.',
+        heading: '2. Parent Subscription (₹29/mo) & Driver Reward (₹11/child)',
+        body: 'Parents pay ₹29/month per child for Kid T’s live GPS tracking, 2-minute countdowns, Student ID Card scan proofs, and notifications. Auto Drivers use the app free and earn ₹11/- per active subscribed child per month. Regular monthly auto fare is paid directly to the Auto Driver.',
       },
       {
-        heading: '3. Acceptable Use',
-        body: 'Parents and Auto Drivers must maintain accurate mobile numbers and scan Student ID Cards honestly at pickup and drop-off points to preserve safety accuracy.',
+        heading: '3. Referral Program Terms (Max 6 Referrals)',
+        body: 'Each parent may earn up to 6 free subscription months via referrals (1 month free per successful referral once the invited parent activates their ₹29/month child subscription).',
       },
     ],
   },
@@ -61,7 +71,7 @@ const POLICY_CONTENT: Record<
     sections: [
       {
         heading: '1. Transparent ₹29/Month Billing',
-        body: 'Parent subscriptions are billed at ₹29 per child per month via UPI (PhonePe, Google Pay, Paytm, BHIM) or Debit/Credit Card. Auto Drivers use the Kid T Auto Driver App completely free (₹0/month).',
+        body: 'Parent subscriptions are billed at ₹29 per child per month via UPI (PhonePe, Google Pay, Paytm, BHIM) or Debit/Credit Card. Auto Drivers pay ₹0 and receive ₹11/- per subscribed child directly via UPI.',
       },
       {
         heading: '2. Cancel Anytime — No Lock-In',
@@ -93,94 +103,47 @@ const POLICY_CONTENT: Record<
   },
 };
 
-const PARENT_STEPS = [
-  {
-    step: '01',
-    badge: '1 Min',
-    title: 'Add Your Child & Student ID',
-    body: 'Create your child’s passenger profile in the Parent App and link their Student ID Card for verified pickup & drop scans.',
-  },
-  {
-    step: '02',
-    badge: 'Mobile Number',
-    title: 'Link Your Regular Auto Driver',
-    body: 'Enter your trusted neighborhood Auto Driver’s mobile number once—no bidding, no searching, and no daily ride booking.',
-  },
-  {
-    step: '03',
-    badge: 'One-Time',
-    title: 'Assign Pickup & Drop Stops',
-    body: 'Once your driver accepts and publishes their daily route, select your child’s exact morning pickup and afternoon drop stops.',
-  },
-  {
-    step: '04',
-    badge: 'Every Day',
-    title: 'Track Live Automatically',
-    body: 'Receive instant trip-start alerts, 2-minute stop countdowns, Student ID scan proofs (time & GPS), and live driving speed (km/h).',
-  },
-];
-
-const DRIVER_STEPS = [
-  {
-    step: '01',
-    badge: '₹0 Free',
-    title: 'Register on Driver App',
-    body: 'Sign up with your mobile number and auto-rickshaw details. Kid T is 100% free forever for Auto Drivers.',
-  },
-  {
-    step: '02',
-    badge: 'Accept Once',
-    title: 'Accept Regular Children',
-    body: 'Approve linked children from your regular neighborhood families once onto your roster—no daily booking requests to accept.',
-  },
-  {
-    step: '03',
-    badge: 'Custom Route',
-    title: 'Create Your Daily Route & Stops',
-    body: 'Set up your morning and afternoon route stops once so parents can assign their child’s pickup and drop stops.',
-  },
-  {
-    step: '04',
-    badge: '1-Tap Ride',
-    title: 'Start Ride & Scan Student IDs',
-    body: 'Tap Start Ride each morning & afternoon. Scan each child’s Student ID Card at pickup & drop—parents get notified automatically.',
-  },
-];
-
-const MARQUEE_ITEMS = [
-  '₹29 / Month per Child',
-  '100% Free for Auto Drivers',
-  'Zero Daily Booking',
-  '2-Minute Live Stop Countdown',
-  'Student ID Card Pickup & Drop Scan',
-  'Live GPS + Driving Speed (km/h)',
-  'Morning & Afternoon Return Trips',
-  'Trust. Track. Transparency.',
-];
-
 export default function LandingPage() {
+  const [lang, setLang] = useState<LandingLang>('en');
   const [setupRole, setSetupRole] = useState<SetupRole>('parent');
+  const [activeStepIdx, setActiveStepIdx] = useState<number>(0);
   const [childCount, setChildCount] = useState<number>(1);
+  const [driverKidsCount, setDriverKidsCount] = useState<number>(10);
   const [copiedCode, setCopiedCode] = useState(false);
   const [activePolicy, setActivePolicy] = useState<PolicyKey | null>(null);
 
+  const t = LANDING_TRANSLATIONS[lang];
+  const activeSteps =
+    setupRole === 'parent' ? t.setup.parentSteps : t.setup.driverSteps;
+  const monthlyTotal = childCount * 29;
+  const driverMonthlyReward = driverKidsCount * 11;
+
+  function handleRoleChange(nextRole: SetupRole) {
+    setSetupRole(nextRole);
+    setActiveStepIdx(0);
+  }
+
   function handleCopyReferral() {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText('KIDT-SAFE500').catch(() => {});
+      navigator.clipboard.writeText('KIDT-FREE6').catch(() => {});
     }
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2200);
   }
 
-  const activeSteps = setupRole === 'parent' ? PARENT_STEPS : DRIVER_STEPS;
-  const monthlyTotal = childCount * 29;
+  const safetyIcons = [
+    { Icon: CheckCircleIcon, accent: 'bg-[#E6FBF0] text-[#059669]' },
+    { Icon: BellIcon, accent: 'bg-amber-50 text-amber-700' },
+    { Icon: TrackingIcon, accent: 'bg-[#F3E8FF] text-[#26043A]' },
+    { Icon: AutoRickshawIcon, accent: 'bg-[#E6FBF0] text-[#059669]' },
+  ];
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
-      {/* Sticky Navi-Themed Top Navbar with Larger Prominent Kid T Icon */}
+      {/* Sticky Navi-Themed Top Navbar with Larger Kid T Icon & Multi-Language Switcher */}
       <header className="sticky top-0 z-50 border-b border-[#E5E7EB] bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <Link href="/" className="group flex min-w-0 items-center gap-3">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+          <Link href="/" className="group flex min-w-0 items-center gap-2.5 sm:gap-3">
             <img
               src="/kid-t-icon.png"
               alt="Kid T icon"
@@ -191,51 +154,58 @@ export default function LandingPage() {
                 Kid T
               </span>
               <span className="block truncate text-[10px] font-bold tracking-wide text-[#059669] sm:text-[11px]">
-                Trust. Track. Transparency.
+                {t.tagline}
               </span>
             </div>
           </Link>
 
-          <nav className="hidden items-center gap-6 text-sm font-semibold text-slate-600 md:flex">
+          <nav className="hidden items-center gap-5 text-xs font-semibold text-slate-600 lg:flex xl:text-sm">
             <a href="#how-it-works" className="transition hover:text-[#26043A]">
-              3D Ride Story
+              {t.nav.rideStory}
             </a>
             <a href="#one-time-setup" className="transition hover:text-[#26043A]">
-              Setup Guide
+              {t.nav.setup}
             </a>
             <a href="#pricing" className="transition hover:text-[#26043A]">
-              Pricing (₹29/mo)
+              {t.nav.pricing}
             </a>
             <a href="#refer-earn" className="transition hover:text-[#26043A]">
-              Refer &amp; Earn
+              {t.nav.refer}
             </a>
             <a href="#policies" className="transition hover:text-[#26043A]">
-              Policies
+              {t.nav.policies}
             </a>
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <a
-              href="http://127.0.0.1:8081"
-              target="_blank"
-              rel="noreferrer"
-              className="hidden min-h-[40px] items-center rounded-full border border-[#E5E7EB] bg-[#E6FBF0] px-4 py-2 text-xs font-bold text-[#059669] transition hover:-translate-y-0.5 hover:bg-[#d2f7e4] sm:inline-flex"
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {/* Multi-Language Switcher Pill */}
+            <div
+              role="group"
+              aria-label="Language selector"
+              className="inline-flex items-center rounded-full border border-[#26043A]/15 bg-[#FAF7FD] p-0.5"
             >
-              Parent App
-            </a>
-            <a
-              href="http://127.0.0.1:8082"
-              target="_blank"
-              rel="noreferrer"
-              className="hidden min-h-[40px] items-center rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-bold text-[#26043A] transition hover:-translate-y-0.5 hover:bg-[#F3E8FF] lg:inline-flex"
-            >
-              Driver App
-            </a>
+              {LANG_OPTIONS.map((opt) => (
+                <button
+                  key={opt.code}
+                  type="button"
+                  title={opt.native}
+                  onClick={() => setLang(opt.code)}
+                  className={`rounded-full px-2 py-1 text-[10px] font-extrabold transition sm:px-2.5 sm:text-[11px] ${
+                    lang === opt.code
+                      ? 'bg-[#26043A] text-white shadow-sm'
+                      : 'text-slate-600 hover:text-[#26043A]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
             <Link
               href="/panel"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#26043A] px-4 py-2 text-xs font-bold text-white shadow-plum transition hover:-translate-y-0.5 hover:bg-[#380954]"
+              className="hidden min-h-[38px] items-center gap-1.5 rounded-full bg-[#26043A] px-4 py-2 text-xs font-bold text-white shadow-plum transition hover:-translate-y-0.5 hover:bg-[#380954] sm:inline-flex"
             >
-              Operations Panel
+              {t.nav.opsPanel}
             </Link>
           </div>
         </div>
@@ -247,7 +217,7 @@ export default function LandingPage() {
       {/* GiftThem-Style Smooth Infinite Trust & Feature Marquee Strip */}
       <div className="overflow-hidden border-y border-[#26043A]/10 bg-[#26043A] py-3.5 text-white">
         <div className="animate-kidt-marquee flex items-center gap-8">
-          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
+          {[...t.marquee, ...t.marquee].map((item, idx) => (
             <div
               key={`${item}-${idx}`}
               className="flex shrink-0 items-center gap-3 text-xs font-bold tracking-wide text-purple-100 sm:text-sm"
@@ -259,12 +229,11 @@ export default function LandingPage() {
         </div>
       </div>
 
-      {/* Section 1: Animated One-Time Setup Guide for BOTH Parents & Auto Drivers */}
+      {/* Section 1: Interactive Setup Guide Inside Mobile Phone Preview */}
       <section
         id="one-time-setup"
         className="relative overflow-hidden bg-gradient-to-b from-white via-[#FAF7FD] to-white py-16 sm:py-24"
       >
-        {/* Soft Ambient Blobs */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -left-32 top-24 h-72 w-72 rounded-full bg-[#F3E8FF] opacity-60 blur-3xl"
@@ -280,103 +249,121 @@ export default function LandingPage() {
               <div className="max-w-2xl">
                 <span className="inline-flex items-center gap-2 rounded-full border border-[#A855F7]/30 bg-[#F3E8FF] px-4 py-1.5 text-xs font-extrabold text-[#26043A]">
                   <span className="h-2 w-2 animate-pulse rounded-full bg-[#00C853]" />
-                  One-Time Setup · Zero Daily Booking
+                  {t.setup.badge}
                 </span>
-                <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-[#26043A] sm:text-4xl lg:text-[42px] lg:leading-[1.12]">
-                  Simple Setup for{' '}
-                  <span className="text-[#00C853]">Parents</span> &amp;{' '}
-                  <span className="text-[#7C3AED]">Auto Drivers</span>
+                <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-[#26043A] sm:text-4xl lg:leading-[1.15]">
+                  {t.setup.headingPrefix}
+                  <span className="text-[#00C853]">{t.setup.headingParent}</span>
+                  {t.setup.headingAnd}
+                  <span className="text-[#7C3AED]">{t.setup.headingDriver}</span>
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-                  Parents never book daily rides, and Auto Drivers never have to
-                  accept daily requests. Link once using the driver’s mobile
-                  number and enjoy effortless morning &amp; afternoon tracking
-                  all year.
+                  {t.setup.subtext}
                 </p>
               </div>
 
-              {/* Interactive Animated Role Switcher */}
+              {/* Interactive Role Switcher */}
               <div className="inline-flex w-full rounded-full border border-[#26043A]/12 bg-white p-1.5 shadow-card sm:w-auto">
                 <button
                   type="button"
-                  onClick={() => setSetupRole('parent')}
+                  onClick={() => handleRoleChange('parent')}
                   className={`flex-1 rounded-full px-5 py-2.5 text-xs font-extrabold transition-all duration-300 sm:flex-none sm:px-6 sm:text-sm ${
                     setupRole === 'parent'
                       ? 'bg-[#26043A] text-white shadow-plum'
                       : 'text-slate-600 hover:text-[#26043A]'
                   }`}
                 >
-                  For Parents
+                  {t.setup.tabParent}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSetupRole('driver')}
+                  onClick={() => handleRoleChange('driver')}
                   className={`flex-1 rounded-full px-5 py-2.5 text-xs font-extrabold transition-all duration-300 sm:flex-none sm:px-6 sm:text-sm ${
                     setupRole === 'driver'
                       ? 'bg-[#00C853] text-white shadow-mint'
                       : 'text-slate-600 hover:text-[#26043A]'
                   }`}
                 >
-                  For Auto Drivers
+                  {t.setup.tabDriver}
                 </button>
               </div>
             </div>
           </ScrollReveal>
 
-          {/* Animated 4-Step Setup Grid */}
-          <div
-            key={setupRole}
-            className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
-          >
-            {activeSteps.map((item, idx) => (
-              <ScrollReveal key={`${setupRole}-${item.step}`} delayMs={idx * 90}>
-                <div className="group relative flex h-full flex-col rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-card transition-all duration-300 hover:-translate-y-2 hover:border-[#00C853]/50 hover:shadow-card-hover">
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl font-mono text-sm font-extrabold text-white transition-transform duration-300 group-hover:scale-110 ${
-                        setupRole === 'parent'
-                          ? 'bg-[#26043A] shadow-plum'
-                          : 'bg-[#00C853] shadow-mint'
+          {/* Interactive 2-Column Layout: Clickable Steps on Left + Live Mobile Phone Preview on Right */}
+          <div className="mt-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+            {/* Left: 4 Interactive Clickable Step Cards */}
+            <div className="space-y-3.5 lg:col-span-7">
+              {activeSteps.map((item, idx) => {
+                const isSelected = activeStepIdx === idx;
+                return (
+                  <ScrollReveal key={`${setupRole}-${item.step}`} delayMs={idx * 70}>
+                    <button
+                      type="button"
+                      onClick={() => setActiveStepIdx(idx)}
+                      className={`group flex w-full items-start gap-4 rounded-3xl border p-5 text-left transition-all duration-300 ${
+                        isSelected
+                          ? setupRole === 'parent'
+                            ? 'border-[#26043A] bg-white shadow-card-hover ring-2 ring-[#26043A]/10'
+                            : 'border-[#00C853] bg-white shadow-card-hover ring-2 ring-[#00C853]/15'
+                          : 'border-[#E5E7EB] bg-white/80 hover:-translate-y-0.5 hover:border-[#26043A]/30 hover:bg-white hover:shadow-card'
                       }`}
                     >
-                      {item.step}
-                    </span>
-                    <span className="rounded-full bg-[#E6FBF0] px-3 py-1 text-[11px] font-extrabold text-[#059669]">
-                      {item.badge}
-                    </span>
-                  </div>
+                      <span
+                        className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl font-mono text-sm font-extrabold transition-transform duration-300 ${
+                          isSelected
+                            ? setupRole === 'parent'
+                              ? 'scale-105 bg-[#26043A] text-white shadow-plum'
+                              : 'scale-105 bg-[#00C853] text-white shadow-mint'
+                            : 'bg-[#F3E8FF] text-[#26043A]'
+                        }`}
+                      >
+                        {item.step}
+                      </span>
 
-                  <h3 className="mt-5 text-base font-extrabold text-[#26043A]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 flex-1 text-xs leading-relaxed text-slate-600 sm:text-[13px]">
-                    {item.body}
-                  </p>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h3 className="text-sm font-extrabold text-[#26043A] sm:text-base">
+                            {item.title}
+                          </h3>
+                          <span className="rounded-full bg-[#E6FBF0] px-2.5 py-0.5 text-[10px] font-extrabold text-[#059669]">
+                            {item.badge}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-[13px]">
+                          {item.body}
+                        </p>
+                      </div>
+                    </button>
+                  </ScrollReveal>
+                );
+              })}
+            </div>
 
-                  <div className="mt-5 h-1 w-10 rounded-full bg-[#26043A]/15 transition-all duration-300 group-hover:w-full group-hover:bg-[#00C853]" />
-                </div>
-              </ScrollReveal>
-            ))}
+            {/* Right: Live Mobile Phone Screen Mockup */}
+            <ScrollReveal delayMs={120} className="lg:col-span-5">
+              <SetupPhonePreview
+                role={setupRole}
+                stepIndex={activeStepIdx}
+                onSelectStep={setActiveStepIdx}
+              />
+            </ScrollReveal>
           </div>
 
           {/* Interactive Role CTA Banner */}
-          <ScrollReveal delayMs={180}>
-            <div className="mt-10 rounded-3xl border border-[#00C853]/30 bg-gradient-to-r from-[#26043A] via-[#340950] to-[#26043A] p-6 text-white shadow-plum sm:p-8">
+          <ScrollReveal delayMs={160}>
+            <div className="mt-12 rounded-3xl border border-[#00C853]/30 bg-gradient-to-r from-[#26043A] via-[#340950] to-[#26043A] p-6 text-white shadow-plum sm:p-8">
               <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
                 <div>
                   <span className="inline-flex items-center gap-2 rounded-full bg-[#00C853]/20 px-3.5 py-1 text-xs font-bold text-[#6EE7B7]">
                     <span className="h-2 w-2 animate-ping rounded-full bg-[#00C853]" />
-                    After One-Time Setup · 100% Automatic Every Day
+                    {t.setup.bannerBadge}
                   </span>
                   <h3 className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">
-                    Morning Pickup &amp; Afternoon Return — Zero Daily Hassle
+                    {t.setup.bannerTitle}
                   </h3>
                   <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-purple-200 sm:text-sm">
-                    Driver starts the ride → Parent gets instant alert →
-                    2-minute live stop countdown → Student ID Card scan sends
-                    exact time &amp; location → Live map + driving speed (32
-                    km/h) → Safe drop notification. Same flow repeats on the way
-                    back home!
+                    {t.setup.bannerBody}
                   </p>
                 </div>
                 <div className="flex flex-col gap-2.5 sm:flex-row">
@@ -386,7 +373,7 @@ export default function LandingPage() {
                     rel="noreferrer"
                     className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#00C853] px-6 py-3 text-xs font-extrabold text-white shadow-mint transition hover:-translate-y-0.5 hover:bg-[#10B981]"
                   >
-                    Open Parent App →
+                    {t.setup.openParent}
                   </a>
                   <a
                     href="http://127.0.0.1:8082"
@@ -394,7 +381,7 @@ export default function LandingPage() {
                     rel="noreferrer"
                     className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3 text-xs font-extrabold text-white backdrop-blur transition hover:-translate-y-0.5 hover:bg-white/20"
                   >
-                    Open Driver App
+                    {t.setup.openDriver}
                   </a>
                 </div>
               </div>
@@ -412,67 +399,43 @@ export default function LandingPage() {
           <ScrollReveal>
             <div className="max-w-2xl">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6FBF0] px-3.5 py-1 text-xs font-extrabold text-[#059669]">
-                Trust. Track. Transparency.
+                {t.tagline}
               </span>
               <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#26043A] sm:text-4xl">
-                Built Around Parent Peace of Mind
+                {t.safety.heading}
               </h2>
               <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
-                Every daily auto commute combines verified Student ID Card
-                scans, transparent driving speed telemetry, and privacy-first
-                active-only GPS.
+                {t.safety.subtext}
               </p>
             </div>
           </ScrollReveal>
 
           <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              {
-                title: 'Student ID Card Scan',
-                body: 'Driver scans your child’s Student ID Card at pickup & drop-off, sending an instant timestamp and GPS location alert.',
-                Icon: CheckCircleIcon,
-                accent: 'bg-[#E6FBF0] text-[#059669]',
-              },
-              {
-                title: '2-Minute Stop Countdown',
-                body: 'A live 02:00 → 00:00 countdown alerts you right before the auto arrives so your child never waits outside alone.',
-                Icon: BellIcon,
-                accent: 'bg-amber-50 text-amber-700',
-              },
-              {
-                title: 'Live GPS & Driving Speed',
-                body: 'Track real-time map location and driving speed (km/h) during active rides with clear Live / Stale signal transparency.',
-                Icon: TrackingIcon,
-                accent: 'bg-[#F3E8FF] text-[#26043A]',
-              },
-              {
-                title: 'Trusted Regular Drivers',
-                body: 'Designed exclusively for Parents & verified neighborhood Auto Drivers with encrypted parent-child access control.',
-                Icon: AutoRickshawIcon,
-                accent: 'bg-[#E6FBF0] text-[#059669]',
-              },
-            ].map(({ title, body, Icon, accent }, idx) => (
-              <ScrollReveal key={title} delayMs={idx * 90}>
-                <div className="group h-full rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-card transition-all duration-300 hover:-translate-y-2 hover:border-[#26043A]/20 hover:shadow-card-hover">
-                  <div
-                    className={`flex h-13 w-13 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-110 ${accent}`}
-                  >
-                    <Icon className="h-6 w-6" />
+            {t.safety.cards.map((card, idx) => {
+              const { Icon, accent } = safetyIcons[idx];
+              return (
+                <ScrollReveal key={card.title} delayMs={idx * 90}>
+                  <div className="group h-full rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-card transition-all duration-300 hover:-translate-y-2 hover:border-[#26043A]/20 hover:shadow-card-hover">
+                    <div
+                      className={`flex h-13 w-13 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-110 ${accent}`}
+                    >
+                      <Icon className="h-6 w-6" />
+                    </div>
+                    <h3 className="mt-5 text-base font-extrabold text-[#26043A]">
+                      {card.title}
+                    </h3>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-[13px]">
+                      {card.body}
+                    </p>
                   </div>
-                  <h3 className="mt-5 text-base font-extrabold text-[#26043A]">
-                    {title}
-                  </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-[13px]">
-                    {body}
-                  </p>
-                </div>
-              </ScrollReveal>
-            ))}
+                </ScrollReveal>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Section 3: Transparent Pricing & Payment Details (₹29 / Month per Child) */}
+      {/* Section 3: Transparent Pricing (₹29/mo Parent) & Driver Reward (₹11/child) */}
       <section
         id="pricing"
         className="relative overflow-hidden border-t border-[#E5E7EB] bg-white py-16 sm:py-24"
@@ -481,16 +444,13 @@ export default function LandingPage() {
           <ScrollReveal>
             <div className="mx-auto max-w-2xl text-center">
               <span className="inline-flex items-center gap-2 rounded-full border border-[#00C853]/30 bg-[#E6FBF0] px-4 py-1.5 text-xs font-extrabold text-[#059669]">
-                Simple, Pocket-Friendly Pricing
+                {t.pricing.badge}
               </span>
               <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-[#26043A] sm:text-4xl">
-                Just <span className="text-[#00C853]">₹29 / Month</span> per
-                Child. Free for Auto Drivers.
+                {t.pricing.heading}
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-                Complete daily safety tracking for less than ₹1 a day. Pay
-                easily via UPI or Card with zero hidden charges and cancel
-                anytime.
+                {t.pricing.subtext}
               </p>
             </div>
           </ScrollReveal>
@@ -507,10 +467,10 @@ export default function LandingPage() {
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00C853] px-3.5 py-1 text-xs font-extrabold text-white shadow-mint">
-                      Parent Safety Plan
+                      {t.pricing.parentPlanBadge}
                     </span>
                     <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold text-purple-100">
-                      Less than ₹1 / day
+                      {t.pricing.lessThanRupee}
                     </span>
                   </div>
 
@@ -522,12 +482,12 @@ export default function LandingPage() {
                           ₹{monthlyTotal}
                         </span>
                         <span className="text-sm font-bold text-purple-200">
-                          / month
+                          {t.pricing.perMonth}
                         </span>
                       </div>
                       <p className="mt-1 text-xs font-semibold text-[#6EE7B7]">
-                        ₹29/- per child · {childCount}{' '}
-                        {childCount === 1 ? 'Child' : 'Children'} selected
+                        {t.pricing.perChildNote} · {childCount}{' '}
+                        {childCount === 1 ? 'Child' : 'Children'}
                       </p>
                     </div>
 
@@ -551,14 +511,7 @@ export default function LandingPage() {
 
                   {/* Included Features */}
                   <ul className="mt-6 grid grid-cols-1 gap-3 text-xs font-medium text-purple-100 sm:grid-cols-2 sm:text-sm">
-                    {[
-                      'Morning & Afternoon recurring trip alerts',
-                      'Live 2-minute stop arrival countdown',
-                      'Student ID Card pickup & drop scan proof',
-                      'Real-time GPS map & driving speed (km/h)',
-                      'Instant UPI / Card monthly payment',
-                      'Cancel or pause anytime · Zero lock-in',
-                    ].map((feat) => (
+                    {t.pricing.parentFeatures.map((feat) => (
                       <li key={feat} className="flex items-start gap-2.5">
                         <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#00C853]/25 text-[11px] font-bold text-[#6EE7B7]">
                           ✓
@@ -576,57 +529,79 @@ export default function LandingPage() {
                     rel="noreferrer"
                     className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#00C853] px-6 py-3.5 text-sm font-extrabold text-white shadow-mint transition hover:-translate-y-0.5 hover:bg-[#10B981]"
                   >
-                    Subscribe in Parent App (₹{monthlyTotal}/mo) →
+                    {t.pricing.subscribeCta} (₹{monthlyTotal}/mo) →
                   </a>
                   <p className="mt-3 text-center text-[11px] text-purple-200/85">
-                    Note: ₹29/month covers Kid T live tracking &amp; safety
-                    notifications. Regular auto fare is paid directly to your
-                    Auto Driver as usual.
+                    {t.pricing.fareNote}
                   </p>
                 </div>
               </div>
             </ScrollReveal>
 
-            {/* Auto Driver Free Plan + Payment Methods Card */}
+            {/* Auto Driver ₹11/Child Earning Card + Payment Methods */}
             <ScrollReveal delayMs={160} className="lg:col-span-5">
               <div className="flex h-full flex-col justify-between gap-5">
-                {/* Auto Driver ₹0 Forever Card */}
-                <div className="rounded-3xl border border-[#E5E7EB] bg-[#FAF7FD] p-6 shadow-card transition hover:-translate-y-1 hover:shadow-card-hover sm:p-7">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-[#F3E8FF] px-3 py-1 text-xs font-extrabold text-[#26043A]">
-                      Auto Driver App
+                {/* Auto Driver ₹11/Child Monthly Reward Card */}
+                <div className="rounded-3xl border border-[#00C853]/40 bg-gradient-to-br from-[#E6FBF0] via-white to-[#FAF7FD] p-6 shadow-card transition hover:-translate-y-1 hover:shadow-card-hover sm:p-7">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-full bg-[#26043A] px-3 py-1 text-xs font-extrabold text-white">
+                      {t.pricing.driverBadge}
                     </span>
-                    <span className="rounded-full bg-[#E6FBF0] px-3 py-1 text-xs font-extrabold text-[#059669]">
-                      100% Free Forever
-                    </span>
-                  </div>
-                  <div className="mt-4 flex items-baseline gap-2">
-                    <span className="text-4xl font-black text-[#26043A]">
-                      ₹0
-                    </span>
-                    <span className="text-xs font-bold text-slate-500">
-                      / month · No commission ever
+                    <span className="rounded-full bg-[#00C853]/15 px-3 py-1 text-xs font-extrabold text-[#059669]">
+                      {t.pricing.driverFreeBadge}
                     </span>
                   </div>
-                  <p className="mt-2.5 text-xs leading-relaxed text-slate-600 sm:text-[13px]">
-                    Auto Drivers keep 100% of their regular monthly auto fare
-                    from parents. Create your daily route, scan Student IDs, and
-                    build lasting trust with families at zero cost.
+
+                  <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-4xl font-black text-[#26043A]">
+                          {t.pricing.driverEarnTitle}
+                        </span>
+                        <span className="text-xs font-bold text-[#059669]">
+                          {t.pricing.driverEarnSub}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs font-extrabold text-[#059669]">
+                        {driverKidsCount} children × ₹11 = ₹{driverMonthlyReward}/month extra UPI bonus
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1 rounded-full border border-[#00C853]/30 bg-white p-1">
+                      {[5, 10, 15, 20].map((kids) => (
+                        <button
+                          key={kids}
+                          type="button"
+                          onClick={() => setDriverKidsCount(kids)}
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold transition ${
+                            driverKidsCount === kids
+                              ? 'bg-[#00C853] text-white'
+                              : 'text-slate-600 hover:text-[#26043A]'
+                          }`}
+                        >
+                          {kids}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <p className="mt-3 text-xs leading-relaxed text-slate-600 sm:text-[13px]">
+                    {t.pricing.driverBody}
                   </p>
                   <a
                     href="http://127.0.0.1:8082"
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-5 inline-flex min-h-[42px] w-full items-center justify-center rounded-full border border-[#26043A]/20 bg-white px-5 py-2.5 text-xs font-extrabold text-[#26043A] transition hover:bg-[#26043A] hover:text-white"
+                    className="mt-5 inline-flex min-h-[42px] w-full items-center justify-center rounded-full bg-[#26043A] px-5 py-2.5 text-xs font-extrabold text-white shadow-plum transition hover:bg-[#380954]"
                   >
-                    Open Free Auto Driver App →
+                    {t.pricing.driverCta}
                   </a>
                 </div>
 
                 {/* Payment Details & Methods Box */}
                 <div className="rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-card sm:p-7">
                   <p className="text-xs font-extrabold uppercase tracking-wider text-[#26043A]">
-                    Supported Payment Methods
+                    {t.pricing.paymentTitle}
                   </p>
                   <div className="mt-3.5 flex flex-wrap gap-2">
                     {[
@@ -646,22 +621,22 @@ export default function LandingPage() {
                     ))}
                   </div>
                   <div className="mt-4 space-y-2 border-t border-[#E5E7EB] pt-4 text-xs text-slate-600">
-                    <p className="flex items-center justify-between">
-                      <span className="font-semibold">Billing Cycle</span>
+                    <p className="flex items-center justify-between gap-2">
+                      <span className="font-semibold">{t.pricing.billingCycle}</span>
                       <span className="font-bold text-[#26043A]">
-                        Monthly (₹29/- per child)
+                        {t.pricing.billingValue}
                       </span>
                     </p>
-                    <p className="flex items-center justify-between">
-                      <span className="font-semibold">Digital Invoices</span>
+                    <p className="flex items-center justify-between gap-2">
+                      <span className="font-semibold">{t.pricing.driverPayout}</span>
                       <span className="font-bold text-[#059669]">
-                        Instant in Parent App
+                        {t.pricing.driverPayoutValue}
                       </span>
                     </p>
-                    <p className="flex items-center justify-between">
-                      <span className="font-semibold">Referral Credits</span>
+                    <p className="flex items-center justify-between gap-2">
+                      <span className="font-semibold">{t.pricing.referralBenefit}</span>
                       <span className="font-bold text-[#26043A]">
-                        Auto-applied on renewal
+                        {t.pricing.referralBenefitValue}
                       </span>
                     </p>
                   </div>
@@ -672,7 +647,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Section 4: Refer & Earn Subscription Points Showcase */}
+      {/* Section 4: Refer & Earn (Max 6 Referrals · 1 Month Free Each) */}
       <section
         id="refer-earn"
         className="border-t border-[#E5E7EB] bg-[#FAF7FD] py-16 sm:py-24"
@@ -687,40 +662,21 @@ export default function LandingPage() {
                     <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-br from-[#FACC15] to-[#F59E0B] text-[11px] text-[#26043A] shadow-sm">
                       ★
                     </span>
-                    Refer &amp; Earn Subscription Points
+                    {t.refer.badge}
                   </div>
 
                   <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-[#26043A] sm:text-4xl">
-                    Invite Fellow Parents.{' '}
-                    <span className="text-[#059669]">Earn +500 Points</span> on
-                    Subscription.
+                    {t.refer.headingPrefix}
+                    <span className="text-[#059669]">{t.refer.headingHighlight}</span>
+                    {t.refer.headingSuffix}
                   </h2>
                   <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-700">
-                    Share your personal referral code with neighbors and fellow
-                    parents. The moment they activate their ₹29/month child
-                    subscription, +500 gold reward points drop straight into
-                    your Parent App wallet.
+                    {t.refer.subtext}
                   </p>
 
                   {/* 3-Step Flow */}
                   <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    {[
-                      {
-                        step: '1',
-                        title: 'Share your code',
-                        desc: 'Send your unique code to another parent.',
-                      },
-                      {
-                        step: '2',
-                        title: 'Friend subscribes',
-                        desc: 'They activate their ₹29/mo child plan.',
-                      },
-                      {
-                        step: '3',
-                        title: 'Earn +500 Points',
-                        desc: 'Auto-credited gold points for renewals.',
-                      },
-                    ].map((item) => (
+                    {t.refer.steps.map((item) => (
                       <div
                         key={item.step}
                         className="rounded-2xl border border-[#A855F7]/25 bg-white/95 p-4 shadow-card transition hover:-translate-y-1"
@@ -739,44 +695,60 @@ export default function LandingPage() {
                   </div>
                 </div>
 
-                {/* Right Floating Interactive Referral Wallet Card */}
+                {/* Right Floating Interactive 6-Slot Referral Tracker Card */}
                 <div className="lg:col-span-5">
                   <div className="animate-kidt-float rounded-3xl border border-[#A855F7]/35 bg-white p-6 shadow-card-hover">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                        Parent Reward Wallet
+                        {t.refer.walletTitle}
                       </span>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FACC15] to-[#F59E0B] px-3 py-1 text-xs font-extrabold text-[#26043A] shadow-sm">
-                        <span>🪙</span>
-                        +500 Pts / Referral
+                      <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#FACC15] to-[#F59E0B] px-3 py-1 text-[11px] font-extrabold text-[#26043A] shadow-sm">
+                        🎁 {t.refer.maxPill}
                       </span>
                     </div>
 
                     <div className="mt-5 rounded-2xl bg-[#26043A] p-4 text-white sm:p-5">
                       <p className="text-[11px] font-medium text-purple-200">
-                        Your Sample Referral Code
+                        {t.refer.codeLabel}
                       </p>
                       <div className="mt-2 flex items-center justify-between gap-2.5">
                         <span className="truncate font-mono text-xl font-extrabold tracking-wider text-[#FACC15] sm:text-2xl">
-                          KIDT-SAFE500
+                          KIDT-FREE6
                         </span>
                         <button
                           type="button"
                           onClick={handleCopyReferral}
                           className="inline-flex min-h-[40px] shrink-0 items-center rounded-full bg-[#00C853] px-4 py-1.5 text-xs font-bold text-white shadow-mint transition hover:bg-[#10B981]"
                         >
-                          {copiedCode ? 'Copied ✓' : 'Copy'}
+                          {copiedCode ? t.refer.copied : t.refer.copy}
                         </button>
                       </div>
                     </div>
 
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E5E7EB] bg-[#FAF8FD] px-4 py-3 text-xs">
-                      <span className="font-semibold text-slate-600">
-                        Reward Value
-                      </span>
-                      <span className="font-extrabold text-[#059669]">
-                        Redeem toward ₹29/mo Renewals
-                      </span>
+                    {/* Visual 6-Slot Free Month Tracker */}
+                    <div className="mt-4 rounded-2xl border border-[#E5E7EB] bg-[#FAF8FD] p-3.5">
+                      <p className="text-[11px] font-bold text-slate-600">
+                        {t.refer.trackerLabel}
+                      </p>
+                      <div className="mt-2.5 grid grid-cols-6 gap-1.5">
+                        {[1, 2, 3, 4, 5, 6].map((slot) => (
+                          <div
+                            key={slot}
+                            className={`flex flex-col items-center justify-center rounded-xl border py-2 text-center ${
+                              slot <= 2
+                                ? 'border-[#00C853] bg-[#E6FBF0] text-[#059669]'
+                                : 'border-[#E5E7EB] bg-white text-slate-400'
+                            }`}
+                          >
+                            <span className="font-mono text-[11px] font-black">
+                              {slot <= 2 ? '✓' : slot}
+                            </span>
+                            <span className="text-[8px] font-extrabold uppercase">
+                              1 Mo
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
 
                     <a
@@ -785,7 +757,7 @@ export default function LandingPage() {
                       rel="noreferrer"
                       className="mt-5 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#26043A] py-3 text-xs font-bold text-white shadow-plum transition hover:bg-[#380954]"
                     >
-                      Open Parent App to Refer Friends
+                      {t.refer.cta}
                       <ExternalLinkIcon className="h-3.5 w-3.5" />
                     </a>
                   </div>
@@ -816,58 +788,68 @@ export default function LandingPage() {
                     Kid T
                   </p>
                   <p className="text-xs font-bold tracking-wide text-[#00C853]">
-                    Trust. Track. Transparency.
+                    {t.tagline}
                   </p>
                 </div>
               </div>
               <p className="mt-4 max-w-xs text-xs leading-relaxed text-purple-200/85">
-                Daily recurring auto-rickshaw tracking built exclusively for
-                Parents and their trusted neighborhood Auto Drivers. Simple
-                ₹29/month per child, free forever for drivers.
+                {t.footer.about}
               </p>
-              <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-[11px] font-bold text-[#6EE7B7]">
-                <span className="h-2 w-2 rounded-full bg-[#00C853]" />
-                Encrypted GPS · Verified Student ID Scans
+              <div className="mt-5 flex flex-wrap gap-1.5">
+                {LANG_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    onClick={() => setLang(opt.code)}
+                    className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
+                      lang === opt.code
+                        ? 'bg-[#00C853] text-white'
+                        : 'border border-white/15 bg-white/5 text-purple-200 hover:bg-white/10'
+                    }`}
+                  >
+                    {opt.native}
+                  </button>
+                ))}
               </div>
             </div>
 
             {/* Product & Navigation */}
             <div className="lg:col-span-2">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#6EE7B7]">
-                Explore
+                {t.footer.explore}
               </h4>
               <ul className="mt-4 space-y-2.5 text-xs font-medium text-purple-100/85">
                 <li>
                   <a href="#how-it-works" className="transition hover:text-white">
-                    3D Ride Story
+                    {t.nav.rideStory}
                   </a>
                 </li>
                 <li>
                   <a
                     href="#one-time-setup"
-                    onClick={() => setSetupRole('parent')}
+                    onClick={() => handleRoleChange('parent')}
                     className="transition hover:text-white"
                   >
-                    Parent Setup Guide
+                    {t.setup.tabParent}
                   </a>
                 </li>
                 <li>
                   <a
                     href="#one-time-setup"
-                    onClick={() => setSetupRole('driver')}
+                    onClick={() => handleRoleChange('driver')}
                     className="transition hover:text-white"
                   >
-                    Driver Setup Guide
+                    {t.setup.tabDriver}
                   </a>
                 </li>
                 <li>
                   <a href="#pricing" className="transition hover:text-white">
-                    Pricing (₹29/month)
+                    {t.nav.pricing}
                   </a>
                 </li>
                 <li>
                   <a href="#refer-earn" className="transition hover:text-white">
-                    Refer &amp; Earn
+                    {t.nav.refer}
                   </a>
                 </li>
               </ul>
@@ -876,7 +858,7 @@ export default function LandingPage() {
             {/* Applications */}
             <div className="lg:col-span-3">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#6EE7B7]">
-                Applications
+                {t.footer.apps}
               </h4>
               <ul className="mt-4 space-y-2.5 text-xs font-medium text-purple-100/85">
                 <li>
@@ -886,7 +868,7 @@ export default function LandingPage() {
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 transition hover:text-white"
                   >
-                    Kid T Parent App <ExternalLinkIcon className="h-3 w-3" />
+                    {t.nav.parentApp} <ExternalLinkIcon className="h-3 w-3" />
                   </a>
                 </li>
                 <li>
@@ -896,12 +878,12 @@ export default function LandingPage() {
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 transition hover:text-white"
                   >
-                    Kid T Auto Driver App <ExternalLinkIcon className="h-3 w-3" />
+                    {t.nav.driverApp} <ExternalLinkIcon className="h-3 w-3" />
                   </a>
                 </li>
                 <li>
                   <Link href="/panel" className="transition hover:text-white">
-                    Operations Panel
+                    {t.nav.opsPanel}
                   </Link>
                 </li>
                 <li>
@@ -920,7 +902,7 @@ export default function LandingPage() {
             {/* Policies & Legal */}
             <div className="lg:col-span-3">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#6EE7B7]">
-                Policies &amp; Legal
+                {t.footer.policiesTitle}
               </h4>
               <ul className="mt-4 space-y-2.5 text-xs font-medium text-purple-100/85">
                 <li>
@@ -966,10 +948,7 @@ export default function LandingPage() {
           {/* Bottom Copyright & Compliance Bar */}
           <div className="flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 text-[11px] text-purple-200/75 sm:flex-row">
             <p>© {new Date().getFullYear()} Kid T. All rights reserved.</p>
-            <p className="text-center sm:text-right">
-              ₹29/month per child (Parents) · Free Forever for Auto Drivers ·
-              UPI &amp; Card Payments Supported
-            </p>
+            <p className="text-center sm:text-right">{t.footer.copyrightRight}</p>
           </div>
         </div>
       </footer>
