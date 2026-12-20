@@ -1,113 +1,119 @@
 # Kid T — End-to-End Product Flow
 
-**Status:** Product and system flow baseline. Confirmed concepts are separated from proposed operational steps. Exact policies and screens remain open decisions.
+**Scope:** Parent App, Child passenger workflow, Auto Driver App and internal Kid T Operations Panel.  
+**Out of scope:** School management, school buses, school vans, school-admin workflows and school ERP.
 
 ## 1. Actors and surfaces
 
-- **Parent/guardian:** Parent mobile app. May view only children for whom an active, verified guardian relationship exists.
-- **Driver:** Driver mobile app. May access only assigned journeys and the minimum passenger information required to perform them.
-- **School/transport administrator:** Admin / School Panel. May manage only the organization and records covered by their role.
-- **Kid T platform:** Backend APIs, PostgreSQL/PostGIS, Redis, real-time gateway, notification service and private file storage.
+- **Parent/guardian:** Registers, manages child profiles and addresses, requests rides, monitors active rides and receives pickup/handover updates.
+- **Child:** Passenger profile attached to a ride; no separate initial app/login.
+- **Auto driver:** Registers, submits identity/licence/auto details for review, accepts rides and performs pickup, trip and handover actions.
+- **Kid T operations staff:** Uses an internal role-based panel to verify drivers, support rides and handle exceptions.
+- **Platform:** Backend APIs, PostgreSQL/PostGIS, Redis for ephemeral state, real-time gateway, notification worker and private document storage.
 
-## 2. Organization and onboarding flow (proposed)
+## 2. Parent onboarding
 
-1. School/transport organization is registered and verified by an authorized platform process.
-2. Organization owner/admin invites staff and assigns least-privilege roles.
-3. Parent/guardian creates an account and completes the selected identity/contact verification.
-4. Child record is created or imported by an authorized process.
-5. Guardian relationship is established using a verified invitation/code or documented proof process.
-6. Driver profile is created; required identity and eligibility documents are submitted to private storage.
-7. Authorized reviewer verifies driver and records decision, reviewer, timestamps and expiry where applicable.
-8. Vehicle and route records are created and approved according to organization policy.
-9. Admin assigns a verified driver, vehicle and route/schedule.
+1. Parent registers/logs in using the approved contact verification process.
+2. Parent completes profile details.
+3. Parent creates one or more child profiles.
+4. Backend establishes the guardian-child relationship and enforces ownership.
+5. Parent adds and validates pickup/drop-off addresses.
+6. Parent reviews privacy, notification and location-sharing explanations.
+7. Parent reaches the authenticated home screen.
 
-**Open policy:** Decide whether a school, parent, or transport operator initiates each relationship and who can approve/revoke it.
+## 3. Driver onboarding and review
 
-## 3. Journey planning and assignment
+1. Driver registers and verifies their contact information.
+2. Driver submits profile, identity, driving licence and auto-rickshaw details/documents.
+3. Files are uploaded to private storage using short-lived authorized upload/download access.
+4. Operations reviewer inspects the submission and records approve, reject or request-resubmission with reason and audit metadata.
+5. Only an approved, eligible driver can become available for rides.
+6. Expired, rejected or suspended status blocks accepting/starting rides as defined by policy.
 
-1. Admin creates a planned journey/run for a service date and time.
-2. System resolves the route, stops, assigned vehicle, verified driver and eligible passengers.
-3. Backend validates that the driver and vehicle are active and that each child is linked to the correct organization and authorized guardian(s).
-4. Admin publishes the assignment.
-5. Driver app receives only the assigned journey and minimum operational passenger data.
-6. Parent app shows planned journey information only where the guardian relationship and notification preferences permit it.
+## 4. Ride request and assignment
 
-## 4. Active journey and live tracking
+1. Parent selects an authorized child and pickup/drop-off addresses.
+2. Parent chooses the approved date/time and ride options.
+3. Backend validates guardian authority, address eligibility and request data.
+4. Backend creates a ride request and records its state.
+5. Matching selects eligible drivers according to the approved policy; do not invent matching/pricing rules.
+6. Driver receives a request with minimum necessary information.
+7. Driver accepts or declines; backend resolves race conditions so only a valid assignment is made.
+8. Parent sees searching, pending, accepted, declined, expired or no-driver status truthfully.
 
-1. Driver signs in and obtains a short-lived authenticated session.
-2. Driver opens the assigned journey and explicitly starts it through the approved workflow.
-3. Backend validates assignment, driver status, vehicle status, journey schedule and allowed state transition.
-4. Driver app requests/uses location permission and sends timestamped location samples with accuracy and device metadata minimized.
-5. Backend validates token, assignment, active journey, payload, rate limits and timestamp; rejects out-of-scope updates.
-6. Latest location is made available to authorized guardians and authorized operations staff through the real-time gateway/API.
-7. Clients display last update time and a clear stale/offline state; do not imply a stale point is live.
-8. Push notifications are sent for defined milestones such as journey started or pickup/drop recorded.
-9. When journey ends or is cancelled, location sharing stops and active subscriptions are closed.
+## 5. Pickup
 
-## 5. Pickup flow (proposed)
+1. Driver navigates to the pickup location.
+2. Driver records arrival only when permitted by the ride state and location policy.
+3. Driver performs the approved child verification process.
+4. Backend verifies the driver assignment, child membership, ride state and verification evidence.
+5. Backend records a timestamped, idempotent pickup event.
+6. Parent receives pickup confirmation only after server acceptance.
+7. Any failed or disputed pickup enters an exception workflow; never show a false pickup success.
 
-1. Driver reaches the approved pickup stop.
-2. Driver confirms pickup for the correct child using a defined confirmation method.
-3. Backend validates that the child is on the assigned journey and prevents duplicate/conflicting events.
-4. Pickup event is timestamped and audited.
-5. Parent receives the pickup update.
-6. Any correction requires an authorized, audited action; never silently overwrite the original event.
+## 6. Active trip and location
 
-## 6. Drop-off and safe-arrival flow (proposed)
+1. Driver starts the trip after valid pickup confirmation.
+2. Driver app requests/uses location permission and sends timestamped location samples during the authorized window.
+3. Backend validates identity, assignment, active ride, timestamp, accuracy, payload and rate limits.
+4. Authorized parent and narrowly authorized operations users receive updates through API/WebSocket.
+5. Clients show last update time and distinguish live, delayed, stale and unavailable location.
+6. ETA is shown only when data is sufficiently fresh and route calculation is reliable.
+7. Location sharing stops when the ride ends or is cancelled; retention follows the approved policy.
 
-1. Driver reaches the approved drop stop.
-2. Driver records the drop event using the approved handover/confirmation policy.
-3. Backend validates child, journey, stop, driver assignment and journey state.
-4. Drop event is stored with timestamp and audit metadata.
-5. Parent receives a drop/arrival update.
-6. Journey completion is allowed only after required passenger events and exception rules are satisfied.
-7. Any missed, disputed or incorrect drop enters an exception/escalation workflow; the system must not falsely report a child as safely handed over.
+## 7. Drop-off and handover
 
-**Critical open decision:** Define what “safe arrival” means, who is permitted to confirm handover, and what evidence is required. A driver tapping “drop” alone may not be sufficient for every operating model.
+1. Driver reaches the approved destination and records arrival.
+2. Driver follows the approved recipient/handover verification process.
+3. Backend validates assignment, ride state and verification evidence.
+4. Backend records a timestamped handover event and audit metadata.
+5. Parent receives the handover update only after server acceptance.
+6. Ride becomes completed only when required events and exception rules are satisfied.
+7. Disputed, failed or unauthorized handover triggers escalation; never claim safe handover without required evidence.
 
-## 7. Exceptions and incident handling (must be designed before pilot)
+## 8. Exceptions
 
-- Driver does not start or is late.
-- Driver, vehicle or route assignment changes.
-- Child is absent or not collected.
-- Child is dropped at a different/incorrect stop.
-- GPS permission is disabled, location is stale, device is offline or battery is depleted.
-- Network is unavailable and events need safe retry/idempotency.
-- Parent disputes a pickup/drop event.
-- Driver account/device is compromised.
-- Emergency/SOS process, escalation owner and response SLA.
+Design and test the complete detection, notification, action, audit and resolution path for:
+- No driver accepts / request expires.
+- Driver late, unavailable, reassigned or suspended.
+- Child absent or incorrect child selected.
+- Parent/authorized recipient unavailable.
+- GPS permission denied, stale location, offline device or network interruption.
+- Auto breakdown, route interruption or trip cancellation.
+- Pickup/handover disputed or verification fails.
+- Driver account/device compromise or suspected unauthorized access.
+- Emergency process, only after its policy and responsible responder are approved.
 
-For every exception define: who detects it, who is notified, who can act, how the event is audited, and how the parent sees the current status. Emergency/SOS is not yet a confirmed feature.
+## 9. Data and event flow
 
-## 8. Data and event flow
+Standard API flow:
 
-`Mobile/Web Client → HTTPS API → Authentication + Authorization → Domain Validation → PostgreSQL/PostGIS`
+`Mobile/Web Client → HTTPS API → Authentication → Authorization → Domain Validation → PostgreSQL/PostGIS`
 
-For live updates:
+Location flow:
 
-`Driver GPS → HTTPS/WebSocket ingress → Assignment/Journey validation → latest-location cache (Redis, short TTL) + approved durable records → WebSocket fan-out to authorized Parent/Admin clients`
+`Driver GPS → Authenticated location ingress → Ride/driver validation → Short-lived location cache + approved durable records → Authorized Parent/Operations clients`
 
-For notifications:
+Notification flow:
 
-`Domain event → notification worker/queue → FCM → device`
+`Domain event → Notification worker → FCM → Device`
 
-Redis is not the authoritative record store. Durable journey and pickup/drop events belong in PostgreSQL. Location history collection and retention must be explicitly approved; do not retain every GPS point indefinitely.
+PostgreSQL is the durable source of truth for rides and verification events. Redis is not the authoritative record store. Do not retain every GPS sample indefinitely without an approved retention purpose and policy.
 
-## 9. End-to-end acceptance gates
+## 10. Non-negotiable acceptance checks
 
-- Guardian cannot access an unlinked child.
-- Driver cannot access an unassigned journey or unrelated child.
-- Admin cannot access another organization's data without explicit platform-level authority.
-- Location is unavailable outside an authorized active journey.
-- Ended/cancelled journeys stop live location delivery.
-- Stale/offline location is visibly labelled.
-- Pickup/drop events are idempotent, timestamped and auditable.
-- Sensitive data is encrypted and access is logged.
-- Notifications do not reveal unnecessary child/location details on lock screens.
-- Recovery, incident, retention and deletion procedures are tested before production pilot.
+- A parent cannot access another parent's child or ride.
+- A driver cannot access an unassigned child or ride.
+- Operations staff cannot exceed role permissions.
+- Unapproved drivers cannot accept/start a ride.
+- Pickup and handover cannot be completed without the approved verification policy.
+- Location is shared only with authorized viewers during the approved ride window.
+- Stale/offline GPS is visibly labelled.
+- Duplicate/out-of-order events cannot corrupt the ride state.
+- Sensitive reads/writes and verification decisions are auditable.
+- Failed network calls never create false success states.
+- A complete staging ride can be demonstrated from parent request through driver acceptance, pickup, tracking and handover.
 
-## 10. Confirmed versus pending
+## 11. Pending product decisions
 
-**Confirmed concept:** Parent App, Driver App, Admin / School Panel; live tracking; driver identity verification; pickup/drop updates; parent visibility into arrival.
-
-**Pending:** onboarding authority, consent/guardian verification, journey state machine, pickup/drop proof, safe-arrival definition, exception handling, SOS, route optimization, attendance, payment, exact notification policy, retention, and launch operating model.
+Ride matching, pricing, scheduled/recurring ride options, multiple children per ride, guardian invitation/authorization, pickup verification, recipient handover proof, cancellation/waiting rules, emergency escalation, location update frequency and retention, support contact model and launch geography. Record each decision with owner and impact before implementing dependent behavior.
