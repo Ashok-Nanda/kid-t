@@ -112,6 +112,27 @@ function buildAutoRickshaw() {
     roughness: 0.52,
     metalness: 0.2,
   });
+  const chromeMat = new THREE.MeshStandardMaterial({
+    color: 0xf8fafc,
+    roughness: 0.16,
+    metalness: 0.88,
+  });
+  const amberIndicatorMat = new THREE.MeshStandardMaterial({
+    color: 0xf59e0b,
+    emissive: 0xf59e0b,
+    emissiveIntensity: 0.55,
+    roughness: 0.2,
+  });
+  const seatLeatherMat = new THREE.MeshStandardMaterial({
+    color: 0x1e1b2e,
+    roughness: 0.62,
+  });
+  const gpsScreenMat = new THREE.MeshStandardMaterial({
+    color: 0x00c853,
+    emissive: 0x00c853,
+    emissiveIntensity: 0.85,
+    roughness: 0.15,
+  });
   const tireMat = new THREE.MeshStandardMaterial({
     color: 0x18181b,
     roughness: 0.85,
@@ -178,33 +199,86 @@ function buildAutoRickshaw() {
   stripe.position.set(0, 0.64, -0.58);
   chassisGroup.add(stripe);
 
-  // Front tapered nose cowl (emerald green)
+  // Front tapered nose cowl (emerald green + rounded front brow + chrome grill & license plate)
   const frontNose = new THREE.Mesh(
-    new THREE.BoxGeometry(1.18, 0.66, 0.68),
+    new THREE.BoxGeometry(1.16, 0.64, 0.66),
     greenBodyMat,
   );
   frontNose.position.set(0, 0.76, 0.88);
   frontNose.castShadow = true;
   chassisGroup.add(frontNose);
 
-  // Front yellow fender mudguard over front wheel
-  const frontFender = new THREE.Mesh(
-    new THREE.BoxGeometry(0.46, 0.18, 0.62),
+  // Rounded nose curve blend across the front hood
+  const noseCurve = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.16, 1.16, 14),
+    greenBodyMat,
+  );
+  noseCurve.rotation.z = Math.PI / 2;
+  noseCurve.position.set(0, 1.02, 1.12);
+  chassisGroup.add(noseCurve);
+
+  // Yellow racing stripe wrapping across the front cowl
+  const frontStripe = new THREE.Mesh(
+    new THREE.BoxGeometry(1.2, 0.09, 0.69),
     yellowCanopyMat,
   );
-  frontFender.position.set(0, 0.58, 1.12);
+  frontStripe.position.set(0, 0.64, 0.88);
+  chassisGroup.add(frontStripe);
+
+  // Chrome center grill + Kid-T front emblem badge
+  const frontGrill = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.22, 0.05),
+    chromeMat,
+  );
+  frontGrill.position.set(0, 0.84, 1.22);
+  chassisGroup.add(frontGrill);
+
+  const frontEmblem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.085, 0.085, 0.04, 16),
+    mintAccentMat,
+  );
+  frontEmblem.rotation.x = Math.PI / 2;
+  frontEmblem.position.set(0, 0.84, 1.25);
+  chassisGroup.add(frontEmblem);
+
+  // Front Amber Turn-Signal Indicators
+  [-0.51, 0.51].forEach((ix) => {
+    const ind = new THREE.Mesh(
+      new THREE.BoxGeometry(0.11, 0.075, 0.06),
+      amberIndicatorMat,
+    );
+    ind.position.set(ix, 0.94, 1.22);
+    chassisGroup.add(ind);
+  });
+
+  // Front Yellow License Plate
+  const frontPlate = new THREE.Mesh(
+    new THREE.BoxGeometry(0.36, 0.11, 0.03),
+    yellowCanopyMat,
+  );
+  frontPlate.position.set(0, 0.54, 1.26);
+  chassisGroup.add(frontPlate);
+
+  // Front yellow fender mudguard over front wheel (curved cylinder arch)
+  const frontFender = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.37, 0.37, 0.34, 16, 1, false, -Math.PI * 0.35, Math.PI * 0.7),
+    yellowCanopyMat,
+  );
+  frontFender.rotation.z = Math.PI / 2;
+  frontFender.position.set(0, 0.34, 1.0);
   frontFender.castShadow = true;
   chassisGroup.add(frontFender);
 
-  // Front bumper
+  // Chrome tubular front bumper guard
   const bumper = new THREE.Mesh(
-    new THREE.BoxGeometry(1.26, 0.11, 0.12),
-    plumDarkMat,
+    new THREE.CylinderGeometry(0.042, 0.042, 1.32, 12),
+    chromeMat,
   );
-  bumper.position.set(0, 0.44, 1.24);
+  bumper.rotation.z = Math.PI / 2;
+  bumper.position.set(0, 0.44, 1.27);
   chassisGroup.add(bumper);
 
-  // Side step sills (open cabin entry for driver)
+  // Side step sills (open cabin entry for driver) + Chrome Passenger Safety Grab Bars
   const sillLeft = new THREE.Mesh(
     new THREE.BoxGeometry(0.1, 0.12, 0.65),
     mintAccentMat,
@@ -219,7 +293,25 @@ function buildAutoRickshaw() {
   sillRight.position.set(0.66, 0.46, 0.25);
   chassisGroup.add(sillRight);
 
-  // Windshield frame & glass
+  // Chrome passenger side safety bars (authentic Indian auto-rickshaw detail)
+  [-0.68, 0.68].forEach((sx) => {
+    const grabBar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.025, 0.025, 0.72, 10),
+      chromeMat,
+    );
+    grabBar.rotation.x = Math.PI / 2;
+    grabBar.position.set(sx, 0.96, -0.32);
+    chassisGroup.add(grabBar);
+
+    const grabPost = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.024, 0.024, 0.68, 10),
+      chromeMat,
+    );
+    grabPost.position.set(sx, 1.26, -0.02);
+    chassisGroup.add(grabPost);
+  });
+
+  // Windshield frame, glass, wiper & dual chrome side rearview mirrors
   const windshield = new THREE.Mesh(
     new THREE.BoxGeometry(1.06, 0.56, 0.05),
     glassMat,
@@ -227,6 +319,14 @@ function buildAutoRickshaw() {
   windshield.position.set(0, 1.34, 0.86);
   windshield.rotation.x = -0.18;
   chassisGroup.add(windshield);
+
+  const wiper = new THREE.Mesh(
+    new THREE.BoxGeometry(0.32, 0.022, 0.025),
+    plumDarkMat,
+  );
+  wiper.position.set(0.08, 1.2, 0.92);
+  wiper.rotation.z = 0.28;
+  chassisGroup.add(wiper);
 
   const frameLeft = new THREE.Mesh(
     new THREE.BoxGeometry(0.08, 0.62, 0.08),
@@ -240,6 +340,24 @@ function buildAutoRickshaw() {
   frameRight.position.x = 0.54;
   chassisGroup.add(frameRight);
 
+  // Dual Chrome Side Rearview Mirrors
+  [-1, 1].forEach((side) => {
+    const stalk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.015, 0.015, 0.24, 8),
+      chromeMat,
+    );
+    stalk.rotation.z = side * 1.1;
+    stalk.position.set(side * 0.66, 1.32, 0.88);
+    chassisGroup.add(stalk);
+
+    const mirrorHead = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.09, 0.04),
+      chromeMat,
+    );
+    mirrorHead.position.set(side * 0.78, 1.38, 0.86);
+    chassisGroup.add(mirrorHead);
+  });
+
   // Rear pillars supporting the canopy
   const rearPillarL = new THREE.Mesh(
     new THREE.BoxGeometry(0.08, 0.72, 0.08),
@@ -252,7 +370,7 @@ function buildAutoRickshaw() {
   rearPillarR.position.x = 0.62;
   chassisGroup.add(rearPillarR);
 
-  // Rear upper back panel
+  // Rear upper back panel + Oval Vinyl Rear Window
   const rearUpper = new THREE.Mesh(
     new THREE.BoxGeometry(1.32, 0.68, 0.08),
     yellowCanopyMat,
@@ -261,25 +379,46 @@ function buildAutoRickshaw() {
   rearUpper.castShadow = true;
   chassisGroup.add(rearUpper);
 
-  // Rear tail lights (warm crimson glow)
+  const rearWindow = new THREE.Mesh(
+    new THREE.BoxGeometry(0.68, 0.34, 0.1),
+    glassMat,
+  );
+  rearWindow.position.set(0, 1.34, -1.21);
+  chassisGroup.add(rearWindow);
+
+  // Rear tail lights (crimson + amber indicators) & chrome rear bumper guard
   const tailMat = new THREE.MeshStandardMaterial({
     color: 0xef4444,
     emissive: 0xef4444,
-    emissiveIntensity: 0.5,
+    emissiveIntensity: 0.55,
   });
-  const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.05), tailMat);
-  tailL.position.set(-0.48, 0.72, -1.24);
-  chassisGroup.add(tailL);
-  const tailR = tailL.clone();
-  tailR.position.x = 0.48;
-  chassisGroup.add(tailR);
+  [-0.48, 0.48].forEach((tx) => {
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.05), tailMat);
+    tail.position.set(tx, 0.72, -1.24);
+    chassisGroup.add(tail);
 
-  // Warm Yellow Curved Canopy Roof
+    const rearInd = new THREE.Mesh(
+      new THREE.BoxGeometry(0.1, 0.09, 0.05),
+      amberIndicatorMat,
+    );
+    rearInd.position.set(tx * 0.68, 0.72, -1.24);
+    chassisGroup.add(rearInd);
+  });
+
+  const rearBumper = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.038, 0.038, 1.38, 12),
+    chromeMat,
+  );
+  rearBumper.rotation.z = Math.PI / 2;
+  rearBumper.position.set(0, 0.44, -1.28);
+  chassisGroup.add(rearBumper);
+
+  // Warm Yellow Curved Canopy Roof + Ribbed Trim
   const canopyGeom = new THREE.CylinderGeometry(
     0.72,
     0.72,
     2.18,
-    18,
+    22,
     1,
     false,
     0,
@@ -287,73 +426,107 @@ function buildAutoRickshaw() {
   );
   canopyGeom.rotateZ(Math.PI / 2);
   canopyGeom.rotateY(Math.PI / 2);
-  canopyGeom.scale(1.0, 0.42, 1.0);
+  canopyGeom.scale(1.0, 0.44, 1.0);
   const canopy = new THREE.Mesh(canopyGeom, yellowCanopyMat);
   canopy.position.set(0, 1.62, -0.16);
   canopy.castShadow = true;
   chassisGroup.add(canopy);
 
-  // Mint Kid-T roof sign badge
+  // Glowing Mint Kid-T Roof Sign Box
   const roofSign = new THREE.Mesh(
-    new THREE.BoxGeometry(0.58, 0.15, 0.25),
+    new THREE.BoxGeometry(0.64, 0.18, 0.28),
     mintAccentMat,
   );
-  roofSign.position.set(0, 1.94, 0.48);
+  roofSign.position.set(0, 1.96, 0.48);
   roofSign.castShadow = true;
   chassisGroup.add(roofSign);
 
-  // Driver seat + backrest
+  // Driver cushioned seat + backrest
   const driverSeat = new THREE.Mesh(
-    new THREE.BoxGeometry(0.46, 0.12, 0.42),
-    plumDarkMat,
+    new THREE.BoxGeometry(0.48, 0.13, 0.44),
+    seatLeatherMat,
   );
   driverSeat.position.set(0, 0.56, 0.24);
   chassisGroup.add(driverSeat);
 
   const driverBack = new THREE.Mesh(
-    new THREE.BoxGeometry(0.44, 0.36, 0.1),
-    plumDarkMat,
+    new THREE.BoxGeometry(0.46, 0.38, 0.11),
+    seatLeatherMat,
   );
-  driverBack.position.set(0, 0.76, 0.05);
+  driverBack.position.set(0, 0.77, 0.05);
   chassisGroup.add(driverBack);
 
-  // Rear passenger bench
+  // Rear cushioned passenger bench + backrest
   const passengerSeat = new THREE.Mesh(
-    new THREE.BoxGeometry(1.16, 0.16, 0.46),
-    plumDarkMat,
+    new THREE.BoxGeometry(1.18, 0.16, 0.48),
+    seatLeatherMat,
   );
   passengerSeat.position.set(0, 0.62, -0.78);
   chassisGroup.add(passengerSeat);
 
-  // Steering column + handlebar
-  const steeringCol = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.035, 0.035, 0.56, 8),
+  const passengerBack = new THREE.Mesh(
+    new THREE.BoxGeometry(1.16, 0.46, 0.12),
+    seatLeatherMat,
+  );
+  passengerBack.position.set(0, 0.9, -1.04);
+  chassisGroup.add(passengerBack);
+
+  // Dashboard console + Glowing Live GPS Phone Mount
+  const dash = new THREE.Mesh(
+    new THREE.BoxGeometry(1.08, 0.18, 0.26),
     plumDarkMat,
+  );
+  dash.position.set(0, 0.98, 0.8);
+  chassisGroup.add(dash);
+
+  const gpsPhone = new THREE.Mesh(
+    new THREE.BoxGeometry(0.14, 0.22, 0.03),
+    gpsScreenMat,
+  );
+  gpsPhone.position.set(0.32, 1.14, 0.82);
+  gpsPhone.rotation.y = -0.25;
+  chassisGroup.add(gpsPhone);
+
+  // Steering column + chrome handlebar with dark grips
+  const steeringCol = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.035, 0.035, 0.56, 10),
+    chromeMat,
   );
   steeringCol.position.set(0, 0.78, 0.72);
   steeringCol.rotation.x = 0.22;
   chassisGroup.add(steeringCol);
 
   const handlebar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.028, 0.028, 0.52, 8),
-    plumDarkMat,
+    new THREE.CylinderGeometry(0.028, 0.028, 0.54, 10),
+    chromeMat,
   );
   handlebar.rotation.z = Math.PI / 2;
   handlebar.position.set(0, 1.03, 0.68);
   chassisGroup.add(handlebar);
 
-  // Headlights (2 glowing lenses + dual-layer volumetric light beams)
+  // Chrome Headlight Rings + Glowing Lenses + Dual-Layer Volumetric Light Beams
   const headlightL = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.12, 0.12, 0.06, 14),
+    new THREE.CylinderGeometry(0.125, 0.125, 0.06, 16),
     headlightMat,
   );
   headlightL.rotation.x = Math.PI / 2;
   headlightL.position.set(-0.38, 0.82, 1.23);
   chassisGroup.add(headlightL);
 
+  const headlightBezelL = new THREE.Mesh(
+    new THREE.TorusGeometry(0.13, 0.02, 8, 18),
+    chromeMat,
+  );
+  headlightBezelL.position.set(-0.38, 0.82, 1.25);
+  chassisGroup.add(headlightBezelL);
+
   const headlightR = headlightL.clone();
   headlightR.position.x = 0.38;
   chassisGroup.add(headlightR);
+
+  const headlightBezelR = headlightBezelL.clone();
+  headlightBezelR.position.x = 0.38;
+  chassisGroup.add(headlightBezelR);
 
   const outerConeGeom = new THREE.ConeGeometry(0.85, 3.3, 18, 1, true);
   outerConeGeom.rotateX(-Math.PI / 2);
@@ -473,25 +646,47 @@ function buildAutoRickshaw() {
   };
 }
 
-/** Builds a stylized, friendly Pixar-like 3D Auto Driver with uniform, collar, ID lanyard, face & articulated limbs */
+/** Builds a Superstar Rajinikanth ("Baashha"-style) 3D Auto Driver with aviator shades, iconic swept hair, beard, shoulder towel & swag pose */
 function buildAutoDriver() {
   const driverGroup = new THREE.Group();
 
   const skinMat = new THREE.MeshStandardMaterial({
-    color: 0xd99b66,
-    roughness: 0.55,
+    color: 0xcf8d58,
+    roughness: 0.54,
   });
   const hairMat = new THREE.MeshStandardMaterial({
-    color: 0x1a1626,
-    roughness: 0.82,
+    color: 0x16141f,
+    roughness: 0.78,
+  });
+  const saltPepperMat = new THREE.MeshStandardMaterial({
+    color: 0x52525b,
+    roughness: 0.75,
   });
   const shirtMat = new THREE.MeshStandardMaterial({
     color: 0xdcc08e,
     roughness: 0.62,
   });
   const shirtDarkMat = new THREE.MeshStandardMaterial({
-    color: 0xc4a46d,
+    color: 0xc2a067,
     roughness: 0.68,
+  });
+  const towelMat = new THREE.MeshStandardMaterial({
+    color: 0xb91c1c,
+    roughness: 0.76,
+  });
+  const towelStripeMat = new THREE.MeshStandardMaterial({
+    color: 0xfacc15,
+    roughness: 0.65,
+  });
+  const lensMat = new THREE.MeshStandardMaterial({
+    color: 0x09090b,
+    roughness: 0.08,
+    metalness: 0.85,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xfacc15,
+    roughness: 0.22,
+    metalness: 0.78,
   });
   const lanyardMat = new THREE.MeshStandardMaterial({
     color: 0x26043a,
@@ -500,92 +695,122 @@ function buildAutoDriver() {
   const badgeMat = new THREE.MeshStandardMaterial({
     color: 0x00c853,
     emissive: 0x00c853,
-    emissiveIntensity: 0.35,
+    emissiveIntensity: 0.38,
     roughness: 0.25,
   });
   const beltMat = new THREE.MeshStandardMaterial({
     color: 0x451a03,
     roughness: 0.5,
   });
-  const buckleMat = new THREE.MeshStandardMaterial({
-    color: 0xfacc15,
-    roughness: 0.25,
-    metalness: 0.6,
-  });
   const pantsMat = new THREE.MeshStandardMaterial({
-    color: 0x26043a,
-    roughness: 0.68,
+    color: 0x1f1630,
+    roughness: 0.65,
   });
   const shoeMat = new THREE.MeshStandardMaterial({
     color: 0x18181b,
-    roughness: 0.72,
+    roughness: 0.55,
   });
   const soleMat = new THREE.MeshStandardMaterial({
     color: 0xf8fafc,
-    roughness: 0.6,
+    roughness: 0.55,
   });
-  const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const pupilMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+  const smileMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
   const bodyPivot = new THREE.Group();
   bodyPivot.position.y = 0.64;
   driverGroup.add(bodyPivot);
 
-  // Rounded Torso (khaki auto-driver uniform shirt)
+  // Athletic Rounded Torso (khaki auto-driver uniform shirt with popped collar)
   const torso = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.185, 0.28, 8, 16),
+    new THREE.CapsuleGeometry(0.195, 0.3, 8, 16),
     shirtMat,
   );
-  torso.scale.set(1.12, 1.0, 0.78);
-  torso.position.y = 0.27;
+  torso.scale.set(1.16, 1.0, 0.78);
+  torso.position.y = 0.28;
   torso.castShadow = true;
   bodyPivot.add(torso);
 
-  // Shirt Collar & Front Placket
+  // Open V-chest skin peek + subtle gold chain (classic Superstar swagger!)
+  const chestV = new THREE.Mesh(
+    new THREE.BoxGeometry(0.085, 0.13, 0.03),
+    skinMat,
+  );
+  chestV.position.set(0, 0.45, 0.142);
+  bodyPivot.add(chestV);
+
+  const goldChain = new THREE.Mesh(
+    new THREE.TorusGeometry(0.055, 0.008, 6, 14, Math.PI),
+    goldMat,
+  );
+  goldChain.rotation.z = Math.PI;
+  goldChain.position.set(0, 0.485, 0.155);
+  bodyPivot.add(goldChain);
+
+  // Popped Khaki Collar Flaps
   const collarL = new THREE.Mesh(
-    new THREE.BoxGeometry(0.11, 0.06, 0.08),
+    new THREE.BoxGeometry(0.12, 0.085, 0.09),
     shirtDarkMat,
   );
-  collarL.position.set(-0.065, 0.51, 0.095);
-  collarL.rotation.z = -0.3;
+  collarL.position.set(-0.08, 0.53, 0.09);
+  collarL.rotation.z = -0.22;
   bodyPivot.add(collarL);
 
   const collarR = collarL.clone();
-  collarR.position.x = 0.065;
-  collarR.rotation.z = 0.3;
+  collarR.position.x = 0.08;
+  collarR.rotation.z = 0.22;
   bodyPivot.add(collarR);
 
-  // Chest Pocket & Glowing Mint Kid-T Verified ID Lanyard Badge
-  const pocket = new THREE.Mesh(
-    new THREE.BoxGeometry(0.1, 0.09, 0.025),
-    shirtDarkMat,
+  // Iconic Baashha Red/Maroon Cotton Towel neatly draped over his left shoulder
+  const towelFront = new THREE.Mesh(
+    new THREE.BoxGeometry(0.12, 0.34, 0.04),
+    towelMat,
   );
-  pocket.position.set(-0.095, 0.34, 0.145);
-  bodyPivot.add(pocket);
+  towelFront.position.set(-0.14, 0.34, 0.155);
+  towelFront.rotation.z = 0.08;
+  towelFront.castShadow = true;
+  bodyPivot.add(towelFront);
 
+  const towelTop = new THREE.Mesh(
+    new THREE.BoxGeometry(0.125, 0.045, 0.29),
+    towelMat,
+  );
+  towelTop.position.set(-0.145, 0.505, 0.01);
+  bodyPivot.add(towelTop);
+
+  const towelBack = new THREE.Mesh(
+    new THREE.BoxGeometry(0.12, 0.3, 0.04),
+    towelMat,
+  );
+  towelBack.position.set(-0.14, 0.36, -0.145);
+  bodyPivot.add(towelBack);
+
+  const towelBorder = new THREE.Mesh(
+    new THREE.BoxGeometry(0.124, 0.032, 0.046),
+    towelStripeMat,
+  );
+  towelBorder.position.set(-0.15, 0.21, 0.156);
+  towelBorder.rotation.z = 0.08;
+  bodyPivot.add(towelBorder);
+
+  // Glowing Mint Kid-T Verified ID Lanyard Badge on right chest
   const lanyardStrapL = new THREE.Mesh(
-    new THREE.BoxGeometry(0.022, 0.2, 0.018),
+    new THREE.BoxGeometry(0.02, 0.19, 0.018),
     lanyardMat,
   );
-  lanyardStrapL.position.set(-0.04, 0.42, 0.138);
-  lanyardStrapL.rotation.z = -0.22;
+  lanyardStrapL.position.set(0.035, 0.42, 0.145);
+  lanyardStrapL.rotation.z = -0.18;
   bodyPivot.add(lanyardStrapL);
 
-  const lanyardStrapR = lanyardStrapL.clone();
-  lanyardStrapR.position.x = 0.04;
-  lanyardStrapR.rotation.z = 0.22;
-  bodyPivot.add(lanyardStrapR);
-
   const badge = new THREE.Mesh(
-    new THREE.BoxGeometry(0.095, 0.115, 0.024),
+    new THREE.BoxGeometry(0.09, 0.11, 0.024),
     badgeMat,
   );
-  badge.position.set(0.0, 0.29, 0.155);
+  badge.position.set(0.075, 0.3, 0.158);
   bodyPivot.add(badge);
 
-  // Belt & Brass Buckle at Waist
+  // Belt & Bold Gold Buckle at Waist
   const belt = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.195, 0.195, 0.065, 16),
+    new THREE.CylinderGeometry(0.205, 0.205, 0.068, 16),
     beltMat,
   );
   belt.scale.set(1.08, 1, 0.78);
@@ -593,132 +818,189 @@ function buildAutoDriver() {
   bodyPivot.add(belt);
 
   const buckle = new THREE.Mesh(
-    new THREE.BoxGeometry(0.075, 0.065, 0.03),
-    buckleMat,
+    new THREE.BoxGeometry(0.085, 0.072, 0.032),
+    goldMat,
   );
-  buckle.position.set(0, 0.06, 0.15);
+  buckle.position.set(0, 0.06, 0.155);
   bodyPivot.add(buckle);
 
   // Neck
   const neck = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.062, 0.072, 0.1, 12),
+    new THREE.CylinderGeometry(0.064, 0.074, 0.11, 12),
     skinMat,
   );
-  neck.position.y = 0.54;
+  neck.position.y = 0.55;
   bodyPivot.add(neck);
 
-  // Sculpted Head Group (allows subtle friendly tilt/look)
+  // Sculpted Superstar Head Group
   const headGroup = new THREE.Group();
-  headGroup.position.y = 0.71;
+  headGroup.position.y = 0.73;
   bodyPivot.add(headGroup);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.165, 20, 16), skinMat);
-  head.scale.set(0.95, 1.04, 0.96);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.168, 22, 18), skinMat);
+  head.scale.set(0.94, 1.06, 0.96);
   head.castShadow = true;
   headGroup.add(head);
 
   // Ears
   const earL = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), skinMat);
-  earL.position.set(-0.155, 0.0, 0.0);
+  earL.position.set(-0.156, 0.0, 0.0);
   headGroup.add(earL);
   const earR = earL.clone();
-  earR.position.x = 0.155;
+  earR.position.x = 0.156;
   headGroup.add(earR);
 
-  // Sculpted Hair Cap + Swept Front Fringe
-  const hairCap = new THREE.Mesh(
-    new THREE.SphereGeometry(0.174, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.58),
+  // Iconic Swept-Back Wavy Superstar Hair + Salt-and-Pepper Sideburns
+  const hairBack = new THREE.Mesh(
+    new THREE.SphereGeometry(0.18, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.62),
     hairMat,
   );
-  hairCap.position.set(0, 0.025, -0.015);
-  hairCap.rotation.x = -0.15;
-  headGroup.add(hairCap);
+  hairBack.position.set(0, 0.025, -0.02);
+  hairBack.rotation.x = -0.22;
+  headGroup.add(hairBack);
 
-  const hairFront = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.048, 0.13, 6, 10),
+  // Voluminous swept pompadour wave on top & front-right flick
+  const hairWaveMain = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.065, 0.16, 6, 12),
     hairMat,
   );
-  hairFront.rotation.z = Math.PI / 2 - 0.12;
-  hairFront.position.set(0.015, 0.135, 0.08);
-  headGroup.add(hairFront);
+  hairWaveMain.rotation.z = Math.PI / 2 - 0.18;
+  hairWaveMain.rotation.y = 0.2;
+  hairWaveMain.position.set(0.02, 0.155, 0.065);
+  headGroup.add(hairWaveMain);
 
-  // Expressive Eyes + White Highlights + Eyebrows
-  [-0.056, 0.056].forEach((ex) => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), pupilMat);
-    eye.position.set(ex, 0.02, 0.145);
-    headGroup.add(eye);
+  const hairFlick = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.042, 0.1, 6, 10),
+    hairMat,
+  );
+  hairFlick.rotation.z = 0.65;
+  hairFlick.position.set(-0.085, 0.145, 0.1);
+  headGroup.add(hairFlick);
 
-    const glint = new THREE.Mesh(
-      new THREE.SphereGeometry(0.007, 6, 6),
-      eyeWhiteMat,
+  // Salt-and-pepper sideburns
+  [-0.148, 0.148].forEach((sx) => {
+    const sideburn = new THREE.Mesh(
+      new THREE.BoxGeometry(0.026, 0.085, 0.045),
+      saltPepperMat,
     );
-    glint.position.set(ex + 0.008, 0.028, 0.162);
-    headGroup.add(glint);
-
-    const brow = new THREE.Mesh(
-      new THREE.BoxGeometry(0.048, 0.014, 0.016),
-      hairMat,
-    );
-    brow.position.set(ex, 0.058, 0.145);
-    brow.rotation.z = ex < 0 ? 0.08 : -0.08;
-    headGroup.add(brow);
+    sideburn.position.set(sx, 0.01, 0.04);
+    headGroup.add(sideburn);
   });
 
+  // Signature Cool Glossy Aviator Sunglasses with Metallic Gold Frame!
+  const shadesGroup = new THREE.Group();
+  shadesGroup.position.set(0, 0.024, 0.152);
+  headGroup.add(shadesGroup);
+
+  [-0.062, 0.062].forEach((lx) => {
+    const lens = new THREE.Mesh(
+      new THREE.BoxGeometry(0.095, 0.062, 0.018),
+      lensMat,
+    );
+    lens.position.set(lx, 0, 0);
+    shadesGroup.add(lens);
+
+    const frameTop = new THREE.Mesh(
+      new THREE.BoxGeometry(0.104, 0.012, 0.022),
+      goldMat,
+    );
+    frameTop.position.set(lx, 0.032, 0);
+    shadesGroup.add(frameTop);
+
+    const temple = new THREE.Mesh(
+      new THREE.BoxGeometry(0.012, 0.014, 0.14),
+      goldMat,
+    );
+    temple.position.set(lx < 0 ? -0.118 : 0.118, 0.012, -0.07);
+    shadesGroup.add(temple);
+  });
+
+  // Aviator gold double-bridge
+  const bridgeTop = new THREE.Mesh(
+    new THREE.BoxGeometry(0.048, 0.012, 0.02),
+    goldMat,
+  );
+  bridgeTop.position.set(0, 0.03, 0.004);
+  shadesGroup.add(bridgeTop);
+
+  const bridgeLow = new THREE.Mesh(
+    new THREE.BoxGeometry(0.038, 0.01, 0.02),
+    goldMat,
+  );
+  bridgeLow.position.set(0, 0.008, 0.004);
+  shadesGroup.add(bridgeLow);
+
   // Nose
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), skinMat);
-  nose.scale.set(0.85, 1.1, 1.15);
-  nose.position.set(0, -0.012, 0.158);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), skinMat);
+  nose.scale.set(0.85, 1.12, 1.18);
+  nose.position.set(0, -0.02, 0.16);
   headGroup.add(nose);
 
-  // Friendly Mustache & Warm Smile
+  // Iconic Bold Mustache + Stylish Salt-and-Pepper Beard/Goatee + Confident Grin
   const mustache = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.016, 0.075, 4, 8),
+    new THREE.CapsuleGeometry(0.019, 0.085, 4, 8),
     hairMat,
   );
   mustache.rotation.z = Math.PI / 2;
-  mustache.position.set(0, -0.045, 0.155);
+  mustache.position.set(0, -0.052, 0.156);
   headGroup.add(mustache);
 
+  const beardJaw = new THREE.Mesh(
+    new THREE.SphereGeometry(0.155, 18, 12, 0, Math.PI * 2, Math.PI * 0.56, Math.PI * 0.44),
+    saltPepperMat,
+  );
+  beardJaw.scale.set(0.95, 0.92, 0.96);
+  beardJaw.position.set(0, -0.022, 0.018);
+  headGroup.add(beardJaw);
+
   const smile = new THREE.Mesh(
-    new THREE.TorusGeometry(0.032, 0.007, 6, 12, Math.PI),
-    eyeWhiteMat,
+    new THREE.TorusGeometry(0.036, 0.009, 6, 14, Math.PI),
+    smileMat,
   );
   smile.rotation.z = Math.PI;
-  smile.position.set(0, -0.068, 0.145);
+  smile.position.set(0, -0.074, 0.152);
   headGroup.add(smile);
 
-  // Articulated Rounded Arms (short-sleeve khaki + forearm + rounded hand + watch)
+  // Articulated Rounded Arms (rolled-up khaki sleeves + muscular forearms + gold watch)
   const buildArm = (side: -1 | 1) => {
     const armPivot = new THREE.Group();
-    armPivot.position.set(side * 0.255, 0.44, 0);
+    armPivot.position.set(side * 0.265, 0.45, 0);
 
     const sleeve = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.064, 0.13, 6, 10),
+      new THREE.CapsuleGeometry(0.068, 0.12, 6, 10),
       shirtMat,
     );
-    sleeve.position.y = -0.08;
+    sleeve.position.y = -0.075;
     sleeve.castShadow = true;
     armPivot.add(sleeve);
 
+    // Rolled sleeve cuff
+    const cuff = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.072, 0.072, 0.036, 12),
+      shirtDarkMat,
+    );
+    cuff.position.y = -0.145;
+    armPivot.add(cuff);
+
     const forearm = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.048, 0.16, 6, 10),
+      new THREE.CapsuleGeometry(0.052, 0.16, 6, 10),
       skinMat,
     );
-    forearm.position.y = -0.25;
+    forearm.position.y = -0.255;
     forearm.castShadow = true;
     armPivot.add(forearm);
 
     if (side === -1) {
       const watch = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.054, 0.054, 0.03, 12),
-        lanyardMat,
+        new THREE.CylinderGeometry(0.058, 0.058, 0.032, 12),
+        goldMat,
       );
       watch.position.y = -0.33;
       armPivot.add(watch);
     }
 
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), skinMat);
-    hand.position.y = -0.39;
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 8), skinMat);
+    hand.position.y = -0.395;
     hand.castShadow = true;
     armPivot.add(hand);
 
@@ -729,13 +1011,13 @@ function buildAutoDriver() {
   const leftArm = buildArm(-1);
   const rightArm = buildArm(1);
 
-  // Articulated Rounded Legs (dark plum trousers + rounded sneakers with white soles)
+  // Articulated Rounded Legs (dark tailored trousers + sleek black shoes with white trim)
   const buildLeg = (side: -1 | 1) => {
     const legPivot = new THREE.Group();
-    legPivot.position.set(side * 0.098, 0.02, 0);
+    legPivot.position.set(side * 0.1, 0.02, 0);
 
     const legMesh = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.072, 0.42, 6, 12),
+      new THREE.CapsuleGeometry(0.074, 0.42, 6, 12),
       pantsMat,
     );
     legMesh.position.y = -0.27;
@@ -743,19 +1025,19 @@ function buildAutoDriver() {
     legPivot.add(legMesh);
 
     const shoe = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.068, 0.11, 6, 10),
+      new THREE.CapsuleGeometry(0.07, 0.115, 6, 10),
       shoeMat,
     );
     shoe.rotation.x = Math.PI / 2;
-    shoe.position.set(0, -0.56, 0.045);
+    shoe.position.set(0, -0.56, 0.048);
     shoe.castShadow = true;
     legPivot.add(shoe);
 
     const sole = new THREE.Mesh(
-      new THREE.BoxGeometry(0.135, 0.026, 0.22),
+      new THREE.BoxGeometry(0.138, 0.026, 0.225),
       soleMat,
     );
-    sole.position.set(0, -0.615, 0.045);
+    sole.position.set(0, -0.615, 0.048);
     legPivot.add(sole);
 
     bodyPivot.add(legPivot);
@@ -1888,21 +2170,33 @@ export function ThreeAutoMapScene({
       const walkSwing = isWalking ? Math.sin(walkT * Math.PI * 6) * 0.7 : 0;
       const idleBreath = p <= 0.16 ? Math.sin(elapsed * 2.4) * 0.04 : 0;
 
-      // Friendly head tilt while standing idle
-      driver.headGroup.rotation.y = p <= 0.16 ? Math.sin(elapsed * 1.3) * 0.14 : 0;
-      driver.headGroup.rotation.z = p <= 0.16 ? Math.sin(elapsed * 1.8) * 0.04 : 0;
+      // Confident Superstar idle stance: slight head swag + periodic cool sunglasses-adjust gesture
+      const isStanding = p <= 0.16;
+      const shadesPulse = isStanding
+        ? Math.pow(Math.max(0, Math.sin(elapsed * 1.1)), 6)
+        : 0;
+      driver.headGroup.rotation.y = isStanding ? Math.sin(elapsed * 1.2) * 0.16 : 0;
+      driver.headGroup.rotation.z = isStanding ? Math.sin(elapsed * 1.6) * 0.05 : 0;
 
       const seatedLegAngle = -1.25 * boardT;
       driver.leftLeg.rotation.x = lerp(walkSwing, seatedLegAngle, boardT);
       driver.rightLeg.rotation.x = lerp(-walkSwing, seatedLegAngle, boardT);
 
       const seatedArmAngle = -1.05 * boardT;
-      driver.leftArm.rotation.x = lerp(-walkSwing * 0.8, seatedArmAngle, boardT);
-      driver.rightArm.rotation.x = lerp(
-        p <= 0.16 ? -0.22 + idleBreath : walkSwing * 0.8,
+      // Left hand rests coolly near waist/hip while standing
+      driver.leftArm.rotation.x = lerp(
+        isStanding ? -0.18 + idleBreath : -walkSwing * 0.8,
         seatedArmAngle,
         boardT,
       );
+      driver.leftArm.rotation.z = isStanding ? 0.22 : 0;
+      // Right hand casually adjusts aviator shades with Superstar style!
+      driver.rightArm.rotation.x = lerp(
+        isStanding ? -0.25 - shadesPulse * 1.55 + idleBreath : walkSwing * 0.8,
+        seatedArmAngle,
+        boardT,
+      );
+      driver.rightArm.rotation.z = isStanding ? -0.15 - shadesPulse * 0.28 : 0;
       driver.bodyPivot.position.y =
         lerp(0.64, 0.45, boardT) + Math.abs(walkSwing) * 0.04;
 
