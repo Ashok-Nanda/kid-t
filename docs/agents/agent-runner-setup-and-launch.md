@@ -224,3 +224,34 @@ Do not treat the first boot milestone as the final demo. The acceptance target f
 ## 17. Updated copy/paste project instruction
 
 > Work on the Kid T product, not on explaining or showcasing an agent team. Keep the currently selected Antigravity Gemini Nyan Medium setting. Read the production specification, repository baseline, master orchestrator prompt and this guide. First inspect the repository and preserve the existing product requirements. The first visible deliverable is a complete, polished, navigable Flutter Parent (Customer) App demo—not merely a blank shell, static design, or first-launch screen. Implement the core parent journey using clearly labelled synthetic data and an isolated local mock service wherever backend APIs are not ready. Make the main navigation and primary interactions work; include realistic loading, empty, validation, error, offline and permission states. Provide an actual emulator/device preview and simple instructions to open it. Do not fake live GPS, real driver assignment, real authentication or backend success. Do not add school management or a separate Child App. Once the complete demo is available, let the Product Owner request small changes in plain language; apply them, test them and show an updated preview. Continue backend integration, QA, security/privacy checks and defect fixing behind the scenes and report only meaningful decisions or blockers in plain language. Save work and a resume checkpoint whenever the Antigravity session approaches a limit. Do not claim completion without a runnable app and verifiable test evidence.
+## 18. Parent App visual design direction — simple, attractive and immediately understandable
+
+Follow this visual direction throughout the complete demo. The target is a trustworthy, modern family service app: friendly and polished, not flashy, and never like a plain government data-entry portal.
+
+### Visual principles
+
+- Use a calm, clean background with clear contrast and generous spacing. Use a restrained, consistent colour palette; reserve stronger colours for primary actions, status and important alerts.
+- Use familiar, simple icons with clear labels. Icons must support understanding, not replace text where meaning could be ambiguous. Prefer recognisable symbols for Home, Children, Rides, History, Profile, Help, location and status.
+- Use clear typography, readable sizes, strong heading hierarchy and short plain-language labels. Keep forms visually organised into small sections with helpful hints, appropriate input types, validation messages and visible progress where a multi-step flow is needed.
+- Design every screen, not only the input fields: include a considered page layout, app bar, cards, section headers, empty states, illustrations or subtle visual accents where useful, buttons, navigation and feedback states.
+- Use tasteful backgrounds, subtle elevation, rounded cards and consistent spacing. Avoid clutter, excessive gradients, oversized decoration, tiny text and unnecessary visual effects.
+- Add restrained animations and transitions that improve orientation and feedback: screen transitions, button feedback, loading indicators, success confirmation and ride-status changes. Respect reduced-motion/accessibility settings and avoid animation that delays important actions.
+- Keep layouts responsive to common Android screen sizes and ensure touch targets, contrast, labels and text scaling are accessible.
+- Maintain a shared design system and reusable components so later small changes can be applied consistently across the app.
+
+### Form and interaction quality
+
+A form must never look like a raw list of input boxes. Each form needs a clear title and purpose, grouped fields, readable labels, useful examples/hints, selection controls where appropriate, inline validation, clear primary and secondary actions, and confirmation or next-step feedback. Use suitable UI patterns such as selectable cards, bottom sheets, step indicators and summary cards when they make the task easier. Do not add fields or collect personal/child data that the product requirements do not need.
+
+### Visual acceptance checklist
+
+Before presenting the demo, verify that:
+- A parent can understand the purpose of each screen quickly without technical explanation.
+- The home screen clearly shows the most useful next action and relevant ride/child information.
+- Icons are simple, familiar and accompanied by text where needed.
+- Forms are attractive, structured and easy to complete, not plain input-only templates.
+- All screens share the same colours, typography, spacing, components and navigation behaviour.
+- Animations are subtle, purposeful and do not interfere with usability.
+- The app feels complete and trustworthy while simulated features remain clearly identified.
+
+Append this visual direction to the first-deliverable instruction: build a modern, family-friendly, clean and attractive UI/UX with simple understandable icons, clear backgrounds, beautifully structured forms, polished cards and navigation, and subtle useful animations. Avoid both a flashy over-designed look and a plain government-form appearance. Design every screen fully, not just its input fields.
