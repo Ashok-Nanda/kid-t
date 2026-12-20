@@ -646,21 +646,21 @@ function buildAutoRickshaw() {
   };
 }
 
-/** Builds a Superstar Rajinikanth ("Baashha"-style) 3D Auto Driver with aviator shades, iconic swept hair, beard, shoulder towel & swag pose */
+/** Builds a clean, charismatic 3D Auto Driver with stylish layered hair, natural lips, expressive eyes & crisp khaki uniform */
 function buildAutoDriver() {
   const driverGroup = new THREE.Group();
 
   const skinMat = new THREE.MeshStandardMaterial({
-    color: 0xcf8d58,
+    color: 0xd49562,
     roughness: 0.54,
+  });
+  const lipMat = new THREE.MeshStandardMaterial({
+    color: 0x9c5649,
+    roughness: 0.45,
   });
   const hairMat = new THREE.MeshStandardMaterial({
     color: 0x16141f,
-    roughness: 0.78,
-  });
-  const saltPepperMat = new THREE.MeshStandardMaterial({
-    color: 0x52525b,
-    roughness: 0.75,
+    roughness: 0.72,
   });
   const shirtMat = new THREE.MeshStandardMaterial({
     color: 0xdcc08e,
@@ -670,24 +670,6 @@ function buildAutoDriver() {
     color: 0xc2a067,
     roughness: 0.68,
   });
-  const towelMat = new THREE.MeshStandardMaterial({
-    color: 0xb91c1c,
-    roughness: 0.76,
-  });
-  const towelStripeMat = new THREE.MeshStandardMaterial({
-    color: 0xfacc15,
-    roughness: 0.65,
-  });
-  const lensMat = new THREE.MeshStandardMaterial({
-    color: 0x09090b,
-    roughness: 0.08,
-    metalness: 0.85,
-  });
-  const goldMat = new THREE.MeshStandardMaterial({
-    color: 0xfacc15,
-    roughness: 0.22,
-    metalness: 0.78,
-  });
   const lanyardMat = new THREE.MeshStandardMaterial({
     color: 0x26043a,
     roughness: 0.5,
@@ -695,12 +677,8 @@ function buildAutoDriver() {
   const badgeMat = new THREE.MeshStandardMaterial({
     color: 0x00c853,
     emissive: 0x00c853,
-    emissiveIntensity: 0.38,
+    emissiveIntensity: 0.35,
     roughness: 0.25,
-  });
-  const beltMat = new THREE.MeshStandardMaterial({
-    color: 0x451a03,
-    roughness: 0.5,
   });
   const pantsMat = new THREE.MeshStandardMaterial({
     color: 0x1f1630,
@@ -714,292 +692,230 @@ function buildAutoDriver() {
     color: 0xf8fafc,
     roughness: 0.55,
   });
-  const smileMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const pupilMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
 
   const bodyPivot = new THREE.Group();
   bodyPivot.position.y = 0.64;
   driverGroup.add(bodyPivot);
 
-  // Athletic Rounded Torso (khaki auto-driver uniform shirt with popped collar)
+  // Clean Rounded Torso (crisp khaki auto-driver uniform shirt)
   const torso = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.195, 0.3, 8, 16),
+    new THREE.CapsuleGeometry(0.19, 0.3, 8, 16),
     shirtMat,
   );
-  torso.scale.set(1.16, 1.0, 0.78);
+  torso.scale.set(1.14, 1.0, 0.78);
   torso.position.y = 0.28;
   torso.castShadow = true;
   bodyPivot.add(torso);
 
-  // Open V-chest skin peek + subtle gold chain (classic Superstar swagger!)
-  const chestV = new THREE.Mesh(
-    new THREE.BoxGeometry(0.085, 0.13, 0.03),
-    skinMat,
-  );
-  chestV.position.set(0, 0.45, 0.142);
-  bodyPivot.add(chestV);
-
-  const goldChain = new THREE.Mesh(
-    new THREE.TorusGeometry(0.055, 0.008, 6, 14, Math.PI),
-    goldMat,
-  );
-  goldChain.rotation.z = Math.PI;
-  goldChain.position.set(0, 0.485, 0.155);
-  bodyPivot.add(goldChain);
-
-  // Popped Khaki Collar Flaps
+  // Clean Khaki Collar Flaps
   const collarL = new THREE.Mesh(
-    new THREE.BoxGeometry(0.12, 0.085, 0.09),
+    new THREE.BoxGeometry(0.11, 0.065, 0.08),
     shirtDarkMat,
   );
-  collarL.position.set(-0.08, 0.53, 0.09);
-  collarL.rotation.z = -0.22;
+  collarL.position.set(-0.07, 0.52, 0.09);
+  collarL.rotation.z = -0.25;
   bodyPivot.add(collarL);
 
   const collarR = collarL.clone();
-  collarR.position.x = 0.08;
-  collarR.rotation.z = 0.22;
+  collarR.position.x = 0.07;
+  collarR.rotation.z = 0.25;
   bodyPivot.add(collarR);
 
-  // Iconic Baashha Red/Maroon Cotton Towel neatly draped over his left shoulder
-  const towelFront = new THREE.Mesh(
-    new THREE.BoxGeometry(0.12, 0.34, 0.04),
-    towelMat,
+  // Chest Pocket & Glowing Mint Kid-T Verified ID Lanyard Badge
+  const pocket = new THREE.Mesh(
+    new THREE.BoxGeometry(0.095, 0.09, 0.024),
+    shirtDarkMat,
   );
-  towelFront.position.set(-0.14, 0.34, 0.155);
-  towelFront.rotation.z = 0.08;
-  towelFront.castShadow = true;
-  bodyPivot.add(towelFront);
+  pocket.position.set(-0.095, 0.34, 0.148);
+  bodyPivot.add(pocket);
 
-  const towelTop = new THREE.Mesh(
-    new THREE.BoxGeometry(0.125, 0.045, 0.29),
-    towelMat,
-  );
-  towelTop.position.set(-0.145, 0.505, 0.01);
-  bodyPivot.add(towelTop);
-
-  const towelBack = new THREE.Mesh(
-    new THREE.BoxGeometry(0.12, 0.3, 0.04),
-    towelMat,
-  );
-  towelBack.position.set(-0.14, 0.36, -0.145);
-  bodyPivot.add(towelBack);
-
-  const towelBorder = new THREE.Mesh(
-    new THREE.BoxGeometry(0.124, 0.032, 0.046),
-    towelStripeMat,
-  );
-  towelBorder.position.set(-0.15, 0.21, 0.156);
-  towelBorder.rotation.z = 0.08;
-  bodyPivot.add(towelBorder);
-
-  // Glowing Mint Kid-T Verified ID Lanyard Badge on right chest
   const lanyardStrapL = new THREE.Mesh(
-    new THREE.BoxGeometry(0.02, 0.19, 0.018),
+    new THREE.BoxGeometry(0.018, 0.18, 0.016),
     lanyardMat,
   );
-  lanyardStrapL.position.set(0.035, 0.42, 0.145);
+  lanyardStrapL.position.set(0.035, 0.42, 0.142);
   lanyardStrapL.rotation.z = -0.18;
   bodyPivot.add(lanyardStrapL);
 
   const badge = new THREE.Mesh(
-    new THREE.BoxGeometry(0.09, 0.11, 0.024),
+    new THREE.BoxGeometry(0.088, 0.105, 0.022),
     badgeMat,
   );
-  badge.position.set(0.075, 0.3, 0.158);
+  badge.position.set(0.07, 0.3, 0.155);
   bodyPivot.add(badge);
-
-  // Belt & Bold Gold Buckle at Waist
-  const belt = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.205, 0.205, 0.068, 16),
-    beltMat,
-  );
-  belt.scale.set(1.08, 1, 0.78);
-  belt.position.y = 0.06;
-  bodyPivot.add(belt);
-
-  const buckle = new THREE.Mesh(
-    new THREE.BoxGeometry(0.085, 0.072, 0.032),
-    goldMat,
-  );
-  buckle.position.set(0, 0.06, 0.155);
-  bodyPivot.add(buckle);
 
   // Neck
   const neck = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.064, 0.074, 0.11, 12),
+    new THREE.CylinderGeometry(0.062, 0.072, 0.11, 12),
     skinMat,
   );
   neck.position.y = 0.55;
   bodyPivot.add(neck);
 
-  // Sculpted Superstar Head Group
+  // Sculpted Head Group
   const headGroup = new THREE.Group();
   headGroup.position.y = 0.73;
   bodyPivot.add(headGroup);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.168, 22, 18), skinMat);
-  head.scale.set(0.94, 1.06, 0.96);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.165, 22, 18), skinMat);
+  head.scale.set(0.93, 1.05, 0.96);
   head.castShadow = true;
   headGroup.add(head);
 
   // Ears
-  const earL = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), skinMat);
-  earL.position.set(-0.156, 0.0, 0.0);
+  const earL = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 8), skinMat);
+  earL.position.set(-0.152, 0.0, -0.005);
   headGroup.add(earL);
   const earR = earL.clone();
-  earR.position.x = 0.156;
+  earR.position.x = 0.152;
   headGroup.add(earR);
 
-  // Iconic Swept-Back Wavy Superstar Hair + Salt-and-Pepper Sideburns
-  const hairBack = new THREE.Mesh(
-    new THREE.SphereGeometry(0.18, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.62),
+  // Stylish Layered Swept-Back Hairstyle (no helmet dome — sculpted hair locks & natural taper)
+  const hairGroup = new THREE.Group();
+  headGroup.add(hairGroup);
+
+  // Back & crown base volume (fitted snugly behind hairline)
+  const hairCrown = new THREE.Mesh(
+    new THREE.SphereGeometry(0.158, 18, 14),
     hairMat,
   );
-  hairBack.position.set(0, 0.025, -0.02);
-  hairBack.rotation.x = -0.22;
-  headGroup.add(hairBack);
+  hairCrown.scale.set(0.95, 0.88, 0.92);
+  hairCrown.position.set(0, 0.055, -0.042);
+  hairGroup.add(hairCrown);
 
-  // Voluminous swept pompadour wave on top & front-right flick
-  const hairWaveMain = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.065, 0.16, 6, 12),
-    hairMat,
-  );
-  hairWaveMain.rotation.z = Math.PI / 2 - 0.18;
-  hairWaveMain.rotation.y = 0.2;
-  hairWaveMain.position.set(0.02, 0.155, 0.065);
-  headGroup.add(hairWaveMain);
-
-  const hairFlick = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.042, 0.1, 6, 10),
-    hairMat,
-  );
-  hairFlick.rotation.z = 0.65;
-  hairFlick.position.set(-0.085, 0.145, 0.1);
-  headGroup.add(hairFlick);
-
-  // Salt-and-pepper sideburns
-  [-0.148, 0.148].forEach((sx) => {
-    const sideburn = new THREE.Mesh(
-      new THREE.BoxGeometry(0.026, 0.085, 0.045),
-      saltPepperMat,
-    );
-    sideburn.position.set(sx, 0.01, 0.04);
-    headGroup.add(sideburn);
+  // Swept-back signature top wave (side-parted pompadour locks)
+  const topLocks: Array<[number, number, number, number, number, number, number, number]> = [
+    // [x, y, z, radius, length, rotX, rotY, rotZ]
+    [0.02, 0.165, 0.035, 0.052, 0.145, 0.32, 0.22, Math.PI / 2 - 0.18],
+    [-0.04, 0.162, 0.015, 0.048, 0.135, 0.25, -0.15, Math.PI / 2 + 0.14],
+    [0.075, 0.148, 0.055, 0.038, 0.115, 0.42, 0.38, Math.PI / 2 - 0.32],
+    [-0.095, 0.132, 0.052, 0.034, 0.095, 0.35, -0.45, 0.85],
+    [0.0, 0.145, -0.065, 0.054, 0.14, -0.35, 0.0, Math.PI / 2],
+  ];
+  topLocks.forEach(([x, y, z, r, len, rx, ry, rz]) => {
+    const lock = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 10), hairMat);
+    lock.position.set(x, y, z);
+    lock.rotation.set(rx, ry, rz);
+    lock.castShadow = true;
+    hairGroup.add(lock);
   });
 
-  // Signature Cool Glossy Aviator Sunglasses with Metallic Gold Frame!
-  const shadesGroup = new THREE.Group();
-  shadesGroup.position.set(0, 0.024, 0.152);
-  headGroup.add(shadesGroup);
-
-  [-0.062, 0.062].forEach((lx) => {
-    const lens = new THREE.Mesh(
-      new THREE.BoxGeometry(0.095, 0.062, 0.018),
-      lensMat,
+  // Tapered side hair & nape back locks
+  [-1, 1].forEach((side) => {
+    const sideHair = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.036, 0.11, 6, 8),
+      hairMat,
     );
-    lens.position.set(lx, 0, 0);
-    shadesGroup.add(lens);
-
-    const frameTop = new THREE.Mesh(
-      new THREE.BoxGeometry(0.104, 0.012, 0.022),
-      goldMat,
-    );
-    frameTop.position.set(lx, 0.032, 0);
-    shadesGroup.add(frameTop);
-
-    const temple = new THREE.Mesh(
-      new THREE.BoxGeometry(0.012, 0.014, 0.14),
-      goldMat,
-    );
-    temple.position.set(lx < 0 ? -0.118 : 0.118, 0.012, -0.07);
-    shadesGroup.add(temple);
+    sideHair.position.set(side * 0.132, 0.065, -0.015);
+    sideHair.rotation.z = side * -0.18;
+    sideHair.rotation.x = 0.2;
+    hairGroup.add(sideHair);
   });
 
-  // Aviator gold double-bridge
-  const bridgeTop = new THREE.Mesh(
-    new THREE.BoxGeometry(0.048, 0.012, 0.02),
-    goldMat,
+  const napeHair = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.055, 0.12, 6, 10),
+    hairMat,
   );
-  bridgeTop.position.set(0, 0.03, 0.004);
-  shadesGroup.add(bridgeTop);
+  napeHair.rotation.z = Math.PI / 2;
+  napeHair.position.set(0, -0.025, -0.125);
+  hairGroup.add(napeHair);
 
-  const bridgeLow = new THREE.Mesh(
-    new THREE.BoxGeometry(0.038, 0.01, 0.02),
-    goldMat,
-  );
-  bridgeLow.position.set(0, 0.008, 0.004);
-  shadesGroup.add(bridgeLow);
+  // Expressive Eyes + White Glints + Sculpted Eyebrows
+  [-0.054, 0.054].forEach((ex) => {
+    const sclera = new THREE.Mesh(
+      new THREE.SphereGeometry(0.024, 10, 8),
+      eyeWhiteMat,
+    );
+    sclera.scale.set(1.1, 0.85, 0.6);
+    sclera.position.set(ex, 0.024, 0.144);
+    headGroup.add(sclera);
+
+    const pupil = new THREE.Mesh(
+      new THREE.SphereGeometry(0.015, 10, 8),
+      pupilMat,
+    );
+    pupil.position.set(ex, 0.024, 0.155);
+    headGroup.add(pupil);
+
+    const glint = new THREE.Mesh(
+      new THREE.SphereGeometry(0.005, 6, 6),
+      eyeWhiteMat,
+    );
+    glint.position.set(ex + 0.005, 0.029, 0.166);
+    headGroup.add(glint);
+
+    const brow = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.0085, 0.044, 4, 8),
+      hairMat,
+    );
+    brow.rotation.z = Math.PI / 2 + (ex < 0 ? 0.1 : -0.1);
+    brow.position.set(ex, 0.062, 0.148);
+    headGroup.add(brow);
+  });
 
   // Nose
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), skinMat);
-  nose.scale.set(0.85, 1.12, 1.18);
-  nose.position.set(0, -0.02, 0.16);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), skinMat);
+  nose.scale.set(0.82, 1.15, 1.15);
+  nose.position.set(0, -0.015, 0.158);
   headGroup.add(nose);
 
-  // Iconic Bold Mustache + Stylish Salt-and-Pepper Beard/Goatee + Confident Grin
+  // Neat Classic Mustache
   const mustache = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.019, 0.085, 4, 8),
+    new THREE.CapsuleGeometry(0.013, 0.068, 4, 8),
     hairMat,
   );
   mustache.rotation.z = Math.PI / 2;
-  mustache.position.set(0, -0.052, 0.156);
+  mustache.position.set(0, -0.046, 0.155);
   headGroup.add(mustache);
 
-  const beardJaw = new THREE.Mesh(
-    new THREE.SphereGeometry(0.155, 18, 12, 0, Math.PI * 2, Math.PI * 0.56, Math.PI * 0.44),
-    saltPepperMat,
+  // Natural Sculpted Upper & Lower Lips (warm gentle smile, no white teeth)
+  const upperLip = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.009, 0.048, 4, 8),
+    lipMat,
   );
-  beardJaw.scale.set(0.95, 0.92, 0.96);
-  beardJaw.position.set(0, -0.022, 0.018);
-  headGroup.add(beardJaw);
+  upperLip.rotation.z = Math.PI / 2;
+  upperLip.position.set(0, -0.068, 0.148);
+  headGroup.add(upperLip);
 
-  const smile = new THREE.Mesh(
-    new THREE.TorusGeometry(0.036, 0.009, 6, 14, Math.PI),
-    smileMat,
+  const lowerLip = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.011, 0.042, 4, 8),
+    lipMat,
   );
-  smile.rotation.z = Math.PI;
-  smile.position.set(0, -0.074, 0.152);
-  headGroup.add(smile);
+  lowerLip.rotation.z = Math.PI / 2;
+  lowerLip.position.set(0, -0.08, 0.145);
+  headGroup.add(lowerLip);
 
-  // Articulated Rounded Arms (rolled-up khaki sleeves + muscular forearms + gold watch)
+  // Articulated Rounded Arms (rolled khaki sleeves + clean forearms + rounded hands, no watch)
   const buildArm = (side: -1 | 1) => {
     const armPivot = new THREE.Group();
-    armPivot.position.set(side * 0.265, 0.45, 0);
+    armPivot.position.set(side * 0.258, 0.45, 0);
 
     const sleeve = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.068, 0.12, 6, 10),
+      new THREE.CapsuleGeometry(0.066, 0.12, 6, 10),
       shirtMat,
     );
     sleeve.position.y = -0.075;
     sleeve.castShadow = true;
     armPivot.add(sleeve);
 
-    // Rolled sleeve cuff
     const cuff = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.072, 0.072, 0.036, 12),
+      new THREE.CylinderGeometry(0.07, 0.07, 0.032, 12),
       shirtDarkMat,
     );
-    cuff.position.y = -0.145;
+    cuff.position.y = -0.142;
     armPivot.add(cuff);
 
     const forearm = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.052, 0.16, 6, 10),
+      new THREE.CapsuleGeometry(0.05, 0.16, 6, 10),
       skinMat,
     );
     forearm.position.y = -0.255;
     forearm.castShadow = true;
     armPivot.add(forearm);
 
-    if (side === -1) {
-      const watch = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.058, 0.058, 0.032, 12),
-        goldMat,
-      );
-      watch.position.y = -0.33;
-      armPivot.add(watch);
-    }
-
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 8), skinMat);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.054, 10, 8), skinMat);
     hand.position.y = -0.395;
     hand.castShadow = true;
     armPivot.add(hand);
@@ -1014,7 +930,7 @@ function buildAutoDriver() {
   // Articulated Rounded Legs (dark tailored trousers + sleek black shoes with white trim)
   const buildLeg = (side: -1 | 1) => {
     const legPivot = new THREE.Group();
-    legPivot.position.set(side * 0.1, 0.02, 0);
+    legPivot.position.set(side * 0.098, 0.02, 0);
 
     const legMesh = new THREE.Mesh(
       new THREE.CapsuleGeometry(0.074, 0.42, 6, 12),
@@ -1025,7 +941,7 @@ function buildAutoDriver() {
     legPivot.add(legMesh);
 
     const shoe = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.07, 0.115, 6, 10),
+      new THREE.CapsuleGeometry(0.068, 0.115, 6, 10),
       shoeMat,
     );
     shoe.rotation.x = Math.PI / 2;
@@ -1034,7 +950,7 @@ function buildAutoDriver() {
     legPivot.add(shoe);
 
     const sole = new THREE.Mesh(
-      new THREE.BoxGeometry(0.138, 0.026, 0.225),
+      new THREE.BoxGeometry(0.136, 0.026, 0.22),
       soleMat,
     );
     sole.position.set(0, -0.615, 0.048);
@@ -2170,33 +2086,28 @@ export function ThreeAutoMapScene({
       const walkSwing = isWalking ? Math.sin(walkT * Math.PI * 6) * 0.7 : 0;
       const idleBreath = p <= 0.16 ? Math.sin(elapsed * 2.4) * 0.04 : 0;
 
-      // Confident Superstar idle stance: slight head swag + periodic cool sunglasses-adjust gesture
+      // Relaxed, confident standing pose with subtle friendly head turn
       const isStanding = p <= 0.16;
-      const shadesPulse = isStanding
-        ? Math.pow(Math.max(0, Math.sin(elapsed * 1.1)), 6)
-        : 0;
-      driver.headGroup.rotation.y = isStanding ? Math.sin(elapsed * 1.2) * 0.16 : 0;
-      driver.headGroup.rotation.z = isStanding ? Math.sin(elapsed * 1.6) * 0.05 : 0;
+      driver.headGroup.rotation.y = isStanding ? Math.sin(elapsed * 1.2) * 0.14 : 0;
+      driver.headGroup.rotation.z = isStanding ? Math.sin(elapsed * 1.6) * 0.04 : 0;
 
       const seatedLegAngle = -1.25 * boardT;
       driver.leftLeg.rotation.x = lerp(walkSwing, seatedLegAngle, boardT);
       driver.rightLeg.rotation.x = lerp(-walkSwing, seatedLegAngle, boardT);
 
       const seatedArmAngle = -1.05 * boardT;
-      // Left hand rests coolly near waist/hip while standing
       driver.leftArm.rotation.x = lerp(
-        isStanding ? -0.18 + idleBreath : -walkSwing * 0.8,
+        isStanding ? -0.12 + idleBreath : -walkSwing * 0.8,
         seatedArmAngle,
         boardT,
       );
-      driver.leftArm.rotation.z = isStanding ? 0.22 : 0;
-      // Right hand casually adjusts aviator shades with Superstar style!
+      driver.leftArm.rotation.z = isStanding ? 0.1 : 0;
       driver.rightArm.rotation.x = lerp(
-        isStanding ? -0.25 - shadesPulse * 1.55 + idleBreath : walkSwing * 0.8,
+        isStanding ? -0.16 - idleBreath : walkSwing * 0.8,
         seatedArmAngle,
         boardT,
       );
-      driver.rightArm.rotation.z = isStanding ? -0.15 - shadesPulse * 0.28 : 0;
+      driver.rightArm.rotation.z = isStanding ? -0.1 : 0;
       driver.bodyPivot.position.y =
         lerp(0.64, 0.45, boardT) + Math.abs(walkSwing) * 0.04;
 
