@@ -9,6 +9,7 @@
 
 ## Production Implementation
 - [End-to-End Production Implementation Specification](production/end-to-end-production-specification.md)
+- [Repository Implementation Baseline](production/repository-implementation-baseline.md)
 
 ## Design
 - [UX Structure](design/ui-ux-structure.md)
