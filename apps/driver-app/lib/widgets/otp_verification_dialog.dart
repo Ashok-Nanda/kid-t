@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:kid_t_flutter_kit/kid_t_flutter_kit.dart';
+import '../theme/driver_theme.dart';
 
 /// Enforced 4-digit OTP verification dialog for Child Pickup and Authorized Handover.
 class OtpVerificationDialog extends StatefulWidget {
@@ -46,7 +46,15 @@ class _OtpVerificationDialogState extends State<OtpVerificationDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       title: Row(
         children: [
-          const Icon(Icons.verified_user, color: KidTBrandHeader.brandGreen),
+          const CircleAvatar(
+            radius: 16,
+            backgroundColor: DriverTheme.mintSurface,
+            child: Icon(
+              Icons.verified_user,
+              color: DriverTheme.verifiedGreen,
+              size: 18,
+            ),
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -136,11 +144,18 @@ class _OtpVerificationDialogState extends State<OtpVerificationDialog> {
         FilledButton(
           key: const Key('otp_verify_submit'),
           style: FilledButton.styleFrom(
-            backgroundColor: KidTBrandHeader.brandGreen,
-            minimumSize: const Size(120, 46),
+            backgroundColor: DriverTheme.verifiedGreen,
+            foregroundColor: Colors.white,
+            minimumSize: const Size(128, 48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
           onPressed: _submit,
-          child: Text(widget.confirmLabel),
+          child: Text(
+            widget.confirmLabel,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
         ),
       ],
     );

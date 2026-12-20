@@ -438,22 +438,12 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            KidTBrandHeader(
-              title: 'Kid T — Parent',
-              subtitle: 'Trust. Tracking. Transport.',
-              trailing: _isSignedIn
-                  ? IconButton(
-                      icon: const Icon(
-                        Icons.notifications_outlined,
-                        color: Colors.white,
-                      ),
-                      onPressed: () => setState(() => _tabIndex = 2),
-                      tooltip: 'Notifications',
-                    )
-                  : null,
-            ),
-            if (_isDemoMode)
-              SimulatedDemoBanner(onExitDemo: _signOut),
+            if (!_isSignedIn)
+              const KidTBrandHeader(
+                title: 'Kid T — Parent',
+                subtitle: 'Trust. Tracking. Transport.',
+              ),
+            if (_isDemoMode) SimulatedDemoBanner(onExitDemo: _signOut),
             Expanded(
               child: !_isSignedIn
                   ? WelcomeAuthScreen(
@@ -464,7 +454,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                       errorMessage: _error,
                     )
                   : AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 180),
+                      duration: const Duration(milliseconds: 200),
                       child: KeyedSubtree(
                         key: ValueKey(_tabIndex),
                         child: _buildTabBody(view, freshness),
@@ -476,35 +466,56 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
       ),
       bottomNavigationBar: !_isSignedIn
           ? null
-          : NavigationBar(
-              selectedIndex: _tabIndex,
-              onDestinationSelected: (i) => setState(() => _tabIndex = i),
-              destinations: [
-                const NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
-                  label: 'Home',
+          : Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                border: Border(
+                  top: BorderSide(color: ParentTheme.cardBorder, width: 1),
                 ),
-                const NavigationDestination(
-                  icon: Icon(Icons.location_on_outlined),
-                  selectedIcon: Icon(Icons.location_on),
-                  label: 'Track',
-                ),
-                NavigationDestination(
-                  icon: Badge(
-                    isLabelVisible: _unreadNotifCount > 0,
-                    label: Text('$_unreadNotifCount'),
-                    child: const Icon(Icons.notifications_outlined),
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x0F0F172A),
+                    blurRadius: 14,
+                    offset: Offset(0, -4),
                   ),
-                  selectedIcon: const Icon(Icons.notifications),
-                  label: 'Notifications',
-                ),
-                const NavigationDestination(
-                  icon: Icon(Icons.person_outline),
-                  selectedIcon: Icon(Icons.person),
-                  label: 'Profile',
-                ),
-              ],
+                ],
+              ),
+              child: NavigationBar(
+                selectedIndex: _tabIndex,
+                onDestinationSelected: (i) => setState(() => _tabIndex = i),
+                destinations: [
+                  const NavigationDestination(
+                    icon: Icon(Icons.home_outlined),
+                    selectedIcon: Icon(Icons.home_rounded),
+                    label: 'Home',
+                  ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.location_on_outlined),
+                    selectedIcon: Icon(Icons.location_on_rounded),
+                    label: 'Track',
+                  ),
+                  NavigationDestination(
+                    icon: Badge(
+                      isLabelVisible: _unreadNotifCount > 0,
+                      backgroundColor: const Color(0xFFDC2626),
+                      label: Text('$_unreadNotifCount'),
+                      child: const Icon(Icons.notifications_outlined),
+                    ),
+                    selectedIcon: Badge(
+                      isLabelVisible: _unreadNotifCount > 0,
+                      backgroundColor: const Color(0xFFDC2626),
+                      label: Text('$_unreadNotifCount'),
+                      child: const Icon(Icons.notifications_rounded),
+                    ),
+                    label: 'Notifications',
+                  ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.person_outline_rounded),
+                    selectedIcon: Icon(Icons.person_rounded),
+                    label: 'Profile',
+                  ),
+                ],
+              ),
             ),
     );
   }
@@ -517,57 +528,138 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
       case 0:
         return _buildHomeTab(view, freshness);
       case 1:
-        return TrackMyKidTab(
-          isDemoMode: _isDemoMode,
-          children: _activeChildren,
-          selectedChildId: _selectedChildId,
-          onSelectChild: (id) {
-            if (_isDemoMode) {
-              setState(() => _selectedDemoChildId = id);
-            } else {
-              final child = _liveChildren.firstWhere((c) => c.id == id);
-              _loadLiveChildJourney(child);
-            }
-          },
-          activeDemoRide: _activeDemoRide,
-          liveJourneyView: view,
-          liveDirectRide: _directRides.isNotEmpty ? _directRides.first : null,
-          liveFreshness: freshness,
-          loading: _loading,
-          onRefresh: () {
-            if (_isDemoMode) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Simulated status refreshed (demo mode).'),
-                ),
-              );
-            } else if (_selectedLiveChild != null) {
-              _loadLiveChildJourney(_selectedLiveChild!);
-            }
-          },
-          onSimulateNextStage: _isDemoMode ? _simulateNextRideStage : null,
-          onRateCompletedRide: _isDemoMode
-              ? (stars) {
-                  if (_activeDemoRide == null) return;
-                  setState(() {
-                    _activeDemoRide =
-                        _activeDemoRide!.copyWith(ratingGiven: stars);
-                  });
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Thanks for rating $stars stars!'),
-                    ),
-                  );
-                }
-              : null,
-          onReportIssue: _reportIssue,
-          onBookRide: _openBookRideFlow,
+        return Column(
+          children: [
+            _buildCompactBlueHeader(
+              title: 'Track My Kid',
+              subtitle: _isDemoMode
+                  ? 'Simulated Auto Route Preview'
+                  : 'Authorized Auto Ride Status',
+              trailing: IconButton(
+                onPressed: () {
+                  if (_isDemoMode) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content:
+                            Text('Simulated status refreshed (demo mode).'),
+                      ),
+                    );
+                  } else if (_selectedLiveChild != null) {
+                    _loadLiveChildJourney(_selectedLiveChild!);
+                  }
+                },
+                icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+                tooltip: 'Refresh',
+              ),
+            ),
+            Expanded(
+              child: TrackMyKidTab(
+                isDemoMode: _isDemoMode,
+                children: _activeChildren,
+                selectedChildId: _selectedChildId,
+                onSelectChild: (id) {
+                  if (_isDemoMode) {
+                    setState(() => _selectedDemoChildId = id);
+                  } else {
+                    final child = _liveChildren.firstWhere((c) => c.id == id);
+                    _loadLiveChildJourney(child);
+                  }
+                },
+                activeDemoRide: _activeDemoRide,
+                liveJourneyView: view,
+                liveDirectRide:
+                    _directRides.isNotEmpty ? _directRides.first : null,
+                liveFreshness: freshness,
+                loading: _loading,
+                onRefresh: () {
+                  if (_isDemoMode) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content:
+                            Text('Simulated status refreshed (demo mode).'),
+                      ),
+                    );
+                  } else if (_selectedLiveChild != null) {
+                    _loadLiveChildJourney(_selectedLiveChild!);
+                  }
+                },
+                onSimulateNextStage:
+                    _isDemoMode ? _simulateNextRideStage : null,
+                onRateCompletedRide: _isDemoMode
+                    ? (stars) {
+                        if (_activeDemoRide == null) return;
+                        setState(() {
+                          _activeDemoRide =
+                              _activeDemoRide!.copyWith(ratingGiven: stars);
+                        });
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Thanks for rating $stars stars!'),
+                          ),
+                        );
+                      }
+                    : null,
+                onReportIssue: _reportIssue,
+                onBookRide: _openBookRideFlow,
+              ),
+            ),
+          ],
         );
       case 2:
         return _buildNotificationsTab();
       default:
         return _buildProfileTab();
     }
+  }
+
+  Widget _buildCompactBlueHeader({
+    required String title,
+    String? subtitle,
+    Widget? trailing,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 12, 10, 14),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [ParentTheme.primaryBlue, ParentTheme.primaryBlueDark],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Row(
+        children: [
+          const KidTEmblemBadge(size: 36),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      color: Color(0xFFDCEBFF),
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (trailing != null) trailing,
+        ],
+      ),
+    );
   }
 
   Widget _buildHomeTab(
@@ -578,315 +670,529 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
     final firstName = _displayParentName.split(' ').first;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
-        // Greeting Card
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                const CircleAvatar(
-                  radius: 26,
-                  backgroundColor: ParentTheme.softBlueBg,
-                  child: Icon(
-                    Icons.child_care,
-                    color: ParentTheme.primaryBlue,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Hello, $firstName!',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: ParentTheme.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      const Text(
-                        "Your child's private auto ride safety is our priority.",
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: ParentTheme.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Book an Auto Ride Primary CTA
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: ParentTheme.primaryBlue,
-            padding: const EdgeInsets.symmetric(vertical: 15),
-          ),
-          onPressed: children.isEmpty ? _openMyChildren : _openBookRideFlow,
-          icon: const Icon(Icons.electric_rickshaw),
-          label: const Text('Book an Auto Ride'),
-        ),
-        const SizedBox(height: 18),
-
-        // Today's Auto Ride Card
-        SectionHeader(
-          title: "Today's Auto Ride",
-          trailing: StatusPill(
-            label: _isDemoMode
-                ? (_activeDemoRide?.stage.label ?? 'No Active Ride')
-                : (view?.journey?.status ?? 'Scheduled'),
-            icon: Icons.electric_rickshaw,
-          ),
-        ),
-        const SizedBox(height: 10),
-        if (_isDemoMode && _activeDemoRide != null)
-          _buildDemoTodayRideCard(_activeDemoRide!)
-        else if (!_isDemoMode && view?.journey != null)
-          JourneyStatusCard(
-            journey: view!.journey!,
-            freshness: freshness,
-            lastLocationAt: view.location?.recordedAt,
-          )
-        else
-          EmptyStateCard(
-            icon: Icons.directions_car_outlined,
-            title: 'No auto ride in progress',
-            message: 'Tap Book an Auto Ride to request a verified auto driver.',
-            actionLabel: 'Book Now',
-            onAction: _openBookRideFlow,
-          ),
-        const SizedBox(height: 18),
-
-        // My Children horizontal summary cards
-        SectionHeader(
-          title: 'My Children (${children.length})',
-          trailing: TextButton(
-            onPressed: _openMyChildren,
-            child: const Text('Manage'),
-          ),
-        ),
-        const SizedBox(height: 8),
-        if (children.isEmpty)
-          EmptyStateCard(
-            icon: Icons.family_restroom,
-            title: 'Add your first child',
-            message: 'Create a child profile to book verified auto rides.',
-            actionLabel: 'Add Child',
-            onAction: _openMyChildren,
-          )
-        else
-          SizedBox(
-            height: 118,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: children.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 10),
-              itemBuilder: (ctx, i) {
-                final c = children[i];
-                final isSelected = _selectedChildId == c.id;
-                return SizedBox(
-                  width: 224,
-                  child: Card(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: BorderSide(
-                        color: isSelected
-                            ? ParentTheme.primaryBlue
-                            : ParentTheme.cardBorder,
-                        width: isSelected ? 1.8 : 1,
-                      ),
-                    ),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () {
-                        if (_isDemoMode) {
-                          setState(() => _selectedDemoChildId = c.id);
-                        } else {
-                          final live =
-                              _liveChildren.firstWhere((e) => e.id == c.id);
-                          _loadLiveChildJourney(live);
-                        }
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 20,
-                              backgroundColor: ParentTheme.softBlueBg,
-                              child: Text(
-                                c.initials,
-                                style: const TextStyle(
-                                  color: ParentTheme.primaryBlue,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    c.fullName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  Text(
-                                    'Age ${c.ageYears} · ${c.displayCode}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      color: ParentTheme.textMuted,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  const Text(
-                                    'Verified profile',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: ParentTheme.primaryGreen,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        const SizedBox(height: 18),
-
-        // Quick Actions Grid
-        const SectionHeader(title: 'Quick Actions'),
-        const SizedBox(height: 10),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 1.6,
+        // Curved Cobalt Blue Header + Floating Overlapping Greeting Card
+        Stack(
+          clipBehavior: Clip.none,
           children: [
-            _quickTile(
-              icon: Icons.location_on_outlined,
-              label: 'Track My Kid',
-              onTap: () => setState(() => _tabIndex = 1),
+            CurvedBlueBanner(
+              height: 138,
+              curveDepth: 26,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 10, 0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const KidTEmblemBadge(size: 44),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Kid T',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.4,
+                              height: 1.1,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Safe Auto Rides. Peace of Mind.',
+                            style: TextStyle(
+                              color: Color(0xFFDCEBFF),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => setState(() => _tabIndex = 2),
+                      tooltip: 'Notifications',
+                      icon: Badge(
+                        isLabelVisible: _unreadNotifCount > 0,
+                        backgroundColor: const Color(0xFFDC2626),
+                        label: Text('$_unreadNotifCount'),
+                        child: const Icon(
+                          Icons.notifications_none_rounded,
+                          color: Colors.white,
+                          size: 25,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            _quickTile(
-              icon: Icons.child_care,
-              label: 'My Children',
-              onTap: _openMyChildren,
-            ),
-            _quickTile(
-              icon: Icons.place_outlined,
-              label: 'Saved Addresses',
-              onTap: _openSavedAddresses,
-            ),
-            _quickTile(
-              icon: Icons.history,
-              label: 'Ride History',
-              onTap: _openRideHistory,
-            ),
-            _quickTile(
-              icon: Icons.notifications_active_outlined,
-              label: 'Notifications',
-              onTap: () => setState(() => _tabIndex = 2),
-            ),
-            _quickTile(
-              icon: Icons.report_problem_outlined,
-              label: 'Report Issue',
-              onTap: _reportIssue,
+
+            // Floating Overlapping Greeting Card
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 84, 16, 0),
+              child: ParentSurfaceCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFDBEAFE), Color(0xFFDCFCE7)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white,
+                          width: 2.5,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x140F172A),
+                            blurRadius: 8,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.family_restroom_rounded,
+                        color: ParentTheme.primaryBlue,
+                        size: 28,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Hello, $firstName!',
+                            style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                              color: ParentTheme.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          const Text(
+                            "Your child's private auto ride safety is our priority.",
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: ParentTheme.textSecondary,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
+        ),
+
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Today's Auto Ride Section
+              SectionHeader(
+                title: "Today's Auto Ride",
+                trailing: StatusPill(
+                  label: _isDemoMode
+                      ? (_activeDemoRide != null ? 'On Time' : 'No Active Ride')
+                      : (view?.journey?.status ?? 'Scheduled'),
+                  backgroundColor: ParentTheme.softGreenBg,
+                  textColor: ParentTheme.pillGreenText,
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (_isDemoMode && _activeDemoRide != null)
+                _buildDemoTodayRideCard(_activeDemoRide!)
+              else if (!_isDemoMode && view?.journey != null)
+                JourneyStatusCard(
+                  journey: view!.journey!,
+                  freshness: freshness,
+                  lastLocationAt: view.location?.recordedAt,
+                )
+              else
+                EmptyStateCard(
+                  icon: Icons.electric_rickshaw,
+                  title: 'No auto ride in progress',
+                  message:
+                      'Tap Book an Auto Ride to request a verified auto driver.',
+                  actionLabel: 'Book Now',
+                  onAction: _openBookRideFlow,
+                ),
+              const SizedBox(height: 14),
+
+              // Primary CTA: Book an Auto Ride
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: ParentTheme.primaryBlue,
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                ),
+                onPressed:
+                    children.isEmpty ? _openMyChildren : _openBookRideFlow,
+                icon: const Icon(Icons.electric_rickshaw),
+                label: const Text('Book an Auto Ride'),
+              ),
+              const SizedBox(height: 18),
+
+              // Crisp 2x2 Quick Action Cards with colored circular icon badges
+              const SectionHeader(title: 'Quick Actions'),
+              const SizedBox(height: 10),
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 1.48,
+                children: [
+                  _quickTile(
+                    icon: Icons.location_on_rounded,
+                    label: 'Track My Kid',
+                    badgeBg: ParentTheme.softBlueBg,
+                    iconColor: ParentTheme.primaryBlue,
+                    onTap: () => setState(() => _tabIndex = 1),
+                  ),
+                  _quickTile(
+                    icon: Icons.child_care_rounded,
+                    label: 'My Children',
+                    badgeBg: ParentTheme.softGreenBg,
+                    iconColor: ParentTheme.pillGreenText,
+                    onTap: _openMyChildren,
+                  ),
+                  _quickTile(
+                    icon: Icons.notifications_active_rounded,
+                    label: 'Notifications',
+                    badgeBg: const Color(0xFFEFF6FF),
+                    iconColor: ParentTheme.primaryBlue,
+                    badgeCount: _unreadNotifCount,
+                    onTap: () => setState(() => _tabIndex = 2),
+                  ),
+                  _quickTile(
+                    icon: Icons.place_rounded,
+                    label: 'Saved Addresses',
+                    badgeBg: ParentTheme.softIndigoBg,
+                    iconColor: ParentTheme.indigoText,
+                    onTap: _openSavedAddresses,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+
+              // My Children horizontal summary cards
+              SectionHeader(
+                title: 'My Children (${children.length})',
+                trailing: TextButton(
+                  onPressed: _openMyChildren,
+                  child: const Text('Manage'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (children.isEmpty)
+                EmptyStateCard(
+                  icon: Icons.family_restroom,
+                  title: 'Add your first child',
+                  message:
+                      'Create a child profile to book verified auto rides.',
+                  actionLabel: 'Add Child',
+                  onAction: _openMyChildren,
+                )
+              else
+                SizedBox(
+                  height: 112,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: children.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 10),
+                    itemBuilder: (ctx, i) {
+                      final c = children[i];
+                      final isSelected = _selectedChildId == c.id;
+                      return SizedBox(
+                        width: 224,
+                        child: ParentSurfaceCard(
+                          padding: const EdgeInsets.all(12),
+                          borderColor: isSelected
+                              ? ParentTheme.primaryBlue
+                              : ParentTheme.cardBorder,
+                          borderWidth: isSelected ? 1.8 : 1,
+                          onTap: () {
+                            if (_isDemoMode) {
+                              setState(() => _selectedDemoChildId = c.id);
+                            } else {
+                              final live = _liveChildren
+                                  .firstWhere((e) => e.id == c.id);
+                              _loadLiveChildJourney(live);
+                            }
+                          },
+                          child: Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 22,
+                                backgroundColor: isSelected
+                                    ? ParentTheme.softBlueBg
+                                    : ParentTheme.softGreenBg,
+                                child: Text(
+                                  c.initials,
+                                  style: TextStyle(
+                                    color: isSelected
+                                        ? ParentTheme.primaryBlue
+                                        : ParentTheme.pillGreenText,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      c.fullName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                        color: ParentTheme.textPrimary,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Age ${c.ageYears} · ${c.displayCode}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        color: ParentTheme.textMuted,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    const Text(
+                                      'Verified profile',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: ParentTheme.pillGreenText,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              const SizedBox(height: 16),
+
+              // Warm Family Safety Footer Banner (Private Auto Rides only)
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFE8F4FD), Color(0xFFE3F8EE)],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFCCE7F7)),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: const Icon(
+                        Icons.verified_user_rounded,
+                        color: ParentTheme.primaryGreen,
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Trusted Private Auto Rides',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: ParentTheme.primaryBlueDark,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Verified auto-rickshaw drivers & OTP-confirmed handovers for every trip.',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: ParentTheme.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 
   Widget _buildDemoTodayRideCard(ParentRideRecord ride) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${ride.childName} · ${ride.scheduledTimeLabel}',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: ParentTheme.textPrimary,
+    final isOnBoard = ride.stage.stepNumber >=
+            RideStage.childPickupConfirmed.stepNumber &&
+        ride.stage.stepNumber < RideStage.rideCompleted.stepNumber;
+    final statusHeadline = isOnBoard ? 'On Board / Active' : ride.stage.label;
+
+    return ParentSurfaceCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: ParentTheme.softGreenBg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.electric_rickshaw,
+                  color: ParentTheme.pillGreenText,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${ride.childName} · ${ride.scheduledTimeLabel}',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: ParentTheme.textPrimary,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${ride.pickupLabel} → ${ride.dropoffLabel}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: ParentTheme.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
-                const StatusPill(
-                  label: 'Simulated',
-                  backgroundColor: ParentTheme.softAmberBg,
-                  textColor: ParentTheme.amberText,
+              ),
+              const StatusPill(
+                label: 'Simulated',
+                backgroundColor: ParentTheme.softAmberBg,
+                textColor: ParentTheme.amberText,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Light-mint status strip ("On Board / Active") + arrow (matches parent.png)
+          Material(
+            color: ParentTheme.mintStripBg,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              onTap: () => setState(() => _tabIndex = 1),
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: ParentTheme.mintStripBorder),
                 ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '${ride.pickupLabel} → ${ride.dropoffLabel}',
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: ParentTheme.textSecondary,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF3C7),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: const Icon(
+                        Icons.electric_rickshaw_rounded,
+                        color: Color(0xFFB45309),
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            statusHeadline,
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              color: ParentTheme.primaryGreen,
+                            ),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            'Driver: ${ride.driver.name} · ${ride.driver.autoRegistration}',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF166534),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: ParentTheme.primaryGreen,
+                      size: 24,
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Driver: ${ride.driver.name} · Auto ${ride.driver.autoRegistration}',
-              style: const TextStyle(
-                fontSize: 12,
-                color: ParentTheme.textMuted,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: ParentTheme.primaryGreen,
-                    ),
-                    onPressed: () => setState(() => _tabIndex = 1),
-                    icon: const Icon(Icons.location_on, size: 18),
-                    label: const Text('Track My Kid'),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -894,31 +1200,44 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
   Widget _quickTile({
     required IconData icon,
     required String label,
+    required Color badgeBg,
+    required Color iconColor,
+    int badgeCount = 0,
     required VoidCallback onTap,
   }) {
-    return Card(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: ParentTheme.primaryBlue, size: 26),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: ParentTheme.textPrimary,
-                ),
+    return ParentSurfaceCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      onTap: onTap,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Badge(
+            isLabelVisible: badgeCount > 0,
+            backgroundColor: const Color(0xFFDC2626),
+            label: Text('$badgeCount'),
+            child: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: badgeBg,
+                shape: BoxShape.circle,
               ),
-            ],
+              child: Icon(icon, color: iconColor, size: 22),
+            ),
           ),
-        ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: ParentTheme.textPrimary,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -937,274 +1256,590 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
       return _notifFilter == 'Alerts' ? isAlert : !isAlert;
     }).toList();
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return Column(
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Wrap(
-              spacing: 8,
-              children: ['All', 'Alerts', 'Updates']
-                  .map(
-                    (label) => ChoiceChip(
-                      label: Text(label),
-                      selected: _notifFilter == label,
-                      onSelected: (_) => setState(() => _notifFilter = label),
-                    ),
-                  )
-                  .toList(),
-            ),
-            if (_isDemoMode && _unreadNotifCount > 0)
-              TextButton(
-                onPressed: () {
-                  setState(() {
-                    _demoNotifications = _demoNotifications
-                        .map((n) => n.copyWith(isRead: true))
-                        .toList();
-                  });
-                },
-                child: const Text('Mark all read'),
-              ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: ParentTheme.softBlueBg,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Row(
-            children: [
-              Icon(Icons.lock_outline, size: 16, color: ParentTheme.primaryBlue),
-              SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Lock-screen-safe alerts: sensitive child details and full addresses stay hidden until you open Kid T.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: ParentTheme.primaryBlue,
-                    fontWeight: FontWeight.w500,
+        _buildCompactBlueHeader(
+          title: 'Notifications',
+          subtitle: 'Ride updates & safety alerts',
+          trailing: _isDemoMode && _unreadNotifCount > 0
+              ? IconButton(
+                  onPressed: () {
+                    setState(() {
+                      _demoNotifications = _demoNotifications
+                          .map((n) => n.copyWith(isRead: true))
+                          .toList();
+                    });
+                  },
+                  icon: const Icon(
+                    Icons.done_all_rounded,
+                    color: Colors.white,
                   ),
+                  tooltip: 'Mark all read',
+                )
+              : null,
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    children: ['All', 'Alerts', 'Updates']
+                        .map(
+                          (label) => ChoiceChip(
+                            label: Text(label),
+                            selected: _notifFilter == label,
+                            onSelected: (_) =>
+                                setState(() => _notifFilter = label),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                  if (_isDemoMode && _unreadNotifCount > 0)
+                    TextButton(
+                      onPressed: () {
+                        setState(() {
+                          _demoNotifications = _demoNotifications
+                              .map((n) => n.copyWith(isRead: true))
+                              .toList();
+                        });
+                      },
+                      child: const Text('Mark all read'),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: ParentTheme.softBlueBg,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(
+                      Icons.lock_outline_rounded,
+                      size: 16,
+                      color: ParentTheme.primaryBlue,
+                    ),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Lock-screen-safe alerts: sensitive child details and full addresses stay hidden until you open Kid T.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: ParentTheme.primaryBlue,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
+              const SizedBox(height: 12),
+              if (_isDemoMode) ...[
+                if (filteredDemo.isEmpty)
+                  const EmptyStateCard(
+                    icon: Icons.notifications_none,
+                    title: 'No matching notifications',
+                    message: 'Try switching the filter chip to All.',
+                  )
+                else
+                  ...filteredDemo.map(
+                    (n) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: ParentSurfaceCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: n.category == 'Alerts'
+                                    ? ParentTheme.softAmberBg
+                                    : ParentTheme.softGreenBg,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                n.category == 'Alerts'
+                                    ? Icons.notifications_active_rounded
+                                    : Icons.check_circle_rounded,
+                                color: n.category == 'Alerts'
+                                    ? ParentTheme.amberText
+                                    : ParentTheme.pillGreenText,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    n.title,
+                                    style: TextStyle(
+                                      fontWeight: n.isRead
+                                          ? FontWeight.w700
+                                          : FontWeight.w800,
+                                      fontSize: 14,
+                                      color: ParentTheme.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    n.body,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: ParentTheme.textSecondary,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(
+                              Icons.chevron_right_rounded,
+                              color: ParentTheme.textMuted,
+                              size: 20,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ] else ...[
+                if (filteredLive.isEmpty)
+                  const EmptyStateCard(
+                    icon: Icons.notifications_none,
+                    title: 'No notifications yet',
+                    message: 'Ride updates and safety alerts will appear here.',
+                  )
+                else
+                  ...filteredLive.map(
+                    (n) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: ParentSurfaceCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: const BoxDecoration(
+                                color: ParentTheme.softGreenBg,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.check_circle_rounded,
+                                color: ParentTheme.pillGreenText,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    n.title,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 14,
+                                      color: ParentTheme.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    n.body,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: ParentTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(
+                              Icons.chevron_right_rounded,
+                              color: ParentTheme.textMuted,
+                              size: 20,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        if (_isDemoMode) ...[
-          if (filteredDemo.isEmpty)
-            const EmptyStateCard(
-              icon: Icons.notifications_none,
-              title: 'No matching notifications',
-              message: 'Try switching the filter chip to All.',
-            )
-          else
-            ...filteredDemo.map(
-              (n) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Card(
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: n.category == 'Alerts'
-                          ? ParentTheme.softAmberBg
-                          : ParentTheme.softGreenBg,
-                      child: Icon(
-                        n.category == 'Alerts'
-                            ? Icons.notifications_active
-                            : Icons.check_circle_outline,
-                        color: n.category == 'Alerts'
-                            ? ParentTheme.amberText
-                            : ParentTheme.primaryGreen,
-                        size: 20,
-                      ),
-                    ),
-                    title: Text(
-                      n.title,
-                      style: TextStyle(
-                        fontWeight:
-                            n.isRead ? FontWeight.w600 : FontWeight.w800,
-                        fontSize: 14,
-                      ),
-                    ),
-                    subtitle: Text(
-                      n.body,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ] else ...[
-          if (filteredLive.isEmpty)
-            const EmptyStateCard(
-              icon: Icons.notifications_none,
-              title: 'No notifications yet',
-              message: 'Ride updates and safety alerts will appear here.',
-            )
-          else
-            ...filteredLive.map(
-              (n) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Card(
-                  child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: ParentTheme.softGreenBg,
-                      child: Icon(
-                        Icons.check_circle,
-                        color: ParentTheme.primaryGreen,
-                        size: 20,
-                      ),
-                    ),
-                    title: Text(
-                      n.title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                      ),
-                    ),
-                    subtitle: Text(
-                      n.body,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
       ],
     );
   }
 
   Widget _buildProfileTab() {
+    final children = _activeChildren;
+
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                const CircleAvatar(
-                  radius: 30,
-                  backgroundColor: ParentTheme.softBlueBg,
-                  child: Icon(
-                    Icons.person,
-                    size: 32,
-                    color: ParentTheme.primaryBlue,
+        // Curved Cobalt Blue Top Banner with Overlapping Circular Parent Avatar
+        Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.topCenter,
+          children: [
+            CurvedBlueBanner(
+              height: 94,
+              curveDepth: 22,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 10, 0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const KidTEmblemBadge(size: 34),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(top: 4),
+                        child: Text(
+                          'Profile',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: _reportIssue,
+                      icon: const Icon(
+                        Icons.support_agent_rounded,
+                        color: Colors.white,
+                      ),
+                      tooltip: 'Safety Support',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // Overlapping Circular Parent Avatar
+            Padding(
+              padding: const EdgeInsets.only(top: 52),
+              child: Stack(
+                children: [
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFDCFCE7), Color(0xFFDBEAFE)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 3.5),
+                      boxShadow: ParentTheme.cardShadow,
+                    ),
+                    child: const Icon(
+                      Icons.person_rounded,
+                      size: 36,
+                      color: ParentTheme.primaryBlue,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  _displayParentName,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
+                  Positioned(
+                    right: 1,
+                    bottom: 1,
+                    child: Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: ParentTheme.primaryBlue,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                      child: const Icon(
+                        Icons.verified_rounded,
+                        color: Colors.white,
+                        size: 12,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _isDemoMode
-                      ? '$_demoParentPhone · ${ParentDemoRepository.demoParentEmail}'
-                      : 'Verified Parent Account (Live API)',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: ParentTheme.textMuted,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                StatusPill(
-                  label: _isDemoMode
-                      ? 'Simulated Demo Account'
-                      : 'Live Parent Account',
-                  backgroundColor: _isDemoMode
-                      ? ParentTheme.softAmberBg
-                      : ParentTheme.softGreenBg,
-                  textColor: _isDemoMode
-                      ? ParentTheme.amberText
-                      : ParentTheme.primaryGreen,
-                ),
-              ],
+                ],
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 6),
+        Text(
+          _displayParentName,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: ParentTheme.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Text(
+            _isDemoMode
+                ? '$_demoParentPhone · ${ParentDemoRepository.demoParentEmail}'
+                : 'Verified Parent Account (Live API)',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 11.5,
+              color: ParentTheme.textMuted,
             ),
           ),
         ),
-        const SizedBox(height: 14),
-        Card(
+        const SizedBox(height: 6),
+        Center(
+          child: StatusPill(
+            label: _isDemoMode
+                ? 'Simulated Demo Account'
+                : 'Live Parent Account',
+            backgroundColor: _isDemoMode
+                ? ParentTheme.softAmberBg
+                : ParentTheme.softGreenBg,
+            textColor: _isDemoMode
+                ? ParentTheme.amberText
+                : ParentTheme.pillGreenText,
+          ),
+        ),
+
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ListTile(
-                leading: const Icon(
-                  Icons.child_care,
-                  color: ParentTheme.primaryBlue,
+              // Family / Linked Children Summary Card
+              ParentSurfaceCard(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Family / Linked Children',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: ParentTheme.textPrimary,
+                          ),
+                        ),
+                        InkWell(
+                          onTap: _openMyChildren,
+                          borderRadius: BorderRadius.circular(12),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              '+ Add',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: ParentTheme.primaryBlue,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (children.isEmpty)
+                      const Text(
+                        'No children linked yet. Tap + Add to create a profile.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: ParentTheme.textMuted,
+                        ),
+                      )
+                    else
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: children.map((c) {
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: InkWell(
+                                onTap: _openMyChildren,
+                                borderRadius: BorderRadius.circular(20),
+                                child: Container(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(6, 4, 10, 4),
+                                  decoration: BoxDecoration(
+                                    color: ParentTheme.surfaceCanvas,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                        color: ParentTheme.cardBorder),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 11,
+                                        backgroundColor: ParentTheme.softBlueBg,
+                                        child: Text(
+                                          c.initials,
+                                          style: const TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: ParentTheme.primaryBlue,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        '${c.fullName} · ${c.ageYears}y',
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: ParentTheme.textPrimary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                  ],
                 ),
-                title: const Text('My Children'),
-                subtitle: Text('${_activeChildren.length} registered profiles'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: _openMyChildren,
               ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(
-                  Icons.place_outlined,
-                  color: ParentTheme.primaryBlue,
+              const SizedBox(height: 12),
+
+              // Clean Settings Rows Card
+              ParentSurfaceCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    _profileSettingsRow(
+                      icon: Icons.child_care_rounded,
+                      iconBg: ParentTheme.softBlueBg,
+                      iconColor: ParentTheme.primaryBlue,
+                      title: 'My Children',
+                      subtitle: '${children.length} registered profiles',
+                      onTap: _openMyChildren,
+                    ),
+                    const Divider(height: 1, indent: 62),
+                    _profileSettingsRow(
+                      icon: Icons.place_rounded,
+                      iconBg: ParentTheme.softGreenBg,
+                      iconColor: ParentTheme.pillGreenText,
+                      title: 'Saved Addresses',
+                      subtitle:
+                          '${_savedAddresses.length} authorized locations',
+                      onTap: _openSavedAddresses,
+                    ),
+                    const Divider(height: 1, indent: 62),
+                    _profileSettingsRow(
+                      icon: Icons.history_rounded,
+                      iconBg: ParentTheme.softIndigoBg,
+                      iconColor: ParentTheme.indigoText,
+                      title: 'Ride History',
+                      subtitle: '${_rideHistory.length} completed auto rides',
+                      onTap: _openRideHistory,
+                    ),
+                    const Divider(height: 1, indent: 62),
+                    _profileSettingsRow(
+                      icon: Icons.support_agent_rounded,
+                      iconBg: ParentTheme.softAmberBg,
+                      iconColor: ParentTheme.amberText,
+                      title: 'Help & Report an Issue',
+                      subtitle: 'Kid T Safety Support desk',
+                      onTap: _reportIssue,
+                    ),
+                  ],
                 ),
-                title: const Text('Saved Addresses'),
-                subtitle: Text('${_savedAddresses.length} authorized locations'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: _openSavedAddresses,
               ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(
-                  Icons.history,
-                  color: ParentTheme.primaryBlue,
+              const SizedBox(height: 14),
+
+              // Soft Tinted Log Out / Exit Button (matching parent.png)
+              FilledButton.tonalIcon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: ParentTheme.softBlueBg,
+                  foregroundColor: ParentTheme.primaryBlue,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
-                title: const Text('Ride History'),
-                subtitle: Text('${_rideHistory.length} completed auto rides'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: _openRideHistory,
+                onPressed: _signOut,
+                icon: const Icon(Icons.logout_rounded),
+                label: Text(_isDemoMode ? 'Exit Simulated Demo' : 'Log Out'),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Safety & Support',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Need help with a ride, delay, or handover concern? Reach Kid T Safety Support anytime.',
-                  style: TextStyle(fontSize: 12, color: ParentTheme.textMuted),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: _reportIssue,
-                    icon: const Icon(Icons.support_agent),
-                    label: const Text('Help & Report an Issue'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        FilledButton.tonalIcon(
-          onPressed: _signOut,
-          icon: const Icon(Icons.logout),
-          label: Text(_isDemoMode ? 'Exit Simulated Demo' : 'Log Out'),
-        ),
       ],
+    );
+  }
+
+  Widget _profileSettingsRow({
+    required IconData icon,
+    required Color iconBg,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      dense: true,
+      visualDensity: const VisualDensity(vertical: -1),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      leading: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: iconBg,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, color: iconColor, size: 20),
+      ),
+      title: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+          color: ParentTheme.textPrimary,
+        ),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: const TextStyle(
+          fontSize: 11.5,
+          color: ParentTheme.textMuted,
+        ),
+      ),
+      trailing: const Icon(
+        Icons.chevron_right_rounded,
+        color: ParentTheme.textMuted,
+      ),
+      onTap: onTap,
     );
   }
 }

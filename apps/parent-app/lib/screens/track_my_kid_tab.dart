@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:kid_t_flutter_kit/kid_t_flutter_kit.dart';
 
@@ -60,7 +61,7 @@ class TrackMyKidTab extends StatelessWidget {
         : (liveDirectRide != null || liveJourneyView?.journey != null);
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
       children: [
         if (children.isNotEmpty) ...[
           Wrap(
@@ -93,8 +94,8 @@ class TrackMyKidTab extends StatelessWidget {
             onAction: onBookRide,
           )
         else ...[
-          // GPS / Map Visual Card (explicitly distinguishes Simulated vs Live/Stale/Unavailable)
-          _buildLocationCard(currentStage),
+          // Styled Vector Route Map Canvas (explicitly distinguishes Simulated vs Live/Stale/Unavailable)
+          _buildStyledRouteMapCard(currentStage),
           const SizedBox(height: 14),
 
           // Pickup OTP & Handover OTP Cards
@@ -105,11 +106,11 @@ class TrackMyKidTab extends StatelessWidget {
           _buildDriverAutoCard(),
           const SizedBox(height: 14),
 
-          // 10-Stage Status Bar (Section 10)
-          _buildTenStageBar(currentStage),
+          // Vertical Journey Progress Stepper (10-Stage Auto Ride Progress)
+          _buildVerticalJourneyStepper(currentStage),
           const SizedBox(height: 14),
 
-          // Completed Ride Rating Card (P25–P26)
+          // Completed Ride Rating Card
           if (isDemoMode &&
               activeDemoRide != null &&
               activeDemoRide!.stage == RideStage.rideCompleted) ...[
@@ -146,95 +147,282 @@ class TrackMyKidTab extends StatelessWidget {
     );
   }
 
-  Widget _buildLocationCard(RideStage stage) {
+  Widget _buildStyledRouteMapCard(RideStage stage) {
     final location = liveJourneyView?.location ?? liveDirectRide?.location;
+    final pickupLabel = isDemoMode
+        ? (activeDemoRide?.pickupLabel ?? 'Authorized Pickup')
+        : 'Pickup Point';
+    final dropoffLabel = isDemoMode
+        ? (activeDemoRide?.dropoffLabel ?? 'Authorized Drop-off')
+        : 'Drop-off Point';
+    final progress = (stage.stepNumber - 1) / (RideStage.values.length - 1);
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFE0F2FE), Color(0xFFECFDF5)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFBAE6FD)),
-      ),
+    return ParentSurfaceCard(
+      padding: EdgeInsets.zero,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              if (isDemoMode)
-                const StatusPill(
-                  label: 'Simulated GPS (Demo Only)',
-                  backgroundColor: ParentTheme.softAmberBg,
-                  textColor: ParentTheme.amberText,
-                  icon: Icons.science_outlined,
-                )
-              else
-                LocationFreshnessBadge(
-                  freshness: liveFreshness,
-                  recordedAt: location?.recordedAt,
+          // Styled Map Canvas with floating status overlays
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(17)),
+            child: SizedBox(
+              height: 192,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _AutoRouteMapPainter(progress: progress),
+                    ),
+                  ),
+
+                  // Top Floating Route & Freshness Header Card
+                  Positioned(
+                    top: 10,
+                    left: 10,
+                    right: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.96),
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x180F172A),
+                            blurRadius: 12,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: ParentTheme.softGreenBg,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              Icons.electric_rickshaw,
+                              color: ParentTheme.pillGreenText,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '$pickupLabel → $dropoffLabel',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: ParentTheme.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    if (isDemoMode)
+                                      const StatusPill(
+                                        label: 'Simulated GPS (Demo Only)',
+                                        backgroundColor:
+                                            ParentTheme.softAmberBg,
+                                        textColor: ParentTheme.amberText,
+                                        icon: Icons.science_outlined,
+                                      )
+                                    else
+                                      LocationFreshnessBadge(
+                                        freshness: liveFreshness,
+                                        recordedAt: location?.recordedAt,
+                                      ),
+                                    StatusPill(
+                                      label: 'Stage ${stage.stepNumber}/10',
+                                      backgroundColor: ParentTheme.softBlueBg,
+                                      textColor: ParentTheme.primaryBlue,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // Pickup Pin Label Badge (left-upper route start)
+                  Positioned(
+                    left: 14,
+                    bottom: 66,
+                    child: _mapPinChip(
+                      icon: Icons.home_rounded,
+                      color: ParentTheme.primaryBlue,
+                      label: 'Pickup',
+                    ),
+                  ),
+
+                  // Destination Pin Label Badge (bottom-right route end)
+                  Positioned(
+                    right: 54,
+                    bottom: 14,
+                    child: _mapPinChip(
+                      icon: Icons.flag_rounded,
+                      color: ParentTheme.primaryGreen,
+                      label: 'Drop-off',
+                    ),
+                  ),
+
+                  // Bottom-right subtle recenter indicator
+                  Positioned(
+                    right: 12,
+                    bottom: 12,
+                    child: Material(
+                      color: Colors.white,
+                      elevation: 2,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: onRefresh,
+                        child: const Padding(
+                          padding: EdgeInsets.all(8),
+                          child: Icon(
+                            Icons.my_location_rounded,
+                            size: 18,
+                            color: ParentTheme.primaryBlue,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // Stage Summary + Honest Coordinates / Demo Control Footer
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: ParentTheme.softBlueBg,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.schedule_rounded,
+                        size: 16,
+                        color: ParentTheme.primaryBlue,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            stage.label,
+                            style: const TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w800,
+                              color: ParentTheme.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            stage.description,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: ParentTheme.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              StatusPill(
-                label: 'Stage ${stage.stepNumber}/10',
-                backgroundColor: Colors.white,
-                textColor: ParentTheme.primaryBlue,
-              ),
-            ],
+                const SizedBox(height: 8),
+                Text(
+                  isDemoMode
+                      ? 'Simulated route preview (synthetic demo): $pickupLabel → $dropoffLabel'
+                      : (location != null
+                          ? 'Last reported coordinates: ${location.latitude.toStringAsFixed(4)}, ${location.longitude.toStringAsFixed(4)}'
+                          : 'Location updates appear only while an authorized auto ride is active.'),
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: ParentTheme.textMuted,
+                  ),
+                ),
+                if (isDemoMode &&
+                    onSimulateNextStage != null &&
+                    stage.next != null) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: ParentTheme.primaryGreen,
+                      ),
+                      onPressed: onSimulateNextStage,
+                      icon: const Icon(Icons.fast_forward_rounded, size: 18),
+                      label: Text('Simulate Next Stage: ${stage.next!.label}'),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: 14),
-          const Icon(
-            Icons.electric_rickshaw,
-            size: 44,
-            color: ParentTheme.primaryBlue,
+        ],
+      ),
+    );
+  }
+
+  Widget _mapPinChip({
+    required IconData icon,
+    required Color color,
+    required String label,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.28)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x140F172A),
+            blurRadius: 6,
+            offset: Offset(0, 2),
           ),
-          const SizedBox(height: 6),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 4),
           Text(
-            stage.label,
-            style: const TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-              color: ParentTheme.textPrimary,
+            label,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: color,
             ),
           ),
-          const SizedBox(height: 3),
-          Text(
-            stage.description,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 12,
-              color: ParentTheme.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            isDemoMode
-                ? 'Simulated route preview: ${activeDemoRide!.pickupLabel} → ${activeDemoRide!.dropoffLabel}'
-                : (location != null
-                    ? 'Last reported coordinates: ${location.latitude.toStringAsFixed(4)}, ${location.longitude.toStringAsFixed(4)}'
-                    : 'Location updates appear only while an authorized auto ride is active.'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: ParentTheme.textPrimary,
-            ),
-          ),
-          if (isDemoMode &&
-              onSimulateNextStage != null &&
-              stage.next != null) ...[
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: ParentTheme.primaryGreen,
-              ),
-              onPressed: onSimulateNextStage,
-              icon: const Icon(Icons.fast_forward, size: 18),
-              label: Text('Simulate Next Stage: ${stage.next!.label}'),
-            ),
-          ],
         ],
       ),
     );
@@ -247,29 +435,40 @@ class TrackMyKidTab extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: ParentTheme.softGreenBg,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFA7F3D0)),
+              color: ParentTheme.mintStripBg,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: ParentTheme.mintStripBorder),
+              boxShadow: ParentTheme.cardShadow,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'PICKUP OTP',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.6,
-                    color: ParentTheme.primaryGreen,
-                  ),
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.verified_user_outlined,
+                      size: 14,
+                      color: ParentTheme.pillGreenText,
+                    ),
+                    SizedBox(width: 5),
+                    Text(
+                      'PICKUP OTP',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                        color: ParentTheme.pillGreenText,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Text(
                   pickupOtp ?? '—',
                   style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 3,
+                    fontSize: 23,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 3.5,
                     color: ParentTheme.primaryGreen,
                   ),
                 ),
@@ -288,28 +487,39 @@ class TrackMyKidTab extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: ParentTheme.softBlueBg,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFBAE6FD)),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFBFDBFE)),
+              boxShadow: ParentTheme.cardShadow,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'HANDOVER OTP',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.6,
-                    color: ParentTheme.primaryBlue,
-                  ),
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.key_rounded,
+                      size: 14,
+                      color: ParentTheme.primaryBlue,
+                    ),
+                    SizedBox(width: 5),
+                    Text(
+                      'HANDOVER OTP',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                        color: ParentTheme.primaryBlue,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Text(
                   handoverOtp ?? '—',
                   style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 3,
+                    fontSize: 23,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 3.5,
                     color: ParentTheme.primaryBlue,
                   ),
                 ),
@@ -339,167 +549,470 @@ class TrackMyKidTab extends StatelessWidget {
         ? activeDemoRide?.driver.vehicleModel ?? 'Verified Auto-Rickshaw'
         : 'Verified Private Auto-Rickshaw';
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            const CircleAvatar(
-              radius: 22,
-              backgroundColor: ParentTheme.softGreenBg,
-              child: Icon(Icons.verified_user, color: ParentTheme.primaryGreen),
+    return ParentSurfaceCard(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: const BoxDecoration(
+              color: ParentTheme.softGreenBg,
+              shape: BoxShape.circle,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    driverName,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: ParentTheme.textPrimary,
-                    ),
+            child: const Icon(
+              Icons.verified_user_rounded,
+              color: ParentTheme.pillGreenText,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  driverName,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: ParentTheme.textPrimary,
                   ),
-                  Text(
-                    '$autoReg · $model',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: ParentTheme.textMuted,
-                    ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$autoReg · $model',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: ParentTheme.textMuted,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            const StatusPill(
-              label: 'Verified',
-              icon: Icons.verified_outlined,
-            ),
-          ],
-        ),
+          ),
+          const StatusPill(
+            label: 'Verified',
+            backgroundColor: ParentTheme.softGreenBg,
+            textColor: ParentTheme.pillGreenText,
+            icon: Icons.verified_outlined,
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildTenStageBar(RideStage currentStage) {
+  Widget _buildVerticalJourneyStepper(RideStage currentStage) {
     final currentIndex = RideStage.values.indexOf(currentStage);
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SectionHeader(title: '10-Stage Auto Ride Progress'),
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: (currentIndex + 1) / RideStage.values.length,
-                minHeight: 8,
-                backgroundColor: const Color(0xFFE2E8F0),
-                valueColor: const AlwaysStoppedAnimation<Color>(
-                  ParentTheme.primaryGreen,
-                ),
+    return ParentSurfaceCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(
+            title: '10-Stage Auto Ride Progress',
+            trailing: StatusPill(
+              label: '${currentIndex + 1}/10',
+              backgroundColor: ParentTheme.softGreenBg,
+              textColor: ParentTheme.pillGreenText,
+            ),
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: (currentIndex + 1) / RideStage.values.length,
+              minHeight: 7,
+              backgroundColor: const Color(0xFFE2E8F0),
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                ParentTheme.primaryGreen,
               ),
             ),
-            const SizedBox(height: 12),
-            ...RideStage.values.asMap().entries.map((entry) {
-              final idx = entry.key;
-              final stage = entry.value;
-              final done = idx < currentIndex;
-              final active = idx == currentIndex;
+          ),
+          const SizedBox(height: 14),
+          ...RideStage.values.asMap().entries.map((entry) {
+            final idx = entry.key;
+            final stage = entry.value;
+            final done = idx < currentIndex;
+            final active = idx == currentIndex;
+            final isLast = idx == RideStage.values.length - 1;
 
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    Icon(
-                      done
-                          ? Icons.check_circle
-                          : active
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_unchecked,
-                      size: 18,
-                      color: done
-                          ? ParentTheme.primaryGreen
-                          : active
-                              ? ParentTheme.primaryBlue
-                              : const Color(0xFFCBD5E1),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        '${stage.stepNumber}. ${stage.label}',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight:
-                              active ? FontWeight.w700 : FontWeight.w500,
-                          color: active
-                              ? ParentTheme.primaryBlue
-                              : done
-                                  ? ParentTheme.textPrimary
-                                  : ParentTheme.textMuted,
+            return IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Vertical timeline node & connecting rail
+                  SizedBox(
+                    width: 26,
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: done
+                                ? ParentTheme.pillGreenText
+                                : active
+                                    ? ParentTheme.primaryBlue
+                                    : const Color(0xFFE2E8F0),
+                            border: active
+                                ? Border.all(
+                                    color: const Color(0xFFBFDBFE),
+                                    width: 3,
+                                  )
+                                : null,
+                          ),
+                          child: Icon(
+                            done
+                                ? Icons.check_rounded
+                                : active
+                                    ? Icons.electric_rickshaw
+                                    : Icons.circle,
+                            size: done ? 13 : (active ? 11 : 6),
+                            color: done || active
+                                ? Colors.white
+                                : const Color(0xFF94A3B8),
+                          ),
                         ),
+                        if (!isLast)
+                          Expanded(
+                            child: Container(
+                              width: 2,
+                              margin: const EdgeInsets.symmetric(vertical: 2),
+                              color: done
+                                  ? ParentTheme.pillGreenText
+                                  : const Color(0xFFE2E8F0),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  // Stage label & description
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: isLast ? 0 : 10),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${stage.stepNumber}. ${stage.label}',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: active
+                                        ? FontWeight.w800
+                                        : (done
+                                            ? FontWeight.w700
+                                            : FontWeight.w500),
+                                    color: active
+                                        ? ParentTheme.primaryBlue
+                                        : done
+                                            ? ParentTheme.textPrimary
+                                            : ParentTheme.textMuted,
+                                  ),
+                                ),
+                                if (active || done)
+                                  Text(
+                                    stage.description,
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      color: ParentTheme.textMuted,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          if (active)
+                            const StatusPill(
+                              label: 'Current',
+                              backgroundColor: ParentTheme.softBlueBg,
+                              textColor: ParentTheme.primaryBlue,
+                            ),
+                        ],
                       ),
                     ),
-                    if (active)
-                      const StatusPill(
-                        label: 'Current',
-                        backgroundColor: ParentTheme.softBlueBg,
-                        textColor: ParentTheme.primaryBlue,
-                      ),
-                  ],
-                ),
-              );
-            }),
-          ],
-        ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
       ),
     );
   }
 
   Widget _buildRatingCard(ParentRideRecord ride) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Ride Completed Safely',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: ParentTheme.primaryGreen,
-              ),
+    return ParentSurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Ride Completed Safely',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: ParentTheme.primaryGreen,
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Rate your auto ride with ${ride.driver.name} (optional):',
-              style: const TextStyle(fontSize: 12, color: ParentTheme.textMuted),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: List.generate(5, (i) {
-                final star = i + 1;
-                final filled = (ride.ratingGiven ?? 0) >= star;
-                return IconButton(
-                  onPressed: onRateCompletedRide == null
-                      ? null
-                      : () => onRateCompletedRide!(star),
-                  icon: Icon(
-                    filled ? Icons.star : Icons.star_border,
-                    color: const Color(0xFFF59E0B),
-                  ),
-                  tooltip: 'Rate $star stars',
-                );
-              }),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Rate your auto ride with ${ride.driver.name} (optional):',
+            style: const TextStyle(fontSize: 12, color: ParentTheme.textMuted),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: List.generate(5, (i) {
+              final star = i + 1;
+              final filled = (ride.ratingGiven ?? 0) >= star;
+              return IconButton(
+                onPressed: onRateCompletedRide == null
+                    ? null
+                    : () => onRateCompletedRide!(star),
+                icon: Icon(
+                  filled ? Icons.star_rounded : Icons.star_border_rounded,
+                  color: const Color(0xFFF59E0B),
+                  size: 28,
+                ),
+                tooltip: 'Rate $star stars',
+              );
+            }),
+          ),
+        ],
       ),
     );
+  }
+}
+
+/// Vector-styled route map canvas inspired by parent.png:
+/// soft street grid, park patches, Cobalt Blue polyline, pickup & destination pins,
+/// and a highlighted auto-rickshaw marker positioned along the route.
+class _AutoRouteMapPainter extends CustomPainter {
+  const _AutoRouteMapPainter({required this.progress});
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // 1. Calm map land base
+    final bgPaint = Paint()..color = const Color(0xFFEEF4F9);
+    canvas.drawRect(Offset.zero & size, bgPaint);
+
+    // 2. Soft park / green neighborhood blocks
+    final parkPaint = Paint()..color = const Color(0xFFDDF1DC);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(size.width * 0.04, size.height * 0.28, size.width * 0.24,
+            size.height * 0.34),
+        const Radius.circular(14),
+      ),
+      parkPaint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(size.width * 0.66, size.height * 0.14, size.width * 0.28,
+            size.height * 0.28),
+        const Radius.circular(14),
+      ),
+      parkPaint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(size.width * 0.16, size.height * 0.72, size.width * 0.32,
+            size.height * 0.22),
+        const Radius.circular(12),
+      ),
+      Paint()..color = const Color(0xFFE6F4E5),
+    );
+
+    // 3. Styled street grid (minor & major roads)
+    final minorRoad = Paint()
+      ..color = const Color(0xFFFDFEFF)
+      ..strokeWidth = 3.5
+      ..strokeCap = StrokeCap.round;
+
+    final majorRoadBorder = Paint()
+      ..color = const Color(0xFFD9E3EE)
+      ..strokeWidth = 9.5
+      ..strokeCap = StrokeCap.round;
+
+    final majorRoadFill = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 7.0
+      ..strokeCap = StrokeCap.round;
+
+    // Horizontal & angled minor streets
+    for (final yFrac in [0.24, 0.48, 0.70, 0.88]) {
+      canvas.drawLine(
+        Offset(0, size.height * yFrac),
+        Offset(size.width, size.height * (yFrac - 0.04)),
+        minorRoad,
+      );
+    }
+    for (final xFrac in [0.18, 0.42, 0.68, 0.86]) {
+      canvas.drawLine(
+        Offset(size.width * xFrac, 0),
+        Offset(size.width * (xFrac + 0.05), size.height),
+        minorRoad,
+      );
+    }
+
+    // Major diagonal avenues
+    final avenue1Start = Offset(0, size.height * 0.62);
+    final avenue1End = Offset(size.width, size.height * 0.32);
+    canvas.drawLine(avenue1Start, avenue1End, majorRoadBorder);
+    canvas.drawLine(avenue1Start, avenue1End, majorRoadFill);
+
+    final avenue2Start = Offset(size.width * 0.28, 0);
+    final avenue2End = Offset(size.width * 0.56, size.height);
+    canvas.drawLine(avenue2Start, avenue2End, majorRoadBorder);
+    canvas.drawLine(avenue2Start, avenue2End, majorRoadFill);
+
+    // 4. Route polyline waypoints (Pickup -> intermediate turns -> Destination)
+    final waypoints = <Offset>[
+      Offset(size.width * 0.16, size.height * 0.72),
+      Offset(size.width * 0.30, size.height * 0.55),
+      Offset(size.width * 0.50, size.height * 0.50),
+      Offset(size.width * 0.64, size.height * 0.66),
+      Offset(size.width * 0.80, size.height * 0.80),
+    ];
+
+    final routePath = Path()..moveTo(waypoints.first.dx, waypoints.first.dy);
+    for (int i = 1; i < waypoints.length; i++) {
+      routePath.lineTo(waypoints[i].dx, waypoints[i].dy);
+    }
+
+    // Soft outer route glow
+    canvas.drawPath(
+      routePath,
+      Paint()
+        ..color = ParentTheme.primaryBlue.withValues(alpha: 0.20)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 10
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    // Crisp Cobalt Blue route line
+    canvas.drawPath(
+      routePath,
+      Paint()
+        ..color = ParentTheme.primaryBlue
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4.2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    // Small white waypoint dots at intermediate turns
+    for (int i = 1; i < waypoints.length - 1; i++) {
+      canvas.drawCircle(
+        waypoints[i],
+        4.5,
+        Paint()..color = ParentTheme.primaryBlue,
+      );
+      canvas.drawCircle(
+        waypoints[i],
+        2.3,
+        Paint()..color = Colors.white,
+      );
+    }
+
+    // 5. Pickup Pin (Start)
+    _drawPin(
+      canvas,
+      waypoints.first,
+      outerColor: ParentTheme.primaryBlue,
+      innerColor: Colors.white,
+    );
+
+    // 6. Destination Pin (End)
+    _drawPin(
+      canvas,
+      waypoints.last,
+      outerColor: ParentTheme.primaryGreen,
+      innerColor: Colors.white,
+    );
+
+    // 7. Highlighted Auto-Rickshaw Marker positioned along the polyline
+    final autoPos = _interpolateAlong(waypoints, progress.clamp(0.08, 0.94));
+
+    // Soft halo
+    canvas.drawCircle(
+      autoPos,
+      20,
+      Paint()..color = const Color(0xFFF59E0B).withValues(alpha: 0.24),
+    );
+    // White ring
+    canvas.drawCircle(
+      autoPos,
+      14,
+      Paint()..color = Colors.white,
+    );
+    // Amber-gold auto marker core
+    canvas.drawCircle(
+      autoPos,
+      11.5,
+      Paint()..color = const Color(0xFFF59E0B),
+    );
+    // Crisp dark auto-rickshaw silhouette roof + cabin inside marker
+    final autoCab = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: autoPos, width: 12, height: 8),
+      const Radius.circular(3),
+    );
+    canvas.drawRRect(autoCab, Paint()..color = const Color(0xFF0F172A));
+    canvas.drawRect(
+      Rect.fromCenter(
+        center: autoPos + const Offset(2.5, -0.5),
+        width: 4,
+        height: 4,
+      ),
+      Paint()..color = const Color(0xFFFEF08A),
+    );
+  }
+
+  void _drawPin(
+    Canvas canvas,
+    Offset center, {
+    required Color outerColor,
+    required Color innerColor,
+  }) {
+    canvas.drawCircle(
+      center,
+      11,
+      Paint()..color = outerColor.withValues(alpha: 0.22),
+    );
+    canvas.drawCircle(center, 7.5, Paint()..color = outerColor);
+    canvas.drawCircle(center, 3.2, Paint()..color = innerColor);
+  }
+
+  Offset _interpolateAlong(List<Offset> points, double t) {
+    if (points.length < 2) return points.first;
+    final segLengths = <double>[];
+    double total = 0;
+    for (int i = 0; i < points.length - 1; i++) {
+      final len = (points[i + 1] - points[i]).distance;
+      segLengths.add(len);
+      total += len;
+    }
+    double target = total * t;
+    for (int i = 0; i < segLengths.length; i++) {
+      if (target <= segLengths[i] || i == segLengths.length - 1) {
+        final localT =
+            segLengths[i] == 0 ? 0.0 : (target / segLengths[i]).clamp(0.0, 1.0);
+        return Offset.lerp(points[i], points[i + 1], localT)!;
+      }
+      target -= segLengths[i];
+    }
+    return points.last;
+  }
+
+  @override
+  bool shouldRepaint(covariant _AutoRouteMapPainter oldDelegate) {
+    return (oldDelegate.progress - progress).abs() > math.pow(10, -4);
   }
 }

@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:kid_t_flutter_kit/kid_t_flutter_kit.dart';
 import 'models/driver_models.dart';
 import 'services/driver_demo_controller.dart';
+import 'theme/driver_theme.dart';
+import 'widgets/auto_navigation_map_card.dart';
+import 'widgets/confirmation_hero_card.dart';
+import 'widgets/driver_curved_header.dart';
 import 'widgets/otp_verification_dialog.dart';
 
 void main() {
@@ -34,11 +38,30 @@ class DriverApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: KidTBrandHeader.brandBlue,
-          primary: KidTBrandHeader.brandBlue,
-          secondary: KidTBrandHeader.brandGreen,
+          seedColor: DriverTheme.cobaltBlue,
+          primary: DriverTheme.cobaltBlue,
+          secondary: DriverTheme.verifiedGreen,
         ),
-        scaffoldBackgroundColor: KidTBrandHeader.surfaceCanvas,
+        scaffoldBackgroundColor: DriverTheme.canvas,
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: Colors.white,
+          elevation: 8,
+          indicatorColor: DriverTheme.cobaltSoft,
+          labelTextStyle: WidgetStateProperty.resolveWith((states) {
+            final selected = states.contains(WidgetState.selected);
+            return TextStyle(
+              fontSize: 11,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              color: selected ? DriverTheme.cobaltBlue : DriverTheme.inkMuted,
+            );
+          }),
+          iconTheme: WidgetStateProperty.resolveWith((states) {
+            final selected = states.contains(WidgetState.selected);
+            return IconThemeData(
+              color: selected ? DriverTheme.cobaltBlue : DriverTheme.inkMuted,
+            );
+          }),
+        ),
         useMaterial3: true,
       ),
       home: DriverHomeScreen(
@@ -503,24 +526,54 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     return _journeys.any((j) => j.summary.status == 'ACTIVE');
   }
 
+  String _screenTitleForTab() {
+    switch (_tabIndex) {
+      case 1:
+        return 'Assigned Auto Rides';
+      case 2:
+        final active = _currentActiveDirectRide;
+        if (active != null) {
+          if (active.status == 'ARRIVED_AT_PICKUP') {
+            return 'Pickup Confirmation';
+          }
+          if (active.status == 'ARRIVED_AT_DROPOFF' ||
+              active.status == 'COMPLETED') {
+            return 'Drop-off Confirmation';
+          }
+          return 'Auto Navigation';
+        }
+        return 'Active Auto Ride';
+      case 3:
+        return 'Safety & Notifications';
+      case 4:
+        return 'Driver & Auto Details';
+      default:
+        return 'Kid T — Driver';
+    }
+  }
+
+  int get _notificationBadgeCount {
+    final alerts = _demoMode ? _demo.notifications : _notifications;
+    return alerts.length + widget.offlineQueue.pendingCount;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
-            KidTBrandHeader(
-              title: 'Kid T — Driver',
-              subtitle: _session != null
-                  ? 'Good Morning, ${_session!.displayName}'
-                  : 'Safe Auto Ride. Happy Kids.',
-              trailing: _session != null
-                  ? IconButton(
-                      icon: const Icon(Icons.logout, color: Colors.white),
-                      onPressed: _signOut,
-                      tooltip: _demoMode ? 'Exit Demo Mode' : 'Sign out',
-                    )
-                  : null,
+            DriverCurvedHeader(
+              isSignedIn: _session != null,
+              isHomeTab: _tabIndex == 0,
+              screenTitle: _screenTitleForTab(),
+              driverName: _session?.displayName ?? DriverDemoController.demoDriverName,
+              autoRegistration: _demo.autoDetails.registrationNumber,
+              notificationCount: _notificationBadgeCount,
+              demoMode: _demoMode,
+              onBackToHome: () => setState(() => _tabIndex = 0),
+              onOpenAlerts: () => setState(() => _tabIndex = 3),
+              onSignOut: _signOut,
             ),
             if (_session != null && _demoMode) _buildDemoModeBanner(),
             Expanded(
@@ -831,28 +884,47 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         : '${_visibleAssignedDirectRides.length}';
     final thirdMetricLabel = _demoMode ? 'Today\'s Fare' : 'Active Rides';
 
+    final nextRide = (activeDirect != null && activeDirect.status != 'COMPLETED')
+        ? activeDirect
+        : (requests.isNotEmpty ? requests.first : null);
+    final nextRideDemo =
+        (_demoMode && nextRide != null) ? _demo.findRide(nextRide.id) : null;
+    final nextIsActive =
+        activeDirect != null && activeDirect.status != 'COMPLETED';
+    final remainingRequests = nextIsActive
+        ? requests
+        : (requests.length > 1 ? requests.sublist(1) : const <DirectRideView>[]);
+
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
       children: [
         _buildStatusAndErrorBanners(),
-        // On Duty Card
+        // Crisp On Duty Toggle Card (matching driver.png)
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
+          decoration: DriverTheme.cardDecoration(radius: 18),
           child: Row(
             children: [
-              Icon(
-                Icons.circle,
-                size: 12,
-                color: _onDuty
-                    ? const Color(0xFF10B981)
-                    : const Color(0xFF94A3B8),
+              Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: _onDuty
+                      ? DriverTheme.verifiedGreen
+                      : const Color(0xFF94A3B8),
+                  boxShadow: _onDuty
+                      ? const [
+                          BoxShadow(
+                            color: Color(0x4D16A34A),
+                            blurRadius: 6,
+                            spreadRadius: 1,
+                          ),
+                        ]
+                      : null,
+                ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -860,17 +932,19 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                     Text(
                       _onDuty ? 'On Duty' : 'Off Duty',
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                         fontSize: 16,
+                        color: DriverTheme.inkDark,
                       ),
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       _onDuty
-                          ? 'Ready for verified parent ride requests'
+                          ? 'Ready for next auto ride'
                           : 'Paused — not receiving new ride requests',
                       style: const TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF64748B),
+                        color: DriverTheme.inkMuted,
                       ),
                     ),
                   ],
@@ -878,7 +952,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               ),
               Switch(
                 value: _onDuty,
-                activeThumbColor: const Color(0xFF10B981),
+                activeThumbColor: Colors.white,
+                activeTrackColor: DriverTheme.emerald,
+                inactiveThumbColor: Colors.white,
+                inactiveTrackColor: const Color(0xFFCBD5E1),
                 onChanged: (v) => setState(() => _onDuty = v),
               ),
             ],
@@ -886,181 +963,294 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         ),
         const SizedBox(height: 12),
 
-        // 3-Column Metrics
+        // 3-Column Stat Cards with Colored Icon Tops (matching driver.png)
         Row(
           children: [
-            _metricBox('$ridesTodayCount', 'Rides Today'),
+            _statCard(
+              icon: Icons.electric_rickshaw_rounded,
+              iconColor: DriverTheme.cobaltBlue,
+              iconBg: DriverTheme.cobaltSoft,
+              value: '$ridesTodayCount',
+              label: 'Rides Today',
+            ),
             const SizedBox(width: 10),
-            _metricBox('Approved', 'Driver ID'),
+            _statCard(
+              icon: Icons.verified_user_rounded,
+              iconColor: DriverTheme.verifiedGreen,
+              iconBg: DriverTheme.mintSurface,
+              value: 'Approved',
+              label: 'Driver ID',
+            ),
             const SizedBox(width: 10),
-            _metricBox(todayEarningsLabel, thirdMetricLabel),
+            _statCard(
+              icon: _demoMode
+                  ? Icons.account_balance_wallet_rounded
+                  : Icons.schedule_rounded,
+              iconColor: const Color(0xFFD97706),
+              iconBg: const Color(0xFFFEF3C7),
+              value: todayEarningsLabel,
+              label: thirdMetricLabel,
+            ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
+
+        // Next Auto Ride Section Header + Green On Time Badge
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Next Auto Ride',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: DriverTheme.inkDark,
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: DriverTheme.mintSurface,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.check_circle,
+                    size: 14,
+                    color: DriverTheme.verifiedGreen,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    nextIsActive
+                        ? _friendlyStatus(activeDirect.status)
+                        : 'On Time',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF15803D),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+
+        // Next Auto Ride Card with Prominent Full-Width Cobalt Blue CTA
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: DriverTheme.cardDecoration(radius: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: DriverTheme.cobaltSoft,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.electric_rickshaw_rounded,
+                      color: DriverTheme.cobaltBlue,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          nextRide != null
+                              ? (nextRideDemo != null
+                                  ? '${nextRideDemo.childName} (${nextRide.childDisplayCode})'
+                                  : 'Ride ${nextRide.childDisplayCode}')
+                              : 'No upcoming auto rides',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: DriverTheme.inkDark,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          nextRide != null
+                              ? (nextRideDemo != null
+                                  ? '${nextRideDemo.scheduledTimeLabel} · Est. ₹${nextRideDemo.estimatedFareInr}'
+                                  : '${nextRide.pickupAddress} → ${nextRide.dropoffAddress}')
+                              : 'Stay On Duty to receive verified parent ride requests.',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: DriverTheme.inkMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: DriverTheme.inkMuted,
+                  ),
+                ],
+              ),
+              if (nextRide != null) ...[
+                const SizedBox(height: 10),
+                _addressRow(
+                  Icons.trip_origin,
+                  DriverTheme.verifiedGreen,
+                  'Pickup',
+                  nextRide.pickupAddress,
+                ),
+                const SizedBox(height: 4),
+                _addressRow(
+                  Icons.location_on,
+                  DriverTheme.cobaltBlue,
+                  'Drop-off',
+                  nextRide.dropoffAddress,
+                ),
+              ],
+              const SizedBox(height: 14),
+              if (nextRide != null && !nextIsActive)
+                FilledButton.icon(
+                  key: Key('accept_ride_${nextRide.id}'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: DriverTheme.cobaltBlue,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () => _acceptDirectRide(nextRide.id),
+                  icon: const Icon(Icons.near_me_rounded, size: 19),
+                  label: const Text(
+                    'Accept & View Ride',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                )
+              else
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: DriverTheme.cobaltBlue,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () {
+                    setState(() => _tabIndex = nextIsActive ? 2 : 1);
+                  },
+                  icon: const Icon(Icons.near_me_rounded, size: 19),
+                  label: Text(
+                    nextIsActive ? 'View Active Route' : 'View Assigned Rides',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // 4-Column Quick Actions Bar (matching driver.png)
+        const Text(
+          'Quick Actions',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: DriverTheme.inkDark,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            _quickAction(Icons.location_on_rounded, 'Live Map', () {
+              setState(() => _tabIndex = 2);
+            }),
+            const SizedBox(width: 8),
+            _quickAction(Icons.pin_rounded, 'Verify OTP', () {
+              setState(() => _tabIndex = 2);
+            }),
+            const SizedBox(width: 8),
+            _quickAction(Icons.sync_rounded, 'Sync', () {
+              setState(() => _tabIndex = 3);
+            }),
+            const SizedBox(width: 8),
+            _quickAction(Icons.help_outline_rounded, 'Help', () {
+              _reportIncident(null);
+            }),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // Additional Parent Ride Requests
+        if (remainingRequests.isNotEmpty) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'More Ride Requests (${remainingRequests.length})',
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: DriverTheme.inkDark,
+                ),
+              ),
+              if (!_demoMode)
+                TextButton(
+                  onPressed: _refreshLiveData,
+                  child: const Text('Refresh'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ...remainingRequests.map(_buildRideRequestCard),
+        ],
 
         // Safe-driving notice
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: const Color(0xFFEFF6FF),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFBFDBFE)),
+            color: DriverTheme.cobaltSoft,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: DriverTheme.cobaltBorder),
           ),
           child: const Row(
             children: [
               Icon(
                 Icons.health_and_safety_outlined,
                 size: 18,
-                color: KidTBrandHeader.brandBlue,
+                color: DriverTheme.cobaltBlue,
               ),
-              SizedBox(width: 8),
+              SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Drive safely: Use pickup/handover controls only when your auto-rickshaw is safely stopped.',
+                  'Drive safely: Use pickup and handover OTP controls only when your auto-rickshaw is safely stopped.',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF1E3A8A),
+                    color: DriverTheme.cobaltDeep,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 16),
-
-        // Active Ride Banner if one is underway
-        if (activeDirect != null && activeDirect.status != 'COMPLETED') ...[
-          Card(
-            elevation: 0,
-            color: KidTBrandHeader.brandBlue,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Active Auto Ride',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          _friendlyStatus(activeDirect.status),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Child ${activeDirect.childDisplayCode} · ${activeDirect.pickupAddress} → ${activeDirect.dropoffAddress}',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.92),
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: KidTBrandHeader.brandBlue,
-                      minimumSize: const Size.fromHeight(48),
-                    ),
-                    onPressed: () => setState(() => _tabIndex = 2),
-                    icon: const Icon(Icons.navigation),
-                    label: const Text(
-                      'Open Active Ride',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-
-        // Incoming Direct Parent Ride Requests (D11–D13)
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Parent Ride Requests (${requests.length})',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-            ),
-            if (!_demoMode)
-              TextButton(
-                onPressed: _refreshLiveData,
-                child: const Text('Refresh'),
-              ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        if (requests.isEmpty)
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: Color(0xFFE2E8F0)),
-            ),
-            child: const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'No new parent ride requests right now. Check the Rides or Active tab.',
-                style: TextStyle(color: Color(0xFF475569)),
-              ),
-            ),
-          )
-        else
-          ...requests.map(_buildRideRequestCard),
-
-        const SizedBox(height: 16),
-
-        // Quick Actions Row
-        const Text(
-          'Quick Actions',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            _quickAction(Icons.navigation, 'Active', () {
-              setState(() => _tabIndex = 2);
-            }),
-            const SizedBox(width: 8),
-            _quickAction(Icons.sync, 'Sync', () {
-              setState(() => _tabIndex = 3);
-            }),
-            const SizedBox(width: 8),
-            _quickAction(Icons.report_problem_outlined, 'Report', () {
-              _reportIncident(null);
-            }),
-            const SizedBox(width: 8),
-            _quickAction(Icons.electric_rickshaw, 'Auto ID', () {
-              setState(() => _tabIndex = 4);
-            }),
-          ],
         ),
       ],
     );
@@ -1068,118 +1258,139 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
 
   Widget _buildRideRequestCard(DirectRideView ride) {
     final demoMeta = _demoMode ? _demo.findRide(ride.id) : null;
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFBAE6FD)),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: DriverTheme.cardDecoration(
+        radius: 18,
+        borderColor: DriverTheme.cobaltBorder,
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    demoMeta != null
-                        ? '${demoMeta.childName} (${ride.childDisplayCode})'
-                        : 'Child ${ride.childDisplayCode}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.location_on_rounded,
+                      size: 18,
+                      color: DriverTheme.alertRed,
                     ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE0F2FE),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    demoMeta != null
-                        ? 'Est. ₹${demoMeta.estimatedFareInr}'
-                        : 'New Request',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: KidTBrandHeader.brandBlue,
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        demoMeta != null
+                            ? '${demoMeta.childName} (${ride.childDisplayCode})'
+                            : 'Child ${ride.childDisplayCode}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                          color: DriverTheme.inkDark,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            _addressRow(
-              Icons.trip_origin,
-              const Color(0xFF10B981),
-              'Pickup',
-              ride.pickupAddress,
-            ),
-            const SizedBox(height: 4),
-            _addressRow(
-              Icons.location_on,
-              KidTBrandHeader.brandBlue,
-              'Drop-off',
-              ride.dropoffAddress,
-            ),
-            if (demoMeta != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                '${demoMeta.scheduledTimeLabel} · Parent: ${demoMeta.parentName}',
-                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Note: ${demoMeta.travelNote}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontStyle: FontStyle.italic,
-                  color: Color(0xFF334155),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: DriverTheme.cobaltSoft,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  demoMeta != null
+                      ? 'Est. ₹${demoMeta.estimatedFareInr}'
+                      : 'New Request',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: DriverTheme.cobaltBlue,
+                  ),
                 ),
               ),
             ],
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: FilledButton.icon(
-                    key: Key('accept_ride_${ride.id}'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: KidTBrandHeader.brandGreen,
-                      minimumSize: const Size.fromHeight(48),
-                    ),
-                    onPressed: () => _acceptDirectRide(ride.id),
-                    icon: const Icon(Icons.check_circle_outline, size: 18),
-                    label: const Text(
-                      'Accept Ride',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
-                    ),
-                    onPressed: () => _declineDirectRide(ride.id),
-                    child: const Text('Decline'),
-                  ),
-                ),
-              ],
+          ),
+          const SizedBox(height: 10),
+          _addressRow(
+            Icons.trip_origin,
+            DriverTheme.verifiedGreen,
+            'Pickup',
+            ride.pickupAddress,
+          ),
+          const SizedBox(height: 5),
+          _addressRow(
+            Icons.location_on,
+            DriverTheme.cobaltBlue,
+            'Drop-off',
+            ride.dropoffAddress,
+          ),
+          if (demoMeta != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              '${demoMeta.scheduledTimeLabel} · Parent: ${demoMeta.parentName}',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: DriverTheme.inkMuted,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Note: ${demoMeta.travelNote}',
+              style: const TextStyle(
+                fontSize: 12,
+                fontStyle: FontStyle.italic,
+                color: DriverTheme.inkBody,
+              ),
             ),
           ],
-        ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: FilledButton.icon(
+                  key: Key('accept_ride_${ride.id}'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: DriverTheme.verifiedGreen,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () => _acceptDirectRide(ride.id),
+                  icon: const Icon(Icons.check_circle_outline, size: 18),
+                  label: const Text(
+                    'Accept Ride',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () => _declineDirectRide(ride.id),
+                  child: const Text('Decline'),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -1341,6 +1552,49 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           else
             ...historyItems.map(_buildHistoryCard),
         ],
+        const SizedBox(height: 12),
+        // Ride Guidelines card (matching driver.png Screen 2)
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: DriverTheme.cobaltSoft,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: DriverTheme.cobaltBorder),
+          ),
+          child: const Row(
+            children: [
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: DriverTheme.cobaltBlue,
+                child: Icon(Icons.info_rounded, color: Colors.white, size: 18),
+              ),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Ride Safety Guidelines',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: DriverTheme.cobaltDeep,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Confirm 4-digit OTP at pickup and drop-off for every child ride.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: DriverTheme.cobaltDeep,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -1521,197 +1775,62 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
   Widget _buildDirectActiveRidePanel(DirectRideView ride) {
     final demoMeta = _demoMode ? _demo.findRide(ride.id) : null;
     final stepIndex = _rideStageIndex(ride.status);
+    final childName = demoMeta?.childName ?? 'Child ${ride.childDisplayCode}';
+    final parentName = demoMeta?.parentName ?? 'Verified Parent';
+    final autoReg =
+        ride.autoRegistration ?? DriverDemoController.demoAutoRegistration;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Stage & Location Status Card
-        Card(
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: Color(0xFFE2E8F0)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final freshnessBadge = _demoMode
+        ? Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 6,
+            ),
+            decoration: BoxDecoration(
+              color: DriverTheme.demoAmber,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        demoMeta != null
-                            ? '${demoMeta.childName} (${ride.childDisplayCode})'
-                            : 'Child ${ride.childDisplayCode}',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: ride.status == 'COMPLETED'
-                            ? const Color(0xFFDCFCE7)
-                            : const Color(0xFFE0F2FE),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        _friendlyStatus(ride.status),
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: ride.status == 'COMPLETED'
-                              ? const Color(0xFF15803D)
-                              : KidTBrandHeader.brandBlue,
-                        ),
-                      ),
-                    ),
-                  ],
+                const Icon(
+                  Icons.science_outlined,
+                  size: 15,
+                  color: DriverTheme.demoAmberText,
                 ),
-                const SizedBox(height: 10),
-                _addressRow(
-                  Icons.trip_origin,
-                  const Color(0xFF10B981),
-                  'Pickup',
-                  ride.pickupAddress,
-                ),
-                const SizedBox(height: 6),
-                _addressRow(
-                  Icons.location_on,
-                  KidTBrandHeader.brandBlue,
-                  'Drop-off',
-                  ride.dropoffAddress,
-                ),
-                if (demoMeta != null) ...[
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Parent: ${demoMeta.parentName} · Auto ${ride.autoRegistration ?? DriverDemoController.demoAutoRegistration}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Travel Note: ${demoMeta.travelNote}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF475569),
-                          ),
-                        ),
-                      ],
-                    ),
+                const SizedBox(width: 6),
+                Text(
+                  demoMeta != null && demoMeta.simulatedPingCount > 0
+                      ? 'SIMULATED GPS (DEMO) · ${demoMeta.simulatedPingCount} ping(s)'
+                      : 'SIMULATED GPS (DEMO — NOT LIVE)',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: DriverTheme.demoAmberText,
                   ),
-                ],
-                const SizedBox(height: 12),
-                // Honest GPS freshness badge — NEVER label simulated GPS as live!
-                if (_demoMode)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.science_outlined,
-                          size: 15,
-                          color: Color(0xFF92400E),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          demoMeta != null && demoMeta.simulatedPingCount > 0
-                              ? 'SIMULATED GPS (DEMO) · ${demoMeta.simulatedPingCount} ping(s)'
-                              : 'SIMULATED GPS (DEMO — NOT LIVE)',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF92400E),
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                else
-                  LocationFreshnessBadge(
-                    freshness: ride.freshness,
-                    recordedAt: ride.location?.recordedAt,
-                  ),
-                const SizedBox(height: 14),
-                _buildStageTimeline(stepIndex),
+                ),
               ],
             ),
-          ),
-        ),
-        const SizedBox(height: 14),
+          )
+        : LocationFreshnessBadge(
+            freshness: ride.freshness,
+            recordedAt: ride.location?.recordedAt,
+          );
 
-        // Large Touch-Target Next Required Safety Action
-        if (ride.status == 'DRIVER_ASSIGNED')
-          FilledButton.icon(
-            key: const Key('btn_start_to_pickup'),
-            style: FilledButton.styleFrom(
-              backgroundColor: KidTBrandHeader.brandBlue,
-              minimumSize: const Size.fromHeight(54),
-            ),
-            onPressed: () => _advanceDirectRideStage(
-              ride.id,
-              'en-route',
-              'En route to pickup point. Drive safely.',
-            ),
-            icon: const Icon(Icons.navigation),
-            label: const Text(
-              'Start to Pickup (En Route)',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-            ),
-          )
-        else if (ride.status == 'EN_ROUTE_TO_PICKUP')
-          FilledButton.icon(
-            key: const Key('btn_arrived_pickup'),
-            style: FilledButton.styleFrom(
-              backgroundColor: KidTBrandHeader.brandBlue,
-              minimumSize: const Size.fromHeight(54),
-            ),
-            onPressed: () => _advanceDirectRideStage(
-              ride.id,
-              'arrived-pickup',
-              'Arrived at pickup. Verify 4-digit Parent Pickup OTP before boarding.',
-            ),
-            icon: const Icon(Icons.pin_drop),
-            label: const Text(
-              'Arrived at Pickup',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-            ),
-          )
-        else if (ride.status == 'ARRIVED_AT_PICKUP')
-          FilledButton.icon(
-            key: const Key('btn_verify_pickup_otp'),
-            style: FilledButton.styleFrom(
-              backgroundColor: KidTBrandHeader.brandGreen,
-              minimumSize: const Size.fromHeight(54),
-            ),
-            onPressed: () => _promptOtpAndVerifyDirectRide(
+    // 1. Pickup Confirmation Hero Screen (matches driver.png Screen 3)
+    if (ride.status == 'ARRIVED_AT_PICKUP') {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ConfirmationHeroCard(
+            mode: ConfirmationHeroMode.pickupPending,
+            childName: childName,
+            childCode: ride.childDisplayCode,
+            parentName: parentName,
+            addressLabel: 'Pickup: ${ride.pickupAddress}',
+            ctaKey: const Key('btn_verify_pickup_otp'),
+            ctaLabel: 'Verify 4-Digit Pickup OTP',
+            onCtaPressed: () => _promptOtpAndVerifyDirectRide(
               rideId: ride.id,
               endpoint: 'verify-pickup',
               title: 'Verify 4-Digit Pickup OTP',
@@ -1720,20 +1839,167 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               confirmLabel: 'Verify Pickup',
               demoOtpHint: demoMeta?.expectedPickupOtp,
             ),
-            icon: const Icon(Icons.verified_user),
+            secondaryLabel: 'Report Delay / Child Absent',
+            onSecondaryPressed: () => _reportIncident(null),
+          ),
+          const SizedBox(height: 12),
+          _buildCompactStageCard(ride, demoMeta, stepIndex, freshnessBadge),
+        ],
+      );
+    }
+
+    // 2. Drop-off Confirmation Hero Screen (matches driver.png Screen 4)
+    if (ride.status == 'ARRIVED_AT_DROPOFF') {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ConfirmationHeroCard(
+            mode: ConfirmationHeroMode.dropoffPending,
+            childName: childName,
+            childCode: ride.childDisplayCode,
+            parentName: parentName,
+            addressLabel: 'Drop-off: ${ride.dropoffAddress}',
+            ctaKey: const Key('btn_verify_handover_otp'),
+            ctaLabel: 'Verify 4-Digit Handover OTP & Complete',
+            onCtaPressed: () => _promptOtpAndVerifyDirectRide(
+              rideId: ride.id,
+              endpoint: 'verify-handover',
+              title: 'Verify 4-Digit Handover OTP',
+              subtitle:
+                  'Ask the authorized recipient for the 4-digit Handover OTP before completing the ride.',
+              confirmLabel: 'Complete Ride',
+              demoOtpHint: demoMeta?.expectedHandoverOtp,
+            ),
+            secondaryLabel: 'Report Unauthorized Recipient / Issue',
+            onSecondaryPressed: () => _reportIncident(null),
+          ),
+          const SizedBox(height: 12),
+          _buildCompactStageCard(ride, demoMeta, stepIndex, freshnessBadge),
+        ],
+      );
+    }
+
+    // 3. Completed Confirmation Hero Screen (matches driver.png Screen 4 Completed)
+    if (ride.status == 'COMPLETED') {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ConfirmationHeroCard(
+            mode: ConfirmationHeroMode.completed,
+            childName: childName,
+            childCode: ride.childDisplayCode,
+            parentName: parentName,
+            addressLabel: 'Drop-off: ${ride.dropoffAddress}',
+            fareInr: demoMeta?.estimatedFareInr,
+            ctaLabel: 'Back to Home',
+            onCtaPressed: () => setState(() {
+              _focusedRideId = null;
+              _tabIndex = 0;
+            }),
+            secondaryLabel: 'View Ride History',
+            onSecondaryPressed: () => setState(() {
+              _ridesSegment = 2;
+              _tabIndex = 1;
+            }),
+          ),
+        ],
+      );
+    }
+
+    // 4. Active Navigation View (DRIVER_ASSIGNED, EN_ROUTE_TO_PICKUP, IN_TRANSIT)
+    final isHeadingToDropoff = ride.status == 'IN_TRANSIT';
+    final navProgress = ride.status == 'DRIVER_ASSIGNED'
+        ? 0.18
+        : ride.status == 'EN_ROUTE_TO_PICKUP'
+            ? 0.44
+            : (0.52 + ((demoMeta?.simulatedPingCount ?? 0) * 0.08))
+                .clamp(0.52, 0.88);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // CustomPainter Navigation Map Canvas (matches driver.png Screen 5)
+        AutoNavigationMapCard(
+          turnInstruction:
+              isHeadingToDropoff ? 'Turn Right' : 'Head Toward Pickup',
+          turnDistance: isHeadingToDropoff ? 'in 300 m' : 'in 450 m',
+          etaLabel: isHeadingToDropoff ? '8 min' : '5 min',
+          distanceLabel: isHeadingToDropoff ? '2.8 km' : '1.4 km',
+          destinationTag: isHeadingToDropoff ? 'Drop-off Point' : 'Pickup Gate',
+          autoRegistration: autoReg,
+          speedLabel: ride.status == 'DRIVER_ASSIGNED'
+              ? 'Speed: 0 km/h · Ready to depart'
+              : 'Speed: 28 km/h · Safe Zone',
+          progress: navProgress,
+          freshnessWidget: freshnessBadge,
+          endTripLabel: 'End Trip',
+          onEndTripPressed: () {
+            setState(() {
+              _error =
+                  'Safety check: Complete Drop-off Arrival and verify the 4-digit Handover OTP to end a child ride.';
+            });
+          },
+        ),
+        const SizedBox(height: 14),
+
+        // Large Touch-Target Next Required Safety Action
+        if (ride.status == 'DRIVER_ASSIGNED')
+          FilledButton.icon(
+            key: const Key('btn_start_to_pickup'),
+            style: FilledButton.styleFrom(
+              backgroundColor: DriverTheme.cobaltBlue,
+              foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(54),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            onPressed: () => _advanceDirectRideStage(
+              ride.id,
+              'en-route',
+              'En route to pickup point. Drive safely.',
+            ),
+            icon: const Icon(Icons.navigation_rounded),
             label: const Text(
-              'Verify 4-Digit Pickup OTP',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              'Start to Pickup (En Route)',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
             ),
           )
-        else if (ride.status == 'IN_TRANSIT') ...[
+        else if (ride.status == 'EN_ROUTE_TO_PICKUP')
+          FilledButton.icon(
+            key: const Key('btn_arrived_pickup'),
+            style: FilledButton.styleFrom(
+              backgroundColor: DriverTheme.cobaltBlue,
+              foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(54),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            onPressed: () => _advanceDirectRideStage(
+              ride.id,
+              'arrived-pickup',
+              'Arrived at pickup. Verify 4-digit Parent Pickup OTP before boarding.',
+            ),
+            icon: const Icon(Icons.pin_drop_rounded),
+            label: const Text(
+              'Arrived at Pickup',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+            ),
+          )
+        else if (ride.status == 'IN_TRANSIT')
           Row(
             children: [
               Expanded(
                 child: OutlinedButton.icon(
                   key: const Key('btn_gps_ping'),
                   style: OutlinedButton.styleFrom(
+                    foregroundColor: DriverTheme.cobaltBlue,
+                    side: const BorderSide(color: DriverTheme.cobaltBorder),
                     minimumSize: const Size.fromHeight(54),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
                   onPressed: () => _sendDirectRideGpsPing(ride.id),
                   icon: const Icon(Icons.my_location),
@@ -1748,8 +2014,12 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                 child: FilledButton.icon(
                   key: const Key('btn_arrived_dropoff'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: KidTBrandHeader.brandBlue,
+                    backgroundColor: DriverTheme.cobaltBlue,
+                    foregroundColor: Colors.white,
                     minimumSize: const Size.fromHeight(54),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
                   onPressed: () => _advanceDirectRideStage(
                     ride.id,
@@ -1759,121 +2029,116 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   icon: const Icon(Icons.flag_outlined),
                   label: const Text(
                     'Arrived Drop-off',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                    style: TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
               ),
             ],
           ),
-        ] else if (ride.status == 'ARRIVED_AT_DROPOFF')
-          FilledButton.icon(
-            key: const Key('btn_verify_handover_otp'),
-            style: FilledButton.styleFrom(
-              backgroundColor: KidTBrandHeader.brandGreen,
-              minimumSize: const Size.fromHeight(54),
-            ),
-            onPressed: () => _promptOtpAndVerifyDirectRide(
-              rideId: ride.id,
-              endpoint: 'verify-handover',
-              title: 'Verify 4-Digit Handover OTP',
-              subtitle:
-                  'Ask the authorized recipient for the 4-digit Handover OTP before completing the ride.',
-              confirmLabel: 'Complete Ride',
-              demoOtpHint: demoMeta?.expectedHandoverOtp,
-            ),
-            icon: const Icon(Icons.verified_user),
-            label: const Text(
-              'Verify 4-Digit Handover OTP & Complete',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-            ),
-          )
-        else if (ride.status == 'COMPLETED')
-          Card(
-            elevation: 0,
-            color: const Color(0xFFECFDF5),
+        const SizedBox(height: 12),
+        _buildCompactStageCard(ride, demoMeta, stepIndex, null),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xFFB91C1C),
+            side: const BorderSide(color: Color(0xFFFCA5A5)),
+            minimumSize: const Size.fromHeight(48),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: const BorderSide(color: Color(0xFF6EE7B7)),
+              borderRadius: BorderRadius.circular(14),
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Row(
-                    children: [
-                      Icon(
-                        Icons.check_circle,
-                        color: Color(0xFF059669),
-                        size: 24,
-                      ),
-                      SizedBox(width: 8),
-                      Text(
-                        'Ride Completed Safely',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF065F46),
-                        ),
-                      ),
-                    ],
+          ),
+          onPressed: () => _reportIncident(null),
+          icon: const Icon(Icons.report_problem_outlined, size: 18),
+          label: const Text('Report Delay / Child Absent / Emergency'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCompactStageCard(
+    DirectRideView ride,
+    DemoRideRecord? demoMeta,
+    int stepIndex,
+    Widget? freshnessBadge,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: DriverTheme.cardDecoration(radius: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  demoMeta != null
+                      ? '${demoMeta.childName} (${ride.childDisplayCode})'
+                      : 'Child ${ride.childDisplayCode}',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: DriverTheme.inkDark,
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    demoMeta != null
-                        ? 'Pickup & Handover OTPs verified. Fare ₹${demoMeta.estimatedFareInr} added to Today\'s Earnings.'
-                        : 'Pickup & Handover OTPs verified and recorded.',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF065F46),
-                    ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: ride.status == 'COMPLETED'
+                      ? DriverTheme.mintSurface
+                      : DriverTheme.cobaltSoft,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  _friendlyStatus(ride.status),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: ride.status == 'COMPLETED'
+                        ? const Color(0xFF15803D)
+                        : DriverTheme.cobaltBlue,
                   ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => setState(() {
-                            _ridesSegment = 2;
-                            _tabIndex = 1;
-                          }),
-                          child: const Text('View Ride History'),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: KidTBrandHeader.brandBlue,
-                          ),
-                          onPressed: () => setState(() {
-                            _focusedRideId = null;
-                            _tabIndex = 0;
-                          }),
-                          child: const Text('Back to Home'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _addressRow(
+            Icons.trip_origin,
+            DriverTheme.verifiedGreen,
+            'Pickup',
+            ride.pickupAddress,
+          ),
+          const SizedBox(height: 5),
+          _addressRow(
+            Icons.location_on,
+            DriverTheme.cobaltBlue,
+            'Drop-off',
+            ride.dropoffAddress,
+          ),
+          if (demoMeta != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Note: ${demoMeta.travelNote}',
+              style: const TextStyle(
+                fontSize: 12,
+                color: DriverTheme.inkMuted,
               ),
             ),
-          ),
-
-        if (ride.status != 'COMPLETED') ...[
+          ],
+          if (freshnessBadge != null) ...[
+            const SizedBox(height: 10),
+            freshnessBadge,
+          ],
           const SizedBox(height: 12),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFFB91C1C),
-              side: const BorderSide(color: Color(0xFFFCA5A5)),
-              minimumSize: const Size.fromHeight(48),
-            ),
-            onPressed: () => _reportIncident(null),
-            icon: const Icon(Icons.report_problem_outlined, size: 18),
-            label: const Text('Report Delay / Child Absent / Emergency'),
-          ),
+          _buildStageTimeline(stepIndex),
         ],
-      ],
+      ),
     );
   }
 
@@ -2458,30 +2723,80 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
   // ===========================================================================
   // SHARED UI HELPERS
   // ===========================================================================
-  Widget _metricBox(String value, String label) {
+  Widget _statCard({
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBg,
+    required String value,
+    required String label,
+  }) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-        ),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        decoration: DriverTheme.cardDecoration(radius: 16),
         child: Column(
           children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(icon, color: iconColor, size: 20),
+            ),
+            const SizedBox(height: 8),
             Text(
               value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: KidTBrandHeader.brandBlue,
+                fontWeight: FontWeight.w800,
+                color: DriverTheme.inkDark,
               ),
             ),
             const SizedBox(height: 2),
             Text(
               label,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: DriverTheme.inkMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _metricBox(String value, String label) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+        decoration: DriverTheme.cardDecoration(radius: 14),
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: DriverTheme.cobaltBlue,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 11,
+                color: DriverTheme.inkMuted,
+              ),
             ),
           ],
         ),
@@ -2493,23 +2808,30 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     return Expanded(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+          decoration: DriverTheme.cardDecoration(radius: 16),
           child: Column(
             children: [
-              Icon(icon, color: KidTBrandHeader.brandBlue, size: 22),
-              const SizedBox(height: 4),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: DriverTheme.cobaltSoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: DriverTheme.cobaltBlue, size: 20),
+              ),
+              const SizedBox(height: 6),
               Text(
                 label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
+                  color: DriverTheme.inkDark,
                 ),
               ),
             ],
