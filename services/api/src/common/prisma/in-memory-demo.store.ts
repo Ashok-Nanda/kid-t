@@ -124,7 +124,7 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
     childId,
     relationship: 'Parent',
     status: GuardianLinkStatus.VERIFIED,
-    proofReference: 'private://org/demo-school-alpha/consent/syn-001.pdf',
+    proofReference: 'private://org/kid-t-auto-network/consent/syn-001.pdf',
     verifiedByUserId: adminId,
     verifiedAt: new Date(),
     revokedAt: null,
@@ -596,6 +596,7 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
       },
     },
     deviceToken: {
+      findUnique: async ({ where }: any) => deviceTokens.get(where.token) ?? null,
       upsert: async ({ where, create, update }: any) => {
         const existing = deviceTokens.get(where.token);
         if (existing) {

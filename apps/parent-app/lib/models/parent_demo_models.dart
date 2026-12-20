@@ -1,0 +1,231 @@
+/// 10-stage ride progression from docs/product/parent-and-driver-screen-flows.md Section 10.
+enum RideStage {
+  requestCreated(1, 'Request Created', 'Ride request recorded'),
+  waitingForDriver(2, 'Waiting for Driver', 'Matching with verified auto driver'),
+  driverAssigned(3, 'Driver Assigned', 'Verified auto driver confirmed'),
+  driverEnRoute(4, 'Driver En Route', 'Auto is heading to pickup point'),
+  arrivedAtPickup(5, 'Arrived at Pickup', 'Auto has reached pickup point'),
+  childPickupConfirmed(6, 'Pickup Confirmed', 'Child verified with Pickup OTP'),
+  inTransit(7, 'In Transit', 'Child is safely on the way'),
+  arrivedAtDropoff(8, 'Arrived at Drop-off', 'Auto reached drop-off point'),
+  childHandoverConfirmed(9, 'Handover Confirmed', 'Authorized recipient verified'),
+  rideCompleted(10, 'Ride Completed', 'Journey completed safely');
+
+  const RideStage(this.stepNumber, this.label, this.description);
+
+  final int stepNumber;
+  final String label;
+  final String description;
+
+  static RideStage fromApiStatus(String raw) {
+    switch (raw.toUpperCase()) {
+      case 'REQUEST_CREATED':
+      case 'REQUESTED':
+        return RideStage.requestCreated;
+      case 'MATCHING':
+      case 'WAITING_FOR_DRIVER':
+        return RideStage.waitingForDriver;
+      case 'DRIVER_ASSIGNED':
+      case 'ASSIGNED':
+      case 'ACCEPTED':
+        return RideStage.driverAssigned;
+      case 'DRIVER_EN_ROUTE':
+      case 'EN_ROUTE_TO_PICKUP':
+        return RideStage.driverEnRoute;
+      case 'ARRIVED_AT_PICKUP':
+        return RideStage.arrivedAtPickup;
+      case 'CHILD_PICKUP_CONFIRMED':
+      case 'PICKED_UP':
+        return RideStage.childPickupConfirmed;
+      case 'IN_TRANSIT':
+      case 'IN_PROGRESS':
+        return RideStage.inTransit;
+      case 'ARRIVED_AT_DROPOFF':
+        return RideStage.arrivedAtDropoff;
+      case 'CHILD_HANDOVER_CONFIRMED':
+      case 'HANDED_OVER':
+        return RideStage.childHandoverConfirmed;
+      case 'COMPLETED':
+      case 'RIDE_COMPLETED':
+        return RideStage.rideCompleted;
+      default:
+        return RideStage.driverAssigned;
+    }
+  }
+
+  RideStage? get next {
+    final idx = RideStage.values.indexOf(this);
+    if (idx < 0 || idx + 1 >= RideStage.values.length) return null;
+    return RideStage.values[idx + 1];
+  }
+}
+
+class ParentChildProfile {
+  const ParentChildProfile({
+    required this.id,
+    required this.displayCode,
+    required this.fullName,
+    required this.ageYears,
+    required this.careNotes,
+    this.relationship = 'Parent',
+    this.preferredPickupLabel = 'Home',
+  });
+
+  final String id;
+  final String displayCode;
+  final String fullName;
+  final int ageYears;
+  final String careNotes;
+  final String relationship;
+  final String preferredPickupLabel;
+
+  String get initials {
+    final parts = fullName.trim().split(RegExp(r'\s+'));
+    if (parts.isEmpty || parts.first.isEmpty) return 'C';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+}
+
+class SavedAddress {
+  const SavedAddress({
+    required this.id,
+    required this.label,
+    required this.addressLine,
+    required this.landmark,
+    required this.category,
+  });
+
+  final String id;
+  final String label;
+  final String addressLine;
+  final String landmark;
+  final String category; // Home, Activity, Family, Other
+}
+
+class VerifiedAutoDriver {
+  const VerifiedAutoDriver({
+    required this.id,
+    required this.name,
+    required this.autoRegistration,
+    required this.vehicleModel,
+    required this.rating,
+    required this.completedRides,
+    required this.etaMinutes,
+    required this.estimatedFareInr,
+    this.verifiedLabel = 'ID & Auto Verified',
+  });
+
+  final String id;
+  final String name;
+  final String autoRegistration;
+  final String vehicleModel;
+  final double rating;
+  final int completedRides;
+  final int etaMinutes;
+  final int estimatedFareInr;
+  final String verifiedLabel;
+}
+
+class ParentRideRecord {
+  const ParentRideRecord({
+    required this.id,
+    required this.childId,
+    required this.childName,
+    required this.pickupLabel,
+    required this.pickupAddress,
+    required this.dropoffLabel,
+    required this.dropoffAddress,
+    required this.stage,
+    required this.driver,
+    required this.pickupOtp,
+    required this.handoverOtp,
+    required this.scheduledTimeLabel,
+    required this.fareInr,
+    required this.updatedAt,
+    this.pickupTimestamp,
+    this.dropoffTimestamp,
+    this.instructions,
+    this.ratingGiven,
+    this.isSimulated = true,
+  });
+
+  final String id;
+  final String childId;
+  final String childName;
+  final String pickupLabel;
+  final String pickupAddress;
+  final String dropoffLabel;
+  final String dropoffAddress;
+  final RideStage stage;
+  final VerifiedAutoDriver driver;
+  final String pickupOtp;
+  final String handoverOtp;
+  final String scheduledTimeLabel;
+  final int fareInr;
+  final DateTime updatedAt;
+  final DateTime? pickupTimestamp;
+  final DateTime? dropoffTimestamp;
+  final String? instructions;
+  final int? ratingGiven;
+  final bool isSimulated;
+
+  ParentRideRecord copyWith({
+    RideStage? stage,
+    DateTime? updatedAt,
+    DateTime? pickupTimestamp,
+    DateTime? dropoffTimestamp,
+    int? ratingGiven,
+  }) {
+    return ParentRideRecord(
+      id: id,
+      childId: childId,
+      childName: childName,
+      pickupLabel: pickupLabel,
+      pickupAddress: pickupAddress,
+      dropoffLabel: dropoffLabel,
+      dropoffAddress: dropoffAddress,
+      stage: stage ?? this.stage,
+      driver: driver,
+      pickupOtp: pickupOtp,
+      handoverOtp: handoverOtp,
+      scheduledTimeLabel: scheduledTimeLabel,
+      fareInr: fareInr,
+      updatedAt: updatedAt ?? this.updatedAt,
+      pickupTimestamp: pickupTimestamp ?? this.pickupTimestamp,
+      dropoffTimestamp: dropoffTimestamp ?? this.dropoffTimestamp,
+      instructions: instructions,
+      ratingGiven: ratingGiven ?? this.ratingGiven,
+      isSimulated: isSimulated,
+    );
+  }
+}
+
+class ParentNotificationRecord {
+  const ParentNotificationRecord({
+    required this.id,
+    required this.category, // 'Alerts' or 'Updates'
+    required this.title,
+    required this.body,
+    required this.createdAt,
+    this.isRead = false,
+  });
+
+  final String id;
+  final String category;
+  final String title;
+  final String body;
+  final DateTime createdAt;
+  final bool isRead;
+
+  ParentNotificationRecord copyWith({bool? isRead}) {
+    return ParentNotificationRecord(
+      id: id,
+      category: category,
+      title: title,
+      body: body,
+      createdAt: createdAt,
+      isRead: isRead ?? this.isRead,
+    );
+  }
+}

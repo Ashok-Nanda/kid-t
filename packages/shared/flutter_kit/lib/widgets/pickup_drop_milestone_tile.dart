@@ -23,7 +23,7 @@ class PickupDropMilestoneTile extends StatelessWidget {
         backgroundColor:
             isPickup ? const Color(0xFFE6F4EA) : const Color(0xFFE0F2FE),
         child: Icon(
-          isPickup ? Icons.directions_bus : Icons.check_circle_outline,
+          isPickup ? Icons.electric_rickshaw : Icons.check_circle_outline,
           size: 18,
           color: isPickup ? const Color(0xFF0F4C3A) : const Color(0xFF0369A1),
         ),

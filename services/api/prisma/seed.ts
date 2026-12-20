@@ -1,8 +1,8 @@
 /**
  * Kid T — Synthetic Seed Data (Development / Testing Only)
  *
- * Uses clearly synthetic organizations, staff, drivers, guardians, children,
- * vehicles, routes, and a planned journey. Never use real personal data.
+ * Uses clearly synthetic Parent + Auto Driver network data.
+ * Never use real child, parent, or driver records in seed scripts.
  */
 import {
   DriverVerificationStatus,
@@ -19,12 +19,12 @@ async function main() {
   const crypto = new CryptoService();
 
   const org = await prisma.organization.upsert({
-    where: { slug: 'demo-school-alpha' },
+    where: { slug: 'kid-t-auto-network' },
     update: {},
     create: {
-      slug: 'demo-school-alpha',
-      name: 'Demo School Alpha (Synthetic)',
-      timezone: 'UTC',
+      slug: 'kid-t-auto-network',
+      name: 'Kid T Auto Network (Synthetic)',
+      timezone: 'Asia/Kolkata',
     },
   });
 
@@ -37,39 +37,39 @@ async function main() {
   }> = [
     {
       key: 'admin',
-      email: 'admin@demo-school-alpha.example',
-      displayName: 'Synthetic Org Admin',
+      email: 'admin@kidt-auto.example',
+      displayName: 'Kid T Ops Admin',
       role: OrganizationRole.ORG_ADMIN,
       password: process.env.SEED_ADMIN_PASSWORD || 'ChangeMe!SyntheticAdmin2026',
     },
     {
       key: 'coordinator',
-      email: 'coordinator@demo-school-alpha.example',
-      displayName: 'Synthetic Transport Coordinator',
+      email: 'coordinator@kidt-auto.example',
+      displayName: 'Kid T Ride Coordinator',
       role: OrganizationRole.TRANSPORT_COORDINATOR,
       password:
         process.env.SEED_COORDINATOR_PASSWORD || 'ChangeMe!SyntheticCoord2026',
     },
     {
       key: 'safety',
-      email: 'safety@demo-school-alpha.example',
-      displayName: 'Synthetic Safety Reviewer',
+      email: 'safety@kidt-auto.example',
+      displayName: 'Kid T Safety Reviewer',
       role: OrganizationRole.SAFETY_REVIEWER,
       password:
         process.env.SEED_SAFETY_PASSWORD || 'ChangeMe!SyntheticSafety2026',
     },
     {
       key: 'driver',
-      email: 'driver1@demo-school-alpha.example',
-      displayName: 'Synthetic Driver 01',
+      email: 'driver1@kidt-auto.example',
+      displayName: 'Ramesh Kumar (Auto Driver)',
       role: OrganizationRole.DRIVER,
       password:
         process.env.SEED_DRIVER_PASSWORD || 'ChangeMe!SyntheticDriver2026',
     },
     {
       key: 'guardian',
-      email: 'guardian1@demo-school-alpha.example',
-      displayName: 'Synthetic Guardian 01',
+      email: 'parent1@kidt-auto.example',
+      displayName: 'Priya Sharma (Parent)',
       role: OrganizationRole.GUARDIAN,
       password:
         process.env.SEED_GUARDIAN_PASSWORD || 'ChangeMe!SyntheticGuardian2026',
@@ -110,20 +110,20 @@ async function main() {
     });
   }
 
-  // Synthetic child + verified guardian link
+  // Synthetic child + verified parent link
   const child = await prisma.child.upsert({
     where: {
       organizationId_displayCode: {
         organizationId: org.id,
-        displayCode: 'SYN-CHILD-001',
+        displayCode: 'KID-001',
       },
     },
     update: {},
     create: {
       organizationId: org.id,
-      displayCode: 'SYN-CHILD-001',
-      fullNameEncrypted: crypto.encryptField('Synthetic Student One'),
-      gradeOrGroup: 'Grade 3A',
+      displayCode: 'KID-001',
+      fullNameEncrypted: crypto.encryptField('Aarav Sharma (Synthetic)'),
+      gradeOrGroup: 'North Zone Pickup',
     },
   });
 
@@ -142,13 +142,13 @@ async function main() {
       childId: child.id,
       relationship: 'Parent',
       status: GuardianLinkStatus.VERIFIED,
-      proofReference: 'private://org/demo-school-alpha/consent/syn-001.pdf',
+      proofReference: 'private://org/kid-t-auto-network/consent/syn-001.pdf',
       verifiedByUserId: usersByKey.get('admin')!,
       verifiedAt: new Date(),
     },
   });
 
-  // Synthetic approved driver + approved vehicle + route + stops
+  // Synthetic approved auto driver + approved auto + route + stops
   await prisma.driver.upsert({
     where: {
       organizationId_userId: {
@@ -169,14 +169,14 @@ async function main() {
     where: {
       organizationId_registrationNumber: {
         organizationId: org.id,
-        registrationNumber: 'SYN-BUS-101',
+        registrationNumber: 'KA-01-AU-1234',
       },
     },
     update: {},
     create: {
       organizationId: org.id,
-      registrationNumber: 'SYN-BUS-101',
-      capacity: 24,
+      registrationNumber: 'KA-01-AU-1234',
+      capacity: 4,
       status: VehicleStatus.APPROVED,
     },
   });
@@ -185,14 +185,14 @@ async function main() {
     where: {
       organizationId_code: {
         organizationId: org.id,
-        code: 'RT-NORTH-AM',
+        code: 'RT-101',
       },
     },
     update: {},
     create: {
       organizationId: org.id,
-      code: 'RT-NORTH-AM',
-      name: 'North Corridor Morning (Synthetic)',
+      code: 'RT-101',
+      name: 'North Zone Morning Auto Ride (Synthetic)',
     },
   });
 
@@ -203,9 +203,9 @@ async function main() {
       organizationId: org.id,
       routeId: route.id,
       sequence: 1,
-      name: 'Synthetic Stop 1 — North Gate',
-      latitude: 0.0,
-      longitude: 0.0,
+      name: 'Home Pickup — Green Park Gate',
+      latitude: 12.9716,
+      longitude: 77.5946,
     },
   });
 
@@ -216,14 +216,14 @@ async function main() {
       organizationId: org.id,
       routeId: route.id,
       sequence: 2,
-      name: 'Synthetic Stop 2 — Demo School Alpha',
-      latitude: 0.01,
-      longitude: 0.01,
+      name: 'Drop Point — Main Road Junction',
+      latitude: 12.9816,
+      longitude: 77.6046,
     },
   });
 
   console.log(
-    `Seeded synthetic org "${org.slug}" with ${syntheticUsers.length} users, child, verified guardian, driver, vehicle, and route.`,
+    `Seeded synthetic auto network "${org.slug}" with ${syntheticUsers.length} users, child, verified parent, auto driver, auto, and route.`,
   );
 }
 

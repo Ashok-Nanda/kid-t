@@ -2,7 +2,7 @@
   "name": "@kid-t/admin-panel",
   "version": "0.1.0",
   "private": true,
-  "description": "Kid T — Next.js Admin / School Panel frontend",
+  "description": "Kid T — Next.js Operations Panel frontend (Parents & Auto Drivers)",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",

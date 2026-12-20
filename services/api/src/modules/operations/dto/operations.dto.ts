@@ -19,17 +19,17 @@ import {
 import { DriverVerificationStatus, VehicleStatus } from '@kid-t/shared';
 
 export class CreateChildDto {
-  @ApiProperty({ example: 'SYN-CHILD-002' })
+  @ApiProperty({ example: 'KID-002' })
   @IsString()
   @MinLength(2)
   displayCode!: string;
 
-  @ApiProperty({ example: 'Synthetic Student Two' })
+  @ApiProperty({ example: 'Aarav Sharma (Synthetic)' })
   @IsString()
   @MinLength(2)
   fullName!: string;
 
-  @ApiPropertyOptional({ example: 'Grade 4B' })
+  @ApiPropertyOptional({ example: 'North Zone Pickup' })
   @IsOptional()
   @IsString()
   gradeOrGroup?: string;
@@ -65,7 +65,7 @@ export class CreateDriverDto {
 export class SubmitDriverVerificationDto {
   @ApiProperty({
     description: 'Opaque private object storage key (public HTTP/HTTPS URLs are rejected)',
-    example: 'private://org/demo-school-alpha/drivers/drv-01/license.pdf',
+    example: 'private://org/kid-t-auto-network/drivers/drv-01/license.pdf',
   })
   @IsString()
   @MinLength(8)
@@ -89,7 +89,7 @@ export class ReviewDriverVerificationDto {
 }
 
 export class CreateVehicleDto {
-  @ApiProperty({ example: 'SYN-BUS-102' })
+  @ApiProperty({ example: 'KA-01-AU-5678' })
   @IsString()
   @MinLength(3)
   registrationNumber!: string;

@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import {
   BadRequestException,
   ForbiddenException,
@@ -46,6 +46,8 @@ export interface DirectRideRecord {
   autoRegistration: string | null;
   pickupVerificationCode: string;
   handoverVerificationCode: string;
+  failedPickupAttempts: number;
+  failedHandoverAttempts: number;
   pickupConfirmedAt: string | null;
   handoverConfirmedAt: string | null;
   completedAt: string | null;
@@ -79,6 +81,13 @@ export class DirectRidesService {
 
   private generateCode(): string {
     return String(randomInt(1000, 9999));
+  }
+
+  private codesMatch(expected: string, provided: string): boolean {
+    const a = Buffer.from(expected, 'utf8');
+    const b = Buffer.from(provided.trim(), 'utf8');
+    if (a.length !== b.length) return false;
+    return timingSafeEqual(a, b);
   }
 
   // --- Parent Actions (P10–P26) ---
@@ -126,6 +135,8 @@ export class DirectRidesService {
       autoRegistration: null,
       pickupVerificationCode: this.generateCode(),
       handoverVerificationCode: this.generateCode(),
+      failedPickupAttempts: 0,
+      failedHandoverAttempts: 0,
       pickupConfirmedAt: null,
       handoverConfirmedAt: null,
       completedAt: null,
@@ -218,6 +229,11 @@ export class DirectRidesService {
       where: { organizationId: principal.organizationId },
     });
     const approvedAuto = autos.find((v: any) => v.status === 'APPROVED');
+    if (!approvedAuto) {
+      throw new ForbiddenException(
+        'Cannot accept ride: no approved auto-rickshaw is registered for this network.',
+      );
+    }
 
     const user = await this.prisma.user.findUnique({
       where: { id: principal.userId },
@@ -227,7 +243,7 @@ export class DirectRidesService {
     ride.driverId = driver.id;
     ride.driverUserId = principal.userId;
     ride.driverName = user?.displayName ?? 'Verified Auto Driver';
-    ride.autoRegistration = approvedAuto?.registrationNumber ?? 'AUTO-VERIFIED';
+    ride.autoRegistration = approvedAuto.registrationNumber;
 
     await this.audit.record({
       organizationId: principal.organizationId,
@@ -329,7 +345,13 @@ export class DirectRidesService {
         `Ride must be ARRIVED_AT_PICKUP to verify pickup (current: ${ride.status}).`,
       );
     }
-    if (code.trim() !== ride.pickupVerificationCode) {
+    if (ride.failedPickupAttempts >= 5) {
+      throw new ForbiddenException(
+        'Pickup verification locked after too many failed attempts. Contact operations.',
+      );
+    }
+    if (!this.codesMatch(ride.pickupVerificationCode, code)) {
+      ride.failedPickupAttempts += 1;
       await this.audit.record({
         organizationId: principal.organizationId,
         actorUserId: principal.userId,
@@ -338,6 +360,7 @@ export class DirectRidesService {
         resourceType: 'direct_ride',
         resourceId: ride.id,
         outcome: 'DENIED',
+        metadata: { attempts: ride.failedPickupAttempts },
         ipAddress,
       });
       throw new ForbiddenException('Invalid child pickup verification code.');
@@ -392,7 +415,13 @@ export class DirectRidesService {
         `Ride must be ARRIVED_AT_DROPOFF to verify handover (current: ${ride.status}).`,
       );
     }
-    if (code.trim() !== ride.handoverVerificationCode) {
+    if (ride.failedHandoverAttempts >= 5) {
+      throw new ForbiddenException(
+        'Handover verification locked after too many failed attempts. Contact operations.',
+      );
+    }
+    if (!this.codesMatch(ride.handoverVerificationCode, code)) {
+      ride.failedHandoverAttempts += 1;
       await this.audit.record({
         organizationId: principal.organizationId,
         actorUserId: principal.userId,
@@ -401,6 +430,7 @@ export class DirectRidesService {
         resourceType: 'direct_ride',
         resourceId: ride.id,
         outcome: 'DENIED',
+        metadata: { attempts: ride.failedHandoverAttempts },
         ipAddress,
       });
       throw new ForbiddenException('Invalid authorized handover verification code.');

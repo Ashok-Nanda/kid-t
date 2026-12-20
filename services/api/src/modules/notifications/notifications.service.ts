@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { AuthenticatedPrincipal } from '@kid-t/shared';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { RegisterDeviceTokenDto } from './dto/notification.dto';
@@ -11,11 +11,23 @@ export class NotificationsService {
     principal: AuthenticatedPrincipal,
     dto: RegisterDeviceTokenDto,
   ) {
+    const cleanToken = dto.token.trim();
+    const existing = await this.prisma.deviceToken.findUnique({
+      where: { token: cleanToken },
+    });
+    if (
+      existing &&
+      (existing.organizationId !== principal.organizationId ||
+        existing.userId !== principal.userId)
+    ) {
+      throw new ForbiddenException(
+        'Device token is already bound to another account or organization.',
+      );
+    }
+
     return this.prisma.deviceToken.upsert({
-      where: { token: dto.token.trim() },
+      where: { token: cleanToken },
       update: {
-        organizationId: principal.organizationId,
-        userId: principal.userId,
         platform: dto.platform,
         isActive: true,
       },
@@ -23,7 +35,7 @@ export class NotificationsService {
         organizationId: principal.organizationId,
         userId: principal.userId,
         platform: dto.platform,
-        token: dto.token.trim(),
+        token: cleanToken,
       },
     });
   }
