@@ -39,3 +39,78 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #9ca3af;
 }
+
+/* GiftThem-inspired smooth spring reveal & ambient motion animations */
+@keyframes kidt-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes kidt-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes kidt-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-kidt-float {
+  animation: kidt-float 4.2s ease-in-out infinite;
+}
+
+.animate-kidt-marquee {
+  display: flex;
+  width: max-content;
+  animation: kidt-marquee 28s linear infinite;
+}
+
+.animate-kidt-marquee:hover {
+  animation-play-state: paused;
+}
+
+.animate-kidt-shimmer {
+  background-size: 200% 100%;
+  animation: kidt-shimmer 4.5s linear infinite;
+}
+
+.kidt-reveal {
+  opacity: 0;
+  transform: translateY(28px) scale(0.98);
+  transition:
+    opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.kidt-reveal.kidt-reveal-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-kidt-float,
+  .animate-kidt-marquee,
+  .animate-kidt-shimmer {
+    animation: none;
+  }
+  .kidt-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
