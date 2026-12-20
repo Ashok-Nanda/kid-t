@@ -18,6 +18,7 @@ out/
 .dart_tool/
 .flutter-plugins
 .flutter-plugins-dependencies
+packages/shared/flutter_kit/pubspec.lock
 
 # IDE and OS
 .DS_Store
