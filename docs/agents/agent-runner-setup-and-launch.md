@@ -1,0 +1,168 @@
+# Kid T — Agent Runner Setup and Launch Guide
+
+**Purpose:** Give the operator one reliable procedure for launching the Kid T implementation team from an AI coding-agent environment.
+
+**Important:** This guide is platform-neutral. The exact buttons, agent creation syntax, permissions and parallel-run controls depend on the installed coding-agent product. Do not claim agents were launched until that product confirms active runs.
+
+## 1. What the operator provides
+
+The operator should provide the coding-agent environment with:
+- Repository: `Ashok-Nanda/kid-t`
+- Branch: `main` as the source baseline; agents must create feature branches and must not commit directly to `main`.
+- This guide: `docs/agents/agent-runner-setup-and-launch.md`
+- Master prompt: `docs/agents/master-orchestrator-prompt.md`
+- Role and reporting model: `docs/agents/agent-team-and-orchestration.md`
+- Product specification: `docs/production/end-to-end-production-specification.md`
+- First boot priority: Parent (Customer) App, tracked in GitHub issue #1.
+
+The operator may paste the Master Orchestrator Prompt into the platform's lead-agent/orchestrator field and provide the document paths as required context or repository instructions.
+
+## 2. Model selection
+
+Use the currently available **Nyan Medium** model for the orchestrator and agents as the initial configuration, if that is the exact model label shown by the platform.
+
+Do not assume Medium can perform every task or that the platform supports parallel agents. The orchestrator must first report:
+- Exact platform and model name shown in its UI.
+- Whether it supports multiple independent agents running concurrently.
+- Maximum concurrent agents and any run/time/token limits.
+- Whether agents can access the same repository and create branches/PRs.
+- Whether it can run Flutter, Node.js, Docker, emulator and browser tests.
+- Whether it preserves run state and can resume after interruption.
+
+If any capability is unavailable, report it and propose a safe fallback. Do not silently simulate agents as if they were running.
+
+## 3. Required agent structure
+
+Create these role slots, subject to platform capacity:
+- A0 Chief Orchestrator
+- A1 Product / Business Analyst
+- A2 UX Research and Product Flow
+- A3 UI/UX Design System
+- A4 Backend / API
+- A5 Database
+- A6 Parent App (Flutter)
+- A7 Auto Driver App (Flutter)
+- A8 Operations Panel (web)
+- A9 Integration
+- A10 QA Automation
+- A11 Security / Privacy
+- A12 DevOps / CI-CD
+- A13 Documentation
+
+If the platform supports fewer concurrent agents, keep the role ownership and queue independent tasks in waves. Do not remove QA or Security review. Independent workstreams should proceed concurrently wherever dependencies permit.
+
+## 4. First execution cycle — baseline before broad coding
+
+A0 must inspect the actual repository and report:
+- Current branch and commit SHA.
+- Existing files and real app/service roots.
+- Flutter, Node, package-manager and backend versions if present.
+- Existing screens, routes, APIs, migrations and tests.
+- Exact build/test commands and actual results.
+- Missing source folders, placeholder READMEs and incomplete features.
+- CI workflows and environment requirements.
+- Conflicts, blockers and unresolved Product Owner decisions.
+
+Do not infer implementation from a README or a planned specification.
+
+## 5. First delivery priority — Parent App boot
+
+The first runnable app is the Parent (Customer) App. GitHub issue #1 is the tracking item.
+
+A6 owns the Parent App implementation. A3/A2 provide UI/UX and flows; A4/A5 provide agreed API/data contracts; A10 tests; A11 reviews privacy/security; A9 integrates.
+
+Minimum first boot milestone:
+1. Create a real Flutter project under `apps/parent-app/`.
+2. Pin/document Flutter and Dart SDK compatibility.
+3. Add app entry point, theme/design tokens, navigation and environment configuration.
+4. Implement real navigable initial screens: onboarding/auth entry, login/OTP UI states, parent home shell, child list/profile shell.
+5. Add loading, empty, error, offline and permission states.
+6. Add unit/widget tests and reproducible setup/run instructions.
+7. Add CI checks for formatting, analysis and tests.
+8. Run on an emulator or physical device and attach genuine evidence.
+
+Do not invent API endpoints. If the backend contract is not ready, use a clearly isolated interface/mock implementation for UI development, label it as development-only, and keep the integration boundary ready for the approved API.
+
+The child remains a parent-managed passenger profile. Do not create a separate Child app/login. Do not build school, school-bus, school-van, school-admin or school ERP features.
+
+## 6. Parallel workstreams
+
+While A6 builds the first Parent App boot milestone, other agents may work concurrently on:
+- Shared API contract and backend baseline.
+- Database schema and migration plan.
+- Parent/Driver/Operations user journeys and design system.
+- Driver App and Operations Panel scaffolds/design specifications, without blocking the Parent App boot.
+- QA strategy, test fixtures and CI foundation.
+- Security/privacy threat model and permission matrix.
+- Integration plan and developer documentation.
+
+Use separate branches or clearly assigned file ownership to prevent concurrent edits from overwriting one another. Integrate through reviewed pull requests.
+
+## 7. Definition of a real agent run
+
+For every launched agent, A0 must report:
+- Agent ID/name and assigned role.
+- Run status returned by the platform (queued/running/completed/failed).
+- Assigned task and expected output.
+- Repository branch or workspace.
+- Last checkpoint and next action.
+- Blocker, if any.
+
+A written role list, prompt, GitHub issue or plan is not proof of an active agent.
+
+## 8. Continuous build / test / fix loop
+
+For each feature:
+1. Implement against approved requirements and contracts.
+2. Run formatter, static analysis, unit/widget/integration tests relevant to the change.
+3. Send the change to QA.
+4. QA records reproducible defects and failed acceptance criteria.
+5. The owning agent fixes each defect and adds/updates regression tests.
+6. QA reruns failed tests and verifies the fix.
+7. Security reviews sensitive flows and blocks release for unresolved critical/high-risk issues.
+8. A0 updates the issue and status report with commit, PR, test evidence and remaining gaps.
+
+Repeat bounded cycles while the platform run is active and within its budget. Persist a checkpoint before stopping. Never claim continuous background work after the platform run has ended.
+
+## 9. Safety and repository rules
+
+- Never commit directly to `main`; use feature branches and PRs.
+- Never commit secrets, credentials, production data or real child/location data.
+- Use synthetic test data.
+- Do not deploy to production, modify production data or change production secrets without explicit human approval.
+- Backend is authoritative for authorization and ride-state transitions.
+- Child location is shared only with authorized people during the approved ride window.
+- Do not invent unresolved pricing, matching, cancellation, verification, emergency or retention policies; raise decisions to the Human Product Owner.
+- No fake GPS, fake success, dead buttons or demo-only screens presented as complete features.
+
+## 10. Required operator-facing report
+
+At the end of each execution cycle, A0 must return a concise report:
+
+| Field | Required evidence |
+|---|---|
+| Platform / model | Exact displayed names |
+| Agents | IDs, roles and confirmed run statuses |
+| Parent App | Branch, commit/PR, screens and boot result |
+| Build | Exact commands and pass/fail output |
+| Tests | Counts and failures, not just "tested" |
+| QA | Defects, regression results and evidence |
+| Security | Findings and release blockers |
+| Parallel tracks | Progress and dependencies |
+| Blockers | Human decisions or missing permissions |
+| Next checkpoint | Exact tasks and owners |
+
+## 11. Copy/paste launch instruction
+
+After providing the repository and the document paths above, paste this instruction into the coding-agent platform:
+
+> Read `docs/agents/agent-runner-setup-and-launch.md`, `docs/agents/master-orchestrator-prompt.md`, `docs/agents/agent-team-and-orchestration.md`, and `docs/production/end-to-end-production-specification.md` from the repository. You are A0, the Chief Orchestrator. First inspect the real repository and report the baseline; do not claim files or apps exist unless verified. Confirm your actual platform capabilities and whether independent agents can run concurrently. Instantiate the defined role slots to the extent supported and report each confirmed run ID/status. Start independent UX, backend/API, database, QA, Security, DevOps and app workstreams in parallel where dependencies allow. The first bootable application milestone is the Flutter Parent (Customer) App tracked by GitHub issue #1. Work on feature branches, use PRs, run real builds and tests, and keep QA/security review independent. Continue bounded implementation and defect-fix cycles while the platform run remains active. Persist checkpoints and report commits, test output, evidence, blockers and next actions. Do not deploy to production or invent unresolved product policies. If you cannot launch multiple agents or run Flutter/emulator tests, state the limitation clearly and do not pretend.
+
+## 12. Platform-specific setup still to confirm
+
+Before using this guide, confirm what the operator means by "Nyan Medium":
+- Exact product/platform name and URL, if available.
+- Whether "Medium" is the model tier or the agent's execution mode.
+- Whether it has a multi-agent/team feature and repository write permissions.
+
+This guide intentionally does not invent platform-specific buttons, commands or agent-launch syntax. Once the exact platform is confirmed, add a short platform-specific setup section without changing the product requirements above.
