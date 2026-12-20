@@ -1,37 +1,47 @@
 # Kid T — Project Overview
 
-## Identity
-- Working name: **Kid T**
-- Working concept: **Kids Transport & Tracking**
-- Working tagline: **Trust. Tracking. Transport.**
-- Stage: early concept / discovery.
+**Product concept:** Direct child transport coordination between parents/guardians and verified auto-rickshaw drivers.  
+**Tagline:** Trust. Tracking. Transport.  
+**Status:** Product baseline; detailed implementation requirements are in [the production specification](../production/end-to-end-production-specification.md).
 
-## Product intent
-Kid T aims to improve visibility, coordination, and communication during a child's transport journey. Parents/guardians need reliable journey updates; drivers need clear journey workflows; schools or transport operators need operational oversight.
+## Product scope
 
-## Initial goals from discussion
-1. Provide live location visibility during an active journey.
-2. Support driver identity verification.
-3. Communicate child pickup and drop events.
-4. Help parents understand whether a child has arrived.
-5. Provide an administrative surface for school/transport operations.
+Kid T has three user-facing product surfaces and one shared passenger workflow:
 
-## Product surfaces
-### Parent App
-A parent-facing mobile experience for authorized child profiles, active journey visibility, pickup/drop updates, and notifications.
+1. **Parent App:** Flutter mobile app for parent registration, child profiles, addresses, ride requests, trip tracking, notifications and history.
+2. **Auto Driver App:** Flutter mobile app for driver registration/verification, auto details, ride requests, pickup, trip progress and authorized handover.
+3. **Kid T Operations Panel:** Responsive web panel for internal driver verification, ride operations, support, exception handling and audit.
+4. **Child workflow:** A child is a passenger profile attached to a ride. In the initial release, the child does not have a separate app or login.
 
-### Driver App
-A driver-facing mobile experience for assigned journeys, journey status, and pickup/drop workflows.
+## Explicit exclusions
 
-### Admin / School Platform
-An administrative experience for school or transport operations. Detailed roles, permissions, and modules are not yet confirmed.
+- School management or school-admin workflows.
+- School buses, school vans, bus/van fleet management or school ERP.
+- Standalone child login/app in the initial release.
 
-## Principles to validate
-- Child safety and privacy take priority.
-- Only authorized people can access child and journey information.
-- Location is shared only for a legitimate, active journey.
-- Stale or unavailable GPS data is clearly labelled.
-- Sensitive actions are auditable.
+## Core end-to-end outcome
+
+A parent registers, adds a child and addresses, requests a ride, an approved auto driver accepts, the driver verifies the child at pickup, the parent receives updates and authorized live location, and the driver completes an approved handover at drop-off. Both sides can view the trip result. Exceptions must be visible and handled safely.
+
+## Product principles
+
+- Child safety and privacy take priority over convenience.
+- Only verified/authorized guardians can access a child's profile and trip.
+- Drivers see only the minimum passenger information required for their assigned ride.
+- Location is shared only during an authorized ride window.
+- Stale or unavailable GPS is clearly labelled; never pretend it is live.
+- Pickup and handover require an approved verification process.
+- Sensitive access and operational decisions are auditable.
+- Every screen must connect to real application behavior; a static demo is not a release.
+
+## Proposed technical baseline
+
+Flutter/Dart for both mobile apps; Next.js/React/TypeScript for the Operations Panel; NestJS/TypeScript backend; PostgreSQL/PostGIS; Redis for ephemeral state; WebSockets for active-trip updates; FCM for push notifications; REST/OpenAPI contracts. These remain recommendations until explicitly approved.
 
 ## Success measures to define
-Candidate measures include journey event completion, location freshness, notification delivery, driver verification completion, and incident/support rates. Targets are pending.
+
+Ride request completion, verified-driver coverage, pickup/handover event integrity, location freshness, notification delivery, exception resolution time, app crash-free sessions and support/incident rates. Numerical targets require Product Owner approval.
+
+## Source of truth
+
+The production implementation specification defines required screens, backend capabilities, UX standards, test gates and release evidence. Where older draft documents conflict with this scope, this current overview and the production specification take precedence.
