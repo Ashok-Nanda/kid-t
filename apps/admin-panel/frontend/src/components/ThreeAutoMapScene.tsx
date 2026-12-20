@@ -24,21 +24,21 @@ function lerp(a: number, b: number, t: number): number {
 
 /** Maps overall scroll progress (0..1) to normalized position along the winding curve (0..1) */
 function getRouteT(p: number): number {
-  if (p <= 0.32) return 0;
-  if (p <= 0.5) {
+  if (p <= 0.3) return 0;
+  if (p <= 0.48) {
     // Drive from start (0) to Stop 1 (0.36)
-    return lerp(0, 0.36, smoothstep(0.32, 0.5, p));
+    return lerp(0, 0.36, smoothstep(0.3, 0.48, p));
   }
-  if (p <= 0.68) {
-    // Stopped at Stop 1 for Student ID Card Scan
+  if (p <= 0.58) {
+    // Short, snappy stop at Stop 1 for Student ID Card Scan (~2 scroll rolls)
     return 0.36;
   }
-  if (p <= 0.84) {
+  if (p <= 0.8) {
     // Cruise along the winding city road past Stop 2
-    return lerp(0.36, 0.82, smoothstep(0.68, 0.84, p));
+    return lerp(0.36, 0.82, smoothstep(0.58, 0.8, p));
   }
   // Arrive at School Campus Entrance Gate
-  return lerp(0.82, 0.965, smoothstep(0.84, 0.97, p));
+  return lerp(0.82, 0.965, smoothstep(0.8, 0.96, p));
 }
 
 /** Creates a flat ribbon BufferGeometry along a CatmullRomCurve3 for the asphalt road */
@@ -473,120 +473,302 @@ function buildAutoRickshaw() {
   };
 }
 
-/** Builds a stylized 3D Auto Driver with articulated walking legs & arms */
+/** Builds a stylized, friendly Pixar-like 3D Auto Driver with uniform, collar, ID lanyard, face & articulated limbs */
 function buildAutoDriver() {
   const driverGroup = new THREE.Group();
 
   const skinMat = new THREE.MeshStandardMaterial({
     color: 0xd99b66,
-    roughness: 0.6,
+    roughness: 0.55,
   });
   const hairMat = new THREE.MeshStandardMaterial({
-    color: 0x1e1b2e,
-    roughness: 0.8,
+    color: 0x1a1626,
+    roughness: 0.82,
   });
   const shirtMat = new THREE.MeshStandardMaterial({
-    color: 0xd6b57c,
-    roughness: 0.65,
+    color: 0xdcc08e,
+    roughness: 0.62,
+  });
+  const shirtDarkMat = new THREE.MeshStandardMaterial({
+    color: 0xc4a46d,
+    roughness: 0.68,
+  });
+  const lanyardMat = new THREE.MeshStandardMaterial({
+    color: 0x26043a,
+    roughness: 0.5,
   });
   const badgeMat = new THREE.MeshStandardMaterial({
     color: 0x00c853,
     emissive: 0x00c853,
-    emissiveIntensity: 0.25,
+    emissiveIntensity: 0.35,
+    roughness: 0.25,
+  });
+  const beltMat = new THREE.MeshStandardMaterial({
+    color: 0x451a03,
+    roughness: 0.5,
+  });
+  const buckleMat = new THREE.MeshStandardMaterial({
+    color: 0xfacc15,
+    roughness: 0.25,
+    metalness: 0.6,
   });
   const pantsMat = new THREE.MeshStandardMaterial({
     color: 0x26043a,
-    roughness: 0.7,
+    roughness: 0.68,
   });
   const shoeMat = new THREE.MeshStandardMaterial({
     color: 0x18181b,
-    roughness: 0.8,
+    roughness: 0.72,
   });
+  const soleMat = new THREE.MeshStandardMaterial({
+    color: 0xf8fafc,
+    roughness: 0.6,
+  });
+  const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const pupilMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
 
   const bodyPivot = new THREE.Group();
-  bodyPivot.position.y = 0.62;
+  bodyPivot.position.y = 0.64;
   driverGroup.add(bodyPivot);
 
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.48, 0.24), shirtMat);
-  torso.position.y = 0.24;
+  // Rounded Torso (khaki auto-driver uniform shirt)
+  const torso = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.185, 0.28, 8, 16),
+    shirtMat,
+  );
+  torso.scale.set(1.12, 1.0, 0.78);
+  torso.position.y = 0.27;
   torso.castShadow = true;
   bodyPivot.add(torso);
 
-  const badge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.03), badgeMat);
-  badge.position.set(0.08, 0.3, 0.13);
+  // Shirt Collar & Front Placket
+  const collarL = new THREE.Mesh(
+    new THREE.BoxGeometry(0.11, 0.06, 0.08),
+    shirtDarkMat,
+  );
+  collarL.position.set(-0.065, 0.51, 0.095);
+  collarL.rotation.z = -0.3;
+  bodyPivot.add(collarL);
+
+  const collarR = collarL.clone();
+  collarR.position.x = 0.065;
+  collarR.rotation.z = 0.3;
+  bodyPivot.add(collarR);
+
+  // Chest Pocket & Glowing Mint Kid-T Verified ID Lanyard Badge
+  const pocket = new THREE.Mesh(
+    new THREE.BoxGeometry(0.1, 0.09, 0.025),
+    shirtDarkMat,
+  );
+  pocket.position.set(-0.095, 0.34, 0.145);
+  bodyPivot.add(pocket);
+
+  const lanyardStrapL = new THREE.Mesh(
+    new THREE.BoxGeometry(0.022, 0.2, 0.018),
+    lanyardMat,
+  );
+  lanyardStrapL.position.set(-0.04, 0.42, 0.138);
+  lanyardStrapL.rotation.z = -0.22;
+  bodyPivot.add(lanyardStrapL);
+
+  const lanyardStrapR = lanyardStrapL.clone();
+  lanyardStrapR.position.x = 0.04;
+  lanyardStrapR.rotation.z = 0.22;
+  bodyPivot.add(lanyardStrapR);
+
+  const badge = new THREE.Mesh(
+    new THREE.BoxGeometry(0.095, 0.115, 0.024),
+    badgeMat,
+  );
+  badge.position.set(0.0, 0.29, 0.155);
   bodyPivot.add(badge);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 14), skinMat);
-  head.position.y = 0.64;
-  head.castShadow = true;
-  bodyPivot.add(head);
+  // Belt & Brass Buckle at Waist
+  const belt = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.195, 0.195, 0.065, 16),
+    beltMat,
+  );
+  belt.scale.set(1.08, 1, 0.78);
+  belt.position.y = 0.06;
+  bodyPivot.add(belt);
 
-  const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(0.175, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
+  const buckle = new THREE.Mesh(
+    new THREE.BoxGeometry(0.075, 0.065, 0.03),
+    buckleMat,
+  );
+  buckle.position.set(0, 0.06, 0.15);
+  bodyPivot.add(buckle);
+
+  // Neck
+  const neck = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.062, 0.072, 0.1, 12),
+    skinMat,
+  );
+  neck.position.y = 0.54;
+  bodyPivot.add(neck);
+
+  // Sculpted Head Group (allows subtle friendly tilt/look)
+  const headGroup = new THREE.Group();
+  headGroup.position.y = 0.71;
+  bodyPivot.add(headGroup);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.165, 20, 16), skinMat);
+  head.scale.set(0.95, 1.04, 0.96);
+  head.castShadow = true;
+  headGroup.add(head);
+
+  // Ears
+  const earL = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), skinMat);
+  earL.position.set(-0.155, 0.0, 0.0);
+  headGroup.add(earL);
+  const earR = earL.clone();
+  earR.position.x = 0.155;
+  headGroup.add(earR);
+
+  // Sculpted Hair Cap + Swept Front Fringe
+  const hairCap = new THREE.Mesh(
+    new THREE.SphereGeometry(0.174, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.58),
     hairMat,
   );
-  hair.position.y = 0.66;
-  bodyPivot.add(hair);
+  hairCap.position.set(0, 0.025, -0.015);
+  hairCap.rotation.x = -0.15;
+  headGroup.add(hairCap);
 
-  const leftArm = new THREE.Group();
-  leftArm.position.set(-0.24, 0.42, 0);
-  const leftArmMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(0.11, 0.42, 0.11),
-    shirtMat,
+  const hairFront = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.048, 0.13, 6, 10),
+    hairMat,
   );
-  leftArmMesh.position.y = -0.18;
-  leftArmMesh.castShadow = true;
-  leftArm.add(leftArmMesh);
-  bodyPivot.add(leftArm);
+  hairFront.rotation.z = Math.PI / 2 - 0.12;
+  hairFront.position.set(0.015, 0.135, 0.08);
+  headGroup.add(hairFront);
 
-  const rightArm = new THREE.Group();
-  rightArm.position.set(0.24, 0.42, 0);
-  const rightArmMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(0.11, 0.42, 0.11),
-    shirtMat,
-  );
-  rightArmMesh.position.y = -0.18;
-  rightArmMesh.castShadow = true;
-  rightArm.add(rightArmMesh);
-  bodyPivot.add(rightArm);
+  // Expressive Eyes + White Highlights + Eyebrows
+  [-0.056, 0.056].forEach((ex) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), pupilMat);
+    eye.position.set(ex, 0.02, 0.145);
+    headGroup.add(eye);
 
-  const leftLeg = new THREE.Group();
-  leftLeg.position.set(-0.1, 0, 0);
-  const leftLegMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(0.13, 0.54, 0.14),
-    pantsMat,
-  );
-  leftLegMesh.position.y = -0.27;
-  leftLegMesh.castShadow = true;
-  leftLeg.add(leftLegMesh);
-  const leftShoe = new THREE.Mesh(
-    new THREE.BoxGeometry(0.14, 0.09, 0.2),
-    shoeMat,
-  );
-  leftShoe.position.set(0, -0.56, 0.04);
-  leftLeg.add(leftShoe);
-  bodyPivot.add(leftLeg);
+    const glint = new THREE.Mesh(
+      new THREE.SphereGeometry(0.007, 6, 6),
+      eyeWhiteMat,
+    );
+    glint.position.set(ex + 0.008, 0.028, 0.162);
+    headGroup.add(glint);
 
-  const rightLeg = new THREE.Group();
-  rightLeg.position.set(0.1, 0, 0);
-  const rightLegMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(0.13, 0.54, 0.14),
-    pantsMat,
+    const brow = new THREE.Mesh(
+      new THREE.BoxGeometry(0.048, 0.014, 0.016),
+      hairMat,
+    );
+    brow.position.set(ex, 0.058, 0.145);
+    brow.rotation.z = ex < 0 ? 0.08 : -0.08;
+    headGroup.add(brow);
+  });
+
+  // Nose
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), skinMat);
+  nose.scale.set(0.85, 1.1, 1.15);
+  nose.position.set(0, -0.012, 0.158);
+  headGroup.add(nose);
+
+  // Friendly Mustache & Warm Smile
+  const mustache = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.016, 0.075, 4, 8),
+    hairMat,
   );
-  rightLegMesh.position.y = -0.27;
-  rightLegMesh.castShadow = true;
-  rightLeg.add(rightLegMesh);
-  const rightShoe = new THREE.Mesh(
-    new THREE.BoxGeometry(0.14, 0.09, 0.2),
-    shoeMat,
+  mustache.rotation.z = Math.PI / 2;
+  mustache.position.set(0, -0.045, 0.155);
+  headGroup.add(mustache);
+
+  const smile = new THREE.Mesh(
+    new THREE.TorusGeometry(0.032, 0.007, 6, 12, Math.PI),
+    eyeWhiteMat,
   );
-  rightShoe.position.set(0, -0.56, 0.04);
-  rightLeg.add(rightShoe);
-  bodyPivot.add(rightLeg);
+  smile.rotation.z = Math.PI;
+  smile.position.set(0, -0.068, 0.145);
+  headGroup.add(smile);
+
+  // Articulated Rounded Arms (short-sleeve khaki + forearm + rounded hand + watch)
+  const buildArm = (side: -1 | 1) => {
+    const armPivot = new THREE.Group();
+    armPivot.position.set(side * 0.255, 0.44, 0);
+
+    const sleeve = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.064, 0.13, 6, 10),
+      shirtMat,
+    );
+    sleeve.position.y = -0.08;
+    sleeve.castShadow = true;
+    armPivot.add(sleeve);
+
+    const forearm = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.048, 0.16, 6, 10),
+      skinMat,
+    );
+    forearm.position.y = -0.25;
+    forearm.castShadow = true;
+    armPivot.add(forearm);
+
+    if (side === -1) {
+      const watch = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.054, 0.054, 0.03, 12),
+        lanyardMat,
+      );
+      watch.position.y = -0.33;
+      armPivot.add(watch);
+    }
+
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), skinMat);
+    hand.position.y = -0.39;
+    hand.castShadow = true;
+    armPivot.add(hand);
+
+    bodyPivot.add(armPivot);
+    return armPivot;
+  };
+
+  const leftArm = buildArm(-1);
+  const rightArm = buildArm(1);
+
+  // Articulated Rounded Legs (dark plum trousers + rounded sneakers with white soles)
+  const buildLeg = (side: -1 | 1) => {
+    const legPivot = new THREE.Group();
+    legPivot.position.set(side * 0.098, 0.02, 0);
+
+    const legMesh = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.072, 0.42, 6, 12),
+      pantsMat,
+    );
+    legMesh.position.y = -0.27;
+    legMesh.castShadow = true;
+    legPivot.add(legMesh);
+
+    const shoe = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.068, 0.11, 6, 10),
+      shoeMat,
+    );
+    shoe.rotation.x = Math.PI / 2;
+    shoe.position.set(0, -0.56, 0.045);
+    shoe.castShadow = true;
+    legPivot.add(shoe);
+
+    const sole = new THREE.Mesh(
+      new THREE.BoxGeometry(0.135, 0.026, 0.22),
+      soleMat,
+    );
+    sole.position.set(0, -0.615, 0.045);
+    legPivot.add(sole);
+
+    bodyPivot.add(legPivot);
+    return legPivot;
+  };
+
+  const leftLeg = buildLeg(-1);
+  const rightLeg = buildLeg(1);
 
   return {
     driverGroup,
     bodyPivot,
+    headGroup,
     leftArm,
     rightArm,
     leftLeg,
@@ -1204,31 +1386,27 @@ function buildSchoolCampus(destPt: THREE.Vector3, destTan: THREE.Vector3) {
   };
 }
 
-/** Builds a crisp translucent 3D world-space "Kid T" typography backdrop behind the standing Driver & Auto */
+/** Builds a clean borderless translucent "Kid T" backdrop on the left behind the Driver, fading out toward the bottom */
 function buildKidTBackdrop() {
   const canvas = document.createElement('canvas');
   canvas.width = 1280;
-  canvas.height = 512;
+  canvas.height = 460;
   const ctx = canvas.getContext('2d');
 
   if (ctx) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Main "Kid T" bold translucent wordmark
-    ctx.textAlign = 'center';
+    // Smooth top-to-bottom fade-out gradient (no border, no tagline)
+    const grad = ctx.createLinearGradient(0, 65, 0, 395);
+    grad.addColorStop(0.0, 'rgba(38, 4, 58, 0.34)');
+    grad.addColorStop(0.55, 'rgba(38, 4, 58, 0.18)');
+    grad.addColorStop(1.0, 'rgba(38, 4, 58, 0.0)');
+
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.font = '900 310px Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillStyle = 'rgba(38, 4, 58, 0.24)';
-    ctx.fillText('Kid T', canvas.width / 2, 225);
-
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = 'rgba(168, 85, 247, 0.22)';
-    ctx.strokeText('Kid T', canvas.width / 2, 225);
-
-    // Crisp tagline underneath
-    ctx.font = '800 38px Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillStyle = 'rgba(5, 150, 105, 0.68)';
-    ctx.fillText('T R U S T  ·  T R A C K  ·  T R A N S P A R E N C Y', canvas.width / 2, 412);
+    ctx.font = '900 340px Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillStyle = grad;
+    ctx.fillText('Kid T', 40, 240);
   }
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -1243,9 +1421,10 @@ function buildKidTBackdrop() {
     side: THREE.DoubleSide,
   });
 
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(11.2, 4.48), mat);
-  mesh.position.set(-2.35, 2.55, -2.95);
-  mesh.lookAt(4.3, 2.1, 5.4);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 4.18), mat);
+  // Positioned clearly to the left behind the standing 3D Driver & Auto
+  mesh.position.set(-4.35, 2.32, -0.95);
+  mesh.lookAt(4.3, 2.0, 5.4);
 
   return { mesh, mat, texture };
 }
@@ -1609,14 +1788,17 @@ export function ThreeAutoMapScene({
     let rafId = 0;
     const clock = new THREE.Clock();
 
-    // Reusable vectors
+    // Reusable vectors (with smooth gimbal damping for camera position & look target)
     const autoPos = new THREE.Vector3();
     const nextPos = new THREE.Vector3();
     const tanNow = new THREE.Vector3();
     const tanAhead = new THREE.Vector3();
     const curveCross = new THREE.Vector3();
-    const camPos = new THREE.Vector3();
-    const camLook = new THREE.Vector3();
+    const targetCamPos = new THREE.Vector3();
+    const targetCamLook = new THREE.Vector3();
+    const currentCamPos = new THREE.Vector3();
+    const currentCamLook = new THREE.Vector3();
+    let camInitialized = false;
     const heroLookShift = new THREE.Vector3();
     const mapLookShift = new THREE.Vector3();
     const offset = new THREE.Vector3();
@@ -1656,21 +1838,21 @@ export function ThreeAutoMapScene({
       auto.frontSteerPivot.rotation.y = smoothedSteer;
       auto.chassisGroup.rotation.z = smoothedBank;
 
-      // Smooth engine idle bounce once the driver boards (p > 0.27)
-      const engineRunning = smoothstep(0.27, 0.31, p);
+      // Smooth engine idle bounce once the driver boards (p > 0.25)
+      const engineRunning = smoothstep(0.25, 0.29, p);
       auto.chassisGroup.position.y =
         engineRunning * (Math.sin(elapsed * 26) * 0.018 + Math.sin(elapsed * 13) * 0.008);
       auto.chassisGroup.rotation.x =
         engineRunning * Math.sin(elapsed * 18) * 0.012;
 
-      // Bright glowing headlight beams ignite as driver boards (0.26 -> 0.32)
-      const headlightPower = smoothstep(0.26, 0.32, p);
+      // Bright glowing headlight beams ignite as driver boards (0.24 -> 0.30)
+      const headlightPower = smoothstep(0.24, 0.3, p);
       auto.headlightMat.emissiveIntensity = lerp(0.2, 2.8, headlightPower);
       auto.lightConeMat.opacity = lerp(0.0, 0.28, headlightPower);
       auto.innerConeMat.opacity = lerp(0.0, 0.18, headlightPower);
 
       // Pulsing Mint-Green Live-Track Ring underneath the moving auto
-      const liveTrackPower = smoothstep(0.28, 0.34, p);
+      const liveTrackPower = smoothstep(0.26, 0.32, p);
       auto.liveTrackBaseMat.opacity = liveTrackPower * 0.55;
       const pulsePhase = (elapsed * 1.15) % 1;
       const ringScale = 1 + pulsePhase * 0.72;
@@ -1678,8 +1860,8 @@ export function ThreeAutoMapScene({
       auto.liveTrackPulseMat.opacity = liveTrackPower * (1 - pulsePhase) * 0.72;
 
       // 2. Animate 3D Auto Driver (standing -> walking -> seated)
-      const walkT = smoothstep(0.18, 0.28, p);
-      const boardT = smoothstep(0.28, 0.32, p);
+      const walkT = smoothstep(0.16, 0.26, p);
+      const boardT = smoothstep(0.26, 0.3, p);
 
       const standX = -1.68;
       const standZ = 0.28;
@@ -1693,18 +1875,22 @@ export function ThreeAutoMapScene({
       const driverY = lerp(0.0, 0.24, boardT);
       driver.driverGroup.position.set(driverX, driverY, driverZ);
 
-      if (p < 0.18) {
+      if (p < 0.16) {
         driver.driverGroup.rotation.y = -0.35;
-      } else if (p < 0.28) {
-        const turnToAuto = smoothstep(0.18, 0.21, p);
+      } else if (p < 0.26) {
+        const turnToAuto = smoothstep(0.16, 0.19, p);
         driver.driverGroup.rotation.y = lerp(-0.35, Math.PI / 2, turnToAuto);
       } else {
         driver.driverGroup.rotation.y = lerp(Math.PI / 2, 0, boardT);
       }
 
-      const isWalking = p > 0.18 && p < 0.28;
+      const isWalking = p > 0.16 && p < 0.26;
       const walkSwing = isWalking ? Math.sin(walkT * Math.PI * 6) * 0.7 : 0;
-      const idleBreath = p <= 0.18 ? Math.sin(elapsed * 2.4) * 0.04 : 0;
+      const idleBreath = p <= 0.16 ? Math.sin(elapsed * 2.4) * 0.04 : 0;
+
+      // Friendly head tilt while standing idle
+      driver.headGroup.rotation.y = p <= 0.16 ? Math.sin(elapsed * 1.3) * 0.14 : 0;
+      driver.headGroup.rotation.z = p <= 0.16 ? Math.sin(elapsed * 1.8) * 0.04 : 0;
 
       const seatedLegAngle = -1.25 * boardT;
       driver.leftLeg.rotation.x = lerp(walkSwing, seatedLegAngle, boardT);
@@ -1713,12 +1899,12 @@ export function ThreeAutoMapScene({
       const seatedArmAngle = -1.05 * boardT;
       driver.leftArm.rotation.x = lerp(-walkSwing * 0.8, seatedArmAngle, boardT);
       driver.rightArm.rotation.x = lerp(
-        p <= 0.18 ? -0.25 + idleBreath : walkSwing * 0.8,
+        p <= 0.16 ? -0.22 + idleBreath : walkSwing * 0.8,
         seatedArmAngle,
         boardT,
       );
       driver.bodyPivot.position.y =
-        lerp(0.62, 0.44, boardT) + Math.abs(walkSwing) * 0.04;
+        lerp(0.64, 0.45, boardT) + Math.abs(walkSwing) * 0.04;
 
       // 3. Animate Map Pins, Scan Ring, Arrival Ring & Waving School Flag
       const pinPulse = 1 + Math.sin(elapsed * 3.5) * 0.14;
@@ -1727,13 +1913,13 @@ export function ThreeAutoMapScene({
       school.destPin.pulseRing.scale.set(pinPulse, pinPulse, 1);
 
       const scanActive =
-        smoothstep(0.5, 0.54, p) * (1 - smoothstep(0.65, 0.69, p));
+        smoothstep(0.47, 0.5, p) * (1 - smoothstep(0.56, 0.6, p));
       scanRingMat.opacity = scanActive * (0.45 + 0.35 * Math.sin(elapsed * 6));
       const scanScale = 1 + ((elapsed * 0.9) % 1) * 0.55;
       scanRing.scale.set(scanScale, scanScale, 1);
       scanRing.position.y = 0.14 + Math.abs(Math.sin(elapsed * 3.2)) * 1.15;
 
-      const arrivalActive = smoothstep(0.88, 0.93, p);
+      const arrivalActive = smoothstep(0.84, 0.9, p);
       school.arrivalRingMat.opacity =
         arrivalActive * (0.42 + 0.32 * Math.sin(elapsed * 5));
       const arrScale = 1 + ((elapsed * 0.7) % 1) * 0.6;
@@ -1746,48 +1932,59 @@ export function ThreeAutoMapScene({
       });
 
       // Fade translucent 3D "Kid T" backdrop smoothly as the driver walks & starts the ride
-      const backdropAlpha = 1 - smoothstep(0.15, 0.3, p);
+      const backdropAlpha = 1 - smoothstep(0.14, 0.28, p);
       kidTBackdrop.mat.opacity = backdropAlpha;
       kidTBackdrop.mesh.visible = backdropAlpha > 0.01;
 
-      // 4. Mobile-Specific & Laptop Responsive Camera Choreography
+      // 4. Silky-Smooth Mobile & Laptop Responsive Camera Choreography
       const mobileFactor =
         currentAspect < 0.85 ? clamp((0.85 - currentAspect) / 0.4, 0, 1) : 0;
       const distScale = lerp(1.0, 1.28, mobileFactor);
       const elevBoost = lerp(0.0, 1.35, mobileFactor);
 
-      // Closer, prominent chase offsets on laptop; automatically pulled back on mobile portrait
+      // Continuous, unobstructed orbital offsets (zero harsh flips & zero building occlusion)
       const heroOffset = new THREE.Vector3(4.3 * distScale, 2.0 + elevBoost * 0.35, 5.4 * distScale);
       const boardOffset = new THREE.Vector3(3.5 * distScale, 2.7 + elevBoost * 0.45, 5.8 * distScale);
-      const isoDriveOffset = new THREE.Vector3(-5.0 * distScale, 7.6 + elevBoost, 9.2 * distScale);
+      const isoDriveOffset = new THREE.Vector3(-4.8 * distScale, 7.6 + elevBoost, 9.0 * distScale);
       const stop1Offset = new THREE.Vector3(-2.9 * distScale, 4.9 + elevBoost * 0.7, 6.2 * distScale);
-      // Step 5: Unobstructed elevated front-north drone angle over open parks (zero building occlusion!)
-      const cruiseOffset = new THREE.Vector3(4.2 * distScale, 8.6 + elevBoost, -7.4 * distScale);
-      const arrivalOffset = new THREE.Vector3(-5.0 * distScale, 5.8 + elevBoost * 0.85, 7.4 * distScale);
+      // Step 5: Smooth elevated front-3/4 sweeping angle (unobstructed & gentle orbital glide!)
+      const cruiseOffset = new THREE.Vector3(3.6 * distScale, 8.4 + elevBoost, 6.6 * distScale);
+      const arrivalOffset = new THREE.Vector3(-4.6 * distScale, 5.8 + elevBoost * 0.85, 7.2 * distScale);
 
-      if (p < 0.18) {
+      if (p < 0.16) {
         offset.copy(heroOffset);
-      } else if (p < 0.32) {
-        offset.lerpVectors(heroOffset, boardOffset, smoothstep(0.18, 0.32, p));
-      } else if (p < 0.5) {
-        offset.lerpVectors(boardOffset, isoDriveOffset, smoothstep(0.32, 0.44, p));
-      } else if (p < 0.68) {
-        offset.lerpVectors(isoDriveOffset, stop1Offset, smoothstep(0.5, 0.56, p));
-      } else if (p < 0.84) {
-        offset.lerpVectors(stop1Offset, cruiseOffset, smoothstep(0.68, 0.74, p));
+      } else if (p < 0.3) {
+        offset.lerpVectors(heroOffset, boardOffset, smoothstep(0.16, 0.3, p));
+      } else if (p < 0.48) {
+        offset.lerpVectors(boardOffset, isoDriveOffset, smoothstep(0.3, 0.44, p));
+      } else if (p < 0.58) {
+        offset.lerpVectors(isoDriveOffset, stop1Offset, smoothstep(0.48, 0.56, p));
+      } else if (p < 0.8) {
+        offset.lerpVectors(stop1Offset, cruiseOffset, smoothstep(0.58, 0.72, p));
       } else {
-        offset.lerpVectors(cruiseOffset, arrivalOffset, smoothstep(0.84, 0.94, p));
+        offset.lerpVectors(cruiseOffset, arrivalOffset, smoothstep(0.8, 0.94, p));
       }
 
-      camPos.copy(autoPos).add(offset);
-      camera.position.copy(camPos);
+      targetCamPos.copy(autoPos).add(offset);
 
-      // Center framing cleanly; on mobile portrait shift look slightly down so auto sits above bottom pill
+      // Center framing cleanly; on mobile portrait shift look slightly down so auto sits above step card
       heroLookShift.set(0.0, 1.05 - mobileFactor * 0.25, 0.85);
       mapLookShift.set(1.25, 0.55 - mobileFactor * 0.2, -0.25);
-      const lookMix = smoothstep(0.28, 0.42, p);
-      camLook.copy(autoPos).add(heroLookShift.lerp(mapLookShift, lookMix));
-      camera.lookAt(camLook);
+      const lookMix = smoothstep(0.26, 0.42, p);
+      targetCamLook.copy(autoPos).add(heroLookShift.lerp(mapLookShift, lookMix));
+
+      // Gimbal-style exponential damping for buttery-smooth angle transitions
+      if (!camInitialized) {
+        currentCamPos.copy(targetCamPos);
+        currentCamLook.copy(targetCamLook);
+        camInitialized = true;
+      } else {
+        currentCamPos.lerp(targetCamPos, 0.085);
+        currentCamLook.lerp(targetCamLook, 0.095);
+      }
+
+      camera.position.copy(currentCamPos);
+      camera.lookAt(currentCamLook);
 
       renderer.render(scene, camera);
     };

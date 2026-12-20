@@ -19,46 +19,46 @@ const PHASES: JourneyPhase[] = [
     title: 'Regular Auto Driver. Linked Once.',
     subtitle: 'Scroll to watch Ravi board & start your daily route',
     start: 0.0,
-    end: 0.18,
+    end: 0.16,
   },
   {
     id: 1,
     number: '02',
     title: 'Driver Boards & Starts Daily Ride',
     subtitle: 'Headlights on · Instant Parent start notification',
-    start: 0.18,
-    end: 0.32,
+    start: 0.16,
+    end: 0.3,
   },
   {
     id: 2,
     number: '03',
     title: '2-Minute Live Stop Countdown',
     subtitle: 'Approaching Stop 1 · Maple Residency Gate',
-    start: 0.32,
-    end: 0.5,
+    start: 0.3,
+    end: 0.48,
   },
   {
     id: 3,
     number: '04',
     title: 'Student ID Card Scan at Pickup',
     subtitle: 'Verified pickup time & GPS location sent to Parent',
-    start: 0.5,
-    end: 0.68,
+    start: 0.48,
+    end: 0.58,
   },
   {
     id: 4,
     number: '05',
     title: 'Live Map & Driving Speed',
     subtitle: 'Transparent real-time GPS along the daily route',
-    start: 0.68,
-    end: 0.84,
+    start: 0.58,
+    end: 0.8,
   },
   {
     id: 5,
     number: '06',
     title: 'Safe Drop-off at School Campus',
     subtitle: 'Same effortless flow repeats for the afternoon return',
-    start: 0.84,
+    start: 0.8,
     end: 1.0,
   },
 ];
@@ -134,7 +134,7 @@ export function ScrollJourneyStage() {
     <section
       id="how-it-works"
       ref={containerRef}
-      className="relative min-h-[560vh] bg-gradient-to-b from-[#FAF7FD] via-white to-[#F7F4FC]"
+      className="relative min-h-[380vh] bg-gradient-to-b from-[#FAF7FD] via-white to-[#F7F4FC]"
     >
       {/* Full-Viewport Sticky 3D Stage — 100% Open Center for the 3D Auto Ride */}
       <div className="sticky top-16 h-[calc(100dvh-4rem)] w-full overflow-hidden">
