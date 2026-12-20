@@ -1,36 +1,18 @@
-# Admin / School Panel — Backend API
+# Kid T Operations API Boundary
 
-Backend service for the Kid T Admin / School Panel. It may share approved domain services and data contracts with the parent and driver applications, but must enforce authorization centrally.
+**Status:** Planned logical module. This folder currently contains documentation only. Do not assume it is a separately deployable service.
 
-## Responsibilities
-- Admin/school authentication and session lifecycle.
-- Organization, role, and permission enforcement.
-- Operational APIs for approved child/guardian, driver, vehicle, route, journey, and assignment workflows.
-- Journey status and pickup/drop event access.
-- Audit logging for sensitive administrative actions.
-- Integration with approved notification and real-time delivery components.
+## Purpose
+Provide role-protected operations capabilities through the shared Kid T backend: driver and auto verification, ride operations, exception/support workflows, authorized monitoring and audit.
 
-## Suggested module boundaries
-- auth/
-- organizations/
-- users-and-roles/
-- children-and-guardians/
-- drivers-and-verification/
-- vehicles/
-- routes-and-schedules/
-- journeys/
-- assignments/
-- notifications/
-- audit/
+## Architecture
+Prefer a modular NestJS backend initially. Implement this as a module/boundary in the shared API unless an approved architecture decision justifies a separate deployment. Do not duplicate domain rules or authorization logic.
 
-These are logical boundaries only. Final API contracts, persistence model, and module ownership must be agreed before implementation.
+## Security
+- Enforce staff roles and resource-level permissions server-side.
+- Audit sensitive child and location reads.
+- Minimize returned personal/location data.
+- Record verification decisions with reviewer, reason and timestamp.
+- Never expose production secrets or private credentials.
 
-## Technology
-Framework, database, ORM, transport protocol, and deployment are not selected yet. Do not assume a stack from another project.
-
-## Security requirements
-- Enforce resource-level authorization on every endpoint.
-- Verify school/organization scope server-side.
-- Minimize child and precise-location data returned.
-- Validate and audit sensitive changes.
-- Never commit credentials, private keys, or production environment files.
+See docs/production/end-to-end-production-specification.md and docs/engineering/admin-panel.md.
