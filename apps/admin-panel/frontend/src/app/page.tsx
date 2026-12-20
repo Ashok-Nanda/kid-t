@@ -26,18 +26,18 @@ export default function LandingPage() {
     <div className="min-h-screen bg-white text-slate-900">
       {/* Sticky Navi-Themed Top Navbar */}
       <header className="sticky top-0 z-50 border-b border-[#E5E7EB] bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Link href="/" className="flex items-center gap-2.5">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <Link href="/" className="flex min-w-0 items-center gap-2.5">
             <img
               src="/kid-t-logo.svg"
               alt="Kid T logo"
-              className="h-9 w-9 rounded-xl shadow-sm"
+              className="h-9 w-9 shrink-0 rounded-xl shadow-sm"
             />
-            <div className="leading-tight">
-              <span className="text-lg font-extrabold tracking-tight text-[#26043A]">
+            <div className="min-w-0 leading-tight">
+              <span className="text-base font-extrabold tracking-tight text-[#26043A] sm:text-lg">
                 Kid T
               </span>
-              <span className="block text-[10px] font-bold tracking-wide text-[#059669]">
+              <span className="block truncate text-[10px] font-bold tracking-wide text-[#059669]">
                 Trust. Track. Transparency.
               </span>
             </div>
@@ -64,12 +64,12 @@ export default function LandingPage() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <a
               href="http://127.0.0.1:8081"
               target="_blank"
               rel="noreferrer"
-              className="hidden rounded-full border border-[#E5E7EB] bg-[#E6FBF0] px-3.5 py-2 text-xs font-bold text-[#059669] transition hover:bg-[#d2f7e4] sm:inline-flex"
+              className="hidden min-h-[40px] items-center rounded-full border border-[#E5E7EB] bg-[#E6FBF0] px-4 py-2 text-xs font-bold text-[#059669] transition hover:bg-[#d2f7e4] sm:inline-flex"
             >
               Parent App
             </a>
@@ -77,13 +77,13 @@ export default function LandingPage() {
               href="http://127.0.0.1:8082"
               target="_blank"
               rel="noreferrer"
-              className="hidden rounded-full border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-bold text-[#26043A] transition hover:bg-[#F3E8FF] lg:inline-flex"
+              className="hidden min-h-[40px] items-center rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-bold text-[#26043A] transition hover:bg-[#F3E8FF] lg:inline-flex"
             >
               Driver App
             </a>
             <Link
               href="/panel"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#26043A] px-4 py-2 text-xs font-bold text-white shadow-plum transition hover:bg-[#380954]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#26043A] px-4 py-2 text-xs font-bold text-white shadow-plum transition hover:bg-[#380954]"
             >
               Operations Panel
             </Link>
@@ -97,7 +97,7 @@ export default function LandingPage() {
       {/* One-Time Setup & Zero-Booking Daily Rides Explainer */}
       <section
         id="one-time-setup"
-        className="border-t border-[#E5E7EB] bg-white py-20"
+        className="border-t border-[#E5E7EB] bg-white py-14 sm:py-20"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
@@ -105,7 +105,7 @@ export default function LandingPage() {
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A855F7]/30 bg-[#F3E8FF] px-3.5 py-1 text-xs font-bold text-[#26043A]">
                 No Daily Booking · No Per-Ride Driver Accept
               </span>
-              <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#26043A] sm:text-4xl">
+              <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-[#26043A] sm:text-4xl">
                 Set Up Once.{' '}
                 <span className="text-[#00C853]">Effortless Daily Rides</span>{' '}
                 Every Morning &amp; Return.
@@ -117,12 +117,12 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
               <a
                 href="http://127.0.0.1:8081"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#26043A] px-5 py-2.5 text-xs font-bold text-white shadow-plum transition hover:bg-[#380954]"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#26043A] px-5 py-2.5 text-xs font-bold text-white shadow-plum transition hover:bg-[#380954] sm:w-auto"
               >
                 Open Parent App →
               </a>
@@ -130,7 +130,7 @@ export default function LandingPage() {
                 href="http://127.0.0.1:8082"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#26043A]/20 bg-white px-5 py-2.5 text-xs font-bold text-[#26043A] transition hover:bg-[#F3E8FF]"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-[#26043A]/20 bg-white px-5 py-2.5 text-xs font-bold text-[#26043A] transition hover:bg-[#F3E8FF] sm:w-auto"
               >
                 Open Driver App
               </a>
@@ -138,7 +138,7 @@ export default function LandingPage() {
           </div>
 
           {/* 3-Step One-Time Setup Cards */}
-          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:mt-10 sm:gap-5 md:grid-cols-3">
             {[
               {
                 step: '01',
@@ -202,7 +202,7 @@ export default function LandingPage() {
               </div>
               <Link
                 href="/panel"
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#00C853] px-6 py-3 text-xs font-extrabold text-white shadow-mint transition hover:bg-[#10B981]"
+                className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[#00C853] px-6 py-3 text-xs font-extrabold text-white shadow-mint transition hover:bg-[#10B981] lg:w-auto"
               >
                 Explore Operations Panel →
               </Link>
@@ -214,14 +214,14 @@ export default function LandingPage() {
       {/* Safety & Transparency Architecture Section */}
       <section
         id="safety"
-        className="border-t border-[#E5E7EB] bg-[#F8F9FB] py-20"
+        className="border-t border-[#E5E7EB] bg-[#F8F9FB] py-14 sm:py-20"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6FBF0] px-3.5 py-1 text-xs font-bold text-[#059669]">
               Trust. Track. Transparency.
             </span>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#26043A]">
+            <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-[#26043A] sm:text-3xl">
               Designed Around Parent Peace of Mind
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
@@ -274,10 +274,10 @@ export default function LandingPage() {
       </section>
 
       {/* Refer & Earn Subscription Points Showcase (Navi Lavender + Gold Coins) */}
-      <section id="refer-earn" className="border-t border-[#E5E7EB] bg-white py-20">
+      <section id="refer-earn" className="border-t border-[#E5E7EB] bg-white py-14 sm:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="relative overflow-hidden rounded-3xl border border-[#A855F7]/40 bg-gradient-to-br from-[#F3E8FF] via-[#EDE9FE] to-white p-8 shadow-card-hover sm:p-12">
-            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+          <div className="relative overflow-hidden rounded-3xl border border-[#A855F7]/40 bg-gradient-to-br from-[#F3E8FF] via-[#EDE9FE] to-white p-5 shadow-card-hover sm:p-10 lg:p-12">
+            <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
               {/* Left Promo Copy */}
               <div className="lg:col-span-7">
                 <div className="inline-flex items-center gap-2 rounded-full border border-[#F59E0B]/40 bg-amber-50 px-3.5 py-1 text-xs font-extrabold text-amber-800">
@@ -287,7 +287,7 @@ export default function LandingPage() {
                   Refer &amp; Earn Subscription Points
                 </div>
 
-                <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-[#26043A] sm:text-4xl">
+                <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-[#26043A] sm:text-4xl">
                   Invite Fellow Parents.{' '}
                   <span className="text-[#059669]">Earn +500 Points</span>{' '}
                   on Subscription.
@@ -349,25 +349,25 @@ export default function LandingPage() {
                     </span>
                   </div>
 
-                  <div className="mt-5 rounded-2xl bg-[#26043A] p-5 text-white">
+                  <div className="mt-5 rounded-2xl bg-[#26043A] p-4 text-white sm:p-5">
                     <p className="text-[11px] font-medium text-purple-200">
                       Your Sample Referral Code
                     </p>
-                    <div className="mt-2 flex items-center justify-between gap-3">
-                      <span className="font-mono text-2xl font-extrabold tracking-wider text-[#FACC15]">
+                    <div className="mt-2 flex items-center justify-between gap-2.5">
+                      <span className="truncate font-mono text-xl font-extrabold tracking-wider text-[#FACC15] sm:text-2xl">
                         KIDT-SAFE500
                       </span>
                       <button
                         type="button"
                         onClick={handleCopyReferral}
-                        className="rounded-full bg-[#00C853] px-4 py-1.5 text-xs font-bold text-white shadow-mint transition hover:bg-[#10B981]"
+                        className="inline-flex min-h-[40px] shrink-0 items-center rounded-full bg-[#00C853] px-4 py-1.5 text-xs font-bold text-white shadow-mint transition hover:bg-[#10B981]"
                       >
                         {copiedCode ? 'Copied ✓' : 'Copy'}
                       </button>
                     </div>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between rounded-2xl border border-[#E5E7EB] bg-[#FAF8FD] px-4 py-3 text-xs">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E5E7EB] bg-[#FAF8FD] px-4 py-3 text-xs">
                     <span className="font-semibold text-slate-600">
                       Auto-Applied Discount
                     </span>
@@ -380,7 +380,7 @@ export default function LandingPage() {
                     href="http://127.0.0.1:8081"
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#26043A] py-3 text-xs font-bold text-white shadow-plum transition hover:bg-[#380954]"
+                    className="mt-5 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#26043A] py-3 text-xs font-bold text-white shadow-plum transition hover:bg-[#380954]"
                   >
                     Open Parent App to Refer Friends
                     <ExternalLinkIcon className="h-3.5 w-3.5" />
@@ -411,10 +411,10 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
             <Link
               href="/panel"
-              className="rounded-full bg-[#00C853] px-4 py-2 text-white transition hover:bg-[#10B981]"
+              className="inline-flex min-h-[40px] items-center rounded-full bg-[#00C853] px-4 py-2 text-white transition hover:bg-[#10B981]"
             >
               Operations Panel
             </Link>
@@ -422,7 +422,7 @@ export default function LandingPage() {
               href="http://127.0.0.1:8081"
               target="_blank"
               rel="noreferrer"
-              className="rounded-full border border-white/20 px-4 py-2 text-purple-100 transition hover:bg-white/10"
+              className="inline-flex min-h-[40px] items-center rounded-full border border-white/20 px-4 py-2 text-purple-100 transition hover:bg-white/10"
             >
               Parent App
             </a>
@@ -430,7 +430,7 @@ export default function LandingPage() {
               href="http://127.0.0.1:8082"
               target="_blank"
               rel="noreferrer"
-              className="rounded-full border border-white/20 px-4 py-2 text-purple-100 transition hover:bg-white/10"
+              className="inline-flex min-h-[40px] items-center rounded-full border border-white/20 px-4 py-2 text-purple-100 transition hover:bg-white/10"
             >
               Driver App
             </a>
@@ -438,7 +438,7 @@ export default function LandingPage() {
               href="http://127.0.0.1:3000/api/docs"
               target="_blank"
               rel="noreferrer"
-              className="rounded-full border border-white/20 px-4 py-2 text-purple-100 transition hover:bg-white/10"
+              className="inline-flex min-h-[40px] items-center rounded-full border border-white/20 px-4 py-2 text-purple-100 transition hover:bg-white/10"
             >
               Swagger API Docs
             </a>
