@@ -166,3 +166,34 @@ Before using this guide, confirm what the operator means by "Nyan Medium":
 - Whether it has a multi-agent/team feature and repository write permissions.
 
 This guide intentionally does not invent platform-specific buttons, commands or agent-launch syntax. Once the exact platform is confirmed, add a short platform-specific setup section without changing the product requirements above.
+
+
+## 13. Product-owner experience: preview-first, no backend knowledge required
+
+The Human Product Owner does not need to understand backend configuration, database internals, API implementation details or agent mechanics to review progress. The orchestrator owns those technical details and explains only decisions or approvals that genuinely require the Product Owner.
+
+The working priority is the product experience:
+1. Build the Parent App as the first visible, runnable application.
+2. Provide a genuine emulator/device preview with screenshots or a short recording at each review milestone. A design mockup or static screenshot alone is not proof that the app runs.
+3. Make every preview navigable and label unfinished controls or flows honestly.
+4. Show the Product Owner what changed, what can be tried, what is not ready, and any decision needed in plain language.
+5. Continue implementation, integration, testing and defect fixing after each preview. A preview is a review checkpoint, not permission to stop or a claim of completion.
+6. Do not ask the Product Owner to inspect backend code or configure technical services unless a specific access/secret/product decision is required. Explain the exact action and why it is needed.
+
+## 14. Preview and acceptance gates
+
+Use these visible milestones for the Parent App:
+
+- **P0 — First boot:** A real Flutter app launches on an emulator or device. Provide build/run evidence and a screenshot.
+- **P1 — Navigable UI:** Parent can move through the agreed initial screens; loading, empty, error and offline states are visible and testable.
+- **P2 — Connected journey:** Approved backend integration works for the completed flows; show success and failure cases using test accounts/data.
+- **P3 — QA preview:** QA has exercised the acceptance criteria, defects are listed, and fixed defects have regression evidence.
+- **P4 — Release candidate:** Security/privacy review, integration tests, accessibility/usability checks and release gates are reported. Production deployment still requires explicit human approval.
+
+At every gate, provide a preview artifact and a short plain-language report. If a mobile preview URL is unavailable, provide an emulator/device recording or screenshots plus reproducible run instructions. Never substitute a web-only mockup for the actual Flutter app.
+
+## 15. Work continuity and honest stopping rules
+
+Keep progressing through bounded implementation and review cycles while the Antigravity task/session is actively running and has the required permissions and resources. Before a run ends, save repository changes, update issues, record test results and write a resume checkpoint. If the platform stops, loses access, reaches a limit or needs human input, report the exact reason and the next action. Do not promise that agents will run forever or continue in the background after the platform has stopped.
+
+Use the model currently selected by the operator in Antigravity (reported by the operator as Gemini Nyan Medium). Do not change the model or invent a model identifier. The project requirements and acceptance criteria—not the model brand or agent roster—are the source of truth.
