@@ -1,31 +1,57 @@
-# User Journeys — Initial Outline
+# Kid T — User Journeys
 
-These are high-level outlines, not final screen specifications.
+**Scope:** Parent, Child passenger workflow, Auto Driver and internal Operations staff. No school or school-transport workflow.
 
 ## Parent / guardian
-1. Sign in.
-2. Access only a child profile for which the guardian is authorized.
-3. Open the active journey.
-4. View journey status and, when available, current location.
-5. Receive pickup and drop/arrival updates.
-6. Understand whether location/status is current or delayed.
+1. Register or sign in and verify contact details.
+2. Complete parent profile.
+3. Add one or more child profiles.
+4. Add and validate pickup/drop-off addresses.
+5. Select a child and request/schedule a ride using approved options.
+6. See driver matching and assignment status.
+7. Review assigned driver and auto details.
+8. Receive driver-arrival and verified pickup updates.
+9. Track the active ride with clear location freshness.
+10. Receive verified handover/completion update.
+11. Review ride history or report an issue.
 
-Open decisions: child linking, multiple guardians, notification preferences, account recovery, support/reporting.
+## Child passenger workflow
+1. Parent creates and manages the child profile.
+2. Parent selects the child for an authorized ride.
+3. Backend attaches the child to the ride after guardian and policy validation.
+4. Assigned driver sees only the minimum trip information needed.
+5. Driver performs the approved pickup verification.
+6. Parent receives the server-confirmed pickup event.
+7. Driver performs the approved handover verification at destination.
+8. Parent receives the server-confirmed handover event.
 
-## Driver
-1. Sign in.
-2. Complete the required identity/eligibility verification.
-3. View an assigned journey.
-4. Start the journey under the approved workflow.
-5. Share location while the journey is active and authorized.
-6. Record or transmit pickup and drop events.
+The child does not have a separate app/login in the initial release.
 
-Open decisions: document checks, vehicle checks, passenger manifest, route assignment, offline operation, incident handling.
+## Auto driver
+1. Register and verify contact details.
+2. Submit identity, driving licence and auto-rickshaw information/documents.
+3. Wait for operations review; resolve any resubmission request.
+4. Access ride requests only after approval and eligibility checks.
+5. Review and accept/decline a ride.
+6. Navigate to pickup and record arrival.
+7. Verify the correct child and confirm pickup.
+8. Share location during the authorized trip window.
+9. Reach destination and verify authorized handover.
+10. Complete ride and view trip history.
+11. Report delays, absent child, breakdown, GPS/network problems or safety issues.
 
-## School / transport operator
-1. Sign in with an authorized role.
-2. View operational information allowed by that role.
-3. Review journey and pickup/drop status.
-4. Handle exceptions through a workflow to be designed.
+## Kid T operations staff
+1. Sign in with assigned role and permissions.
+2. Review driver/vehicle verification submissions.
+3. Approve, reject or request resubmission with reason and audit trail.
+4. Monitor authorized active rides and operational exceptions.
+5. Support parent/driver requests and record resolution.
+6. Review audit history and privacy-safe operational reports.
 
-Open decisions: organization setup, staff roles, driver/vehicle management, routes, assignments, reports, audit logs, escalation.
+## Journey rules
+- Every state change is validated by the backend.
+- Parents see only authorized children/rides; drivers see only assigned ride data.
+- Live location is restricted to the approved ride window.
+- Stale/offline location must be labelled accurately.
+- Pickup and handover are not complete until approved verification succeeds.
+- Matching, pricing, cancellation, emergency and retention policies remain pending until approved.
