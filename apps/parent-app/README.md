@@ -1,15 +1,31 @@
-# Kid T Parent App
+# Kid T Parent App — UI Preview
 
-**Status:** Planned application surface. This folder currently contains documentation only, not a completed Flutter app.
+This branch adds the first runnable Flutter UI preview for the Parent App.
 
-## Purpose
-A parent-facing mobile app for account access, child profiles, saved addresses, ride requests, assigned auto-driver details, authorized live trip tracking, pickup and handover notifications, ride history and support.
+## Brand direction
+- Primary: Fresh Teal `#0D9488`
+- Secondary: Orange `#F59E0B`
+- Background: `#F8FAFC`
+- Text: `#1E293B`
+- Tagline: **Trust. Track. Transparency.**
 
-## Required implementation
-See the Parent App section in docs/production/end-to-end-production-specification.md and docs/product/parent-and-driver-screen-flows.md.
+## Included in this preview
+- Home dashboard and upcoming ride card
+- Child profile list
+- Rides and recent activity
+- Parent profile, saved-address entry point, notifications, help and privacy entry points
+- Bottom navigation and responsive Material 3 styling
+- Explicit demo-only notices for simulated interactions and data
 
-## Target technology
-Flutter and Dart, subject to project-owner approval.
+## Run locally
+From `apps/parent-app`:
 
-## Completion evidence
-A clean Flutter build, implemented screen inventory, real backend integration, persistence, loading/empty/error/offline states, automated tests and a complete staging ride demonstration. This README or a mockup is not evidence of implementation.
+```bash
+flutter pub get
+flutter run
+```
+
+## Preview boundary
+This is a UI-only demo with synthetic sample information. Authentication, backend APIs, live GPS, driver assignment, notifications and real ride actions are not connected. Tapping unfinished actions displays a preview notice rather than pretending a real operation succeeded.
+
+Use the feature branch `feature/parent-app-demo-preview`. Merge only after local Flutter analysis and emulator/device review.
