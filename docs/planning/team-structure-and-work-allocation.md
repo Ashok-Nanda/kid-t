@@ -1,190 +1,108 @@
-# Kid T — Team Structure and Work Allocation
+# Kid T — Human Team and AI Workstream Allocation
 
-**Status:** Proposed team plan. No individual names, GitHub accounts, hiring commitments or delivery dates have been assigned. The project owner must map people to these role slots.
+**Status:** Proposed role plan. No individual names, GitHub usernames, hiring commitments or delivery dates are assigned. AI-agent operating roles are defined separately in [Agent Roles and Orchestration](../agents/agent-team-and-orchestration.md).
 
-## 1. Team structure
+## 1. Product scope
 
-| Team / role slot | Primary ownership | Main outputs |
+Parallel delivery covers:
+- Parent App (Flutter).
+- Child passenger workflow across Parent App, Driver App and backend; no standalone child app initially.
+- Auto Driver App (Flutter).
+- Kid T internal Operations Panel (responsive web).
+- Shared backend, database, real-time and notification services.
+- UI/UX, QA, Security/Privacy, DevOps and documentation.
+
+School management, school buses, school vans, school-admin workflows and school ERP are out of scope.
+
+## 2. Human role slots
+
+| Role | Primary ownership | Reports to |
 |---|---|---|
-| Product Owner (1) | Product decisions, priorities, acceptance and scope | Approved MVP, decisions, acceptance criteria |
-| Project Manager / Business Analyst (1) | Delivery coordination, requirements, dependencies and risks | Backlog, sprint plan, status and decision log |
-| UI/UX Designer (1) | Parent, Driver and Admin user experience | Flows, wireframes, design system and approved screens |
-| Backend/API Engineers (2) | NestJS modules, API contracts, authorization, database and real-time services | APIs, migrations, tests, OpenAPI docs |
-| Flutter Engineers (2) | Parent App and Driver App | Mobile features, GPS, notifications, app tests |
-| Admin Web Engineer (1) | Next.js Admin / School Panel frontend | Admin screens, forms, dashboards and API integration |
-| QA Engineer (1) | Test strategy, automation, regression and release verification | Test cases, automated suites, defect reports and sign-off |
-| DevOps / Platform Engineer (1, shared initially) | Environments, CI/CD, monitoring, backups and deployment | Infrastructure, pipelines, alerts and runbooks |
-| Security / Privacy Reviewer (shared specialist) | Threat model, access control, encryption and privacy review | Security findings, risk sign-off and remediation tracking |
-| School / Transport Operations Representative (1, part-time) | Validate real operating procedures and exception handling | Operational rules, pilot feedback and workflow approval |
+| Product Owner | Scope, business rules, child-safety decisions, priorities and acceptance | Project sponsor |
+| Project Manager / Business Analyst | Backlog, dependencies, delivery coordination and decision log | Product Owner |
+| UI/UX Designer | Screen flows, design system, high-fidelity screens and prototypes | Product Owner |
+| Backend Lead | NestJS architecture, APIs, authorization, state machine and database | Technical Lead / Product Owner |
+| Parent App Engineer | Parent Flutter app and integration | Mobile Lead |
+| Driver App Engineer | Auto Driver Flutter app and integration | Mobile Lead |
+| Operations Panel Engineer | Internal responsive web panel | Technical Lead |
+| QA Lead | Test strategy, automation, regression and release sign-off | Product Owner |
+| DevOps / Platform Engineer | CI/CD, staging, secrets, monitoring, backups and rollback | Technical Lead |
+| Security / Privacy Reviewer | Child data, guardian authorization, GPS and access-control review | Product Owner |
+| Operations Representative | Driver verification and real-world ride/exception process validation | Product Owner |
 
-**Suggested full delivery capacity:** 10 core role slots plus shared specialist review. This is a role plan, not a claim that these people are already hired or available. For a smaller team, combine roles only where workload permits; do not remove QA or independent security review for child/location-sensitive features.
+Roles may be combined in a small team only when workload and independent review remain adequate. QA and security review must not be removed for convenience.
 
-## 2. Workstream ownership
+## 3. Parallel workstream ownership
 
-| Workstream | Accountable role | Supporting roles |
+| Workstream | Accountable owner | Supporting roles |
 |---|---|---|
-| Product scope and MVP | Product Owner | PM/BA, Operations |
-| Requirements and user journeys | PM/BA | Product Owner, Designer, Operations |
-| Brand and UI/UX | UI/UX Designer | Product Owner, all app leads |
-| Backend architecture and APIs | Backend Lead | Backend Engineer, DevOps, Security |
-| Identity, roles and guardian-child access | Backend Lead | Security Reviewer, QA |
-| Driver verification | Backend Lead | Admin Engineer, Operations, QA |
-| Journey, route and assignment | Backend Lead | Admin Engineer, Flutter Engineers, Operations |
-| Live GPS and real-time delivery | Backend Lead | Driver Flutter Engineer, Parent Flutter Engineer, DevOps, QA |
-| Parent App | Flutter Lead | Designer, Backend, QA |
-| Driver App | Flutter Lead | Backend, Operations, QA |
-| Admin / School Panel frontend | Admin Web Engineer | Designer, Backend, QA |
-| Admin API/admin workflows | Backend Lead | Admin Web Engineer, QA |
-| Database and data protection | Backend Lead | Security Reviewer, DevOps |
-| Test automation and release quality | QA Lead | All engineering leads |
-| CI/CD, environments and monitoring | DevOps Lead | Backend Lead, QA |
-| Pilot operations and support | Operations Representative | Product Owner, PM/BA, QA |
+| Product scope and acceptance | Product Owner | PM/BA, Operations |
+| Parent/child journeys | PM/BA | Product Owner, Designer, Backend, QA |
+| Driver onboarding and verification policy | Product Owner | Operations, Backend, Security |
+| UX system and screen design | UI/UX Designer | Parent/Driver/Panel engineers, QA |
+| Backend APIs and ride state machine | Backend Lead | Data, DevOps, Security, QA |
+| Parent App | Parent App Engineer | Designer, Backend, QA |
+| Auto Driver App | Driver App Engineer | Designer, Backend, Operations, QA |
+| Operations Panel | Operations Panel Engineer | Designer, Backend, Security, QA |
+| Database and migrations | Backend Lead | Data Engineer, Security, DevOps |
+| End-to-end and regression tests | QA Lead | All engineering owners |
+| CI/CD and environments | DevOps Lead | Backend, QA, Security |
+| Privacy/security review | Security Reviewer | Backend, QA, Product Owner |
+| Pilot operations | Operations Representative | Product Owner, PM/BA, QA |
 
-## 3. Delivery slots and sequence
+## 4. Delivery gates
 
-Dates and sprint lengths are deliberately not fixed until team capacity and MVP scope are confirmed. Use these as ordered work slots; a later slot starts when its entry criteria are met.
+### Gate 0 — Product decisions
+Confirm MVP, guardian-child authorization, driver eligibility, pickup verification, handover verification, ride states, exceptions and location policy.
 
-### Slot 0 — Discovery and decisions
-**Lead:** Product Owner + PM/BA  
-**Support:** Designer, Operations, Security
+### Gate 1 — UX and architecture
+Approve information architecture, complete screen inventory, high-fidelity designs, API contracts, data model, threat model and test plan.
 
-- Confirm target operating model and MVP.
-- Confirm guardian consent and child-linking rules.
-- Define driver verification and handover policy.
-- Define journey states and exception handling.
-- Confirm stack, privacy classification and launch geography.
+### Gate 2 — Foundation
+Clean builds, CI, staging, authentication, roles, migrations, synthetic test data and observability.
 
-**Exit gate:** Owner-approved requirements, user journeys, open-decision log and MVP acceptance criteria.
+### Gate 3 — Parallel app development
+Parent App, Driver App, Operations Panel and backend proceed concurrently against approved contracts. QA and security test continuously.
 
-### Slot 1 — UX and architecture
-**Lead:** Designer + Backend Lead  
-**Support:** Product Owner, Flutter Lead, Admin Engineer, QA, DevOps, Security
+### Gate 4 — Integrated vertical journey
+Demonstrate parent request → driver acceptance → verified pickup → live tracking → verified handover → parent completion.
 
-- Design Parent, Driver and Admin user flows.
-- Define API contracts and conceptual-to-physical data model.
-- Define tenant isolation, authorization and encryption design.
-- Define environment and deployment plan.
-- Create test strategy and architecture decision records.
-
-**Exit gate:** Approved wireframes, API contract baseline, data model proposal and threat model.
-
-### Slot 2 — Engineering foundation
-**Lead:** Backend Lead + DevOps Lead  
-**Support:** All engineering leads, QA
-
-- Establish app/service project scaffolds.
-- Configure CI, lint, type checks and test runners.
-- Configure development/staging environments and secrets handling.
-- Implement authentication, sessions, organization roles and audit foundation.
-- Add database migration workflow and synthetic seed data.
-
-**Exit gate:** Reproducible builds, passing baseline CI and reviewed authentication/authorization foundation.
-
-### Slot 3 — Core transport operations
-**Lead:** Backend Lead + Admin Web Engineer  
-**Support:** Flutter Engineers, QA, Operations
-
-- Organization, guardian-child and driver records.
-- Driver verification review.
-- Vehicle, route, stop and schedule management.
-- Journey creation, passenger membership and assignment.
-- Admin workflows and audit trail.
-
-**Exit gate:** Admin can configure and assign a test journey using synthetic data with authorization tests passing.
-
-### Slot 4 — Mobile journey experience
-**Lead:** Flutter Lead  
-**Support:** Backend, Designer, QA, Operations
-
-- Parent journey status and authorized child view.
-- Driver assigned-journey view and start/end actions.
-- GPS permissions, background behavior and freshness indicators.
-- Pickup/drop event workflows and parent notifications.
-- Offline retry and duplicate-event protection.
-
-**Exit gate:** End-to-end test journey works on supported test devices; stale/offline states and access boundaries are verified.
-
-### Slot 5 — Quality, safety and pilot
-**Lead:** QA Lead + Security Reviewer  
-**Support:** Product Owner, Operations, all engineering leads
-
-- Functional, integration, device and regression tests.
-- Cross-tenant and cross-child authorization tests.
-- GPS, battery, network loss and notification testing.
-- Security/privacy review and remediation.
-- Pilot runbooks, incident escalation and support training.
-
-**Exit gate:** Product Owner accepts pilot criteria; critical security/safety defects are closed; operational owners are ready.
-
-### Slot 6 — Production readiness and launch
-**Lead:** Product Owner + DevOps Lead  
-**Support:** QA, Backend Lead, Operations, Security
-
-- Production deployment and backup-restore verification.
-- Monitoring, alerts, support and incident response.
-- Release notes, rollback/forward-fix plan and app-store release process.
-- Controlled rollout and post-launch review.
-
-**Exit gate:** Production readiness checklist approved and rollback path tested.
-
-## 4. Suggested sprint planning rules
-
-- Plan work in short iterations (for example, two-week sprints) only after actual team availability is known.
-- Every backlog item has one accountable owner, a reviewer, acceptance criteria, dependencies and test evidence.
-- Break work into independently reviewable tasks; avoid assigning one feature to multiple accountable owners.
-- Backend publishes/updates API contracts before client integration begins.
-- QA participates during design and implementation, not only at the end.
-- Security review is mandatory for identity, child data, guardian access, driver verification, GPS, pickup/drop, encryption and admin permissions.
-- Track blocked work explicitly; do not mark a task complete while its acceptance criteria are unmet.
+### Gate 5 — Quality and release readiness
+All agreed requirements pass, critical/high security and safety defects are closed, exception flows are tested, backup/restore and rollback are rehearsed, and Product Owner approves pilot.
 
 ## 5. Work item template
 
-For each GitHub issue, include:
-- **Title:** action and feature area.
-- **Workstream:** Product / Design / Backend / Parent App / Driver App / Admin / QA / DevOps / Security / Operations.
-- **Owner:** one named person after team assignment.
-- **Reviewer:** relevant lead or reviewer.
-- **Priority:** P0 / P1 / P2 / P3.
-- **Dependencies:** linked issues or API/design decisions.
-- **Acceptance criteria:** observable outcomes.
-- **Testing:** required unit/integration/device/security checks.
-- **Risk/data classification:** note child, guardian, identity or location data impact.
-- **Estimate:** team-agreed estimate; do not guess before scope is understood.
+Every issue must include:
+- Title and workstream.
+- One accountable owner and one reviewer.
+- Priority and dependencies.
+- Requirement link and observable acceptance criteria.
+- Files/modules expected to change.
+- Unit/integration/device/security tests required.
+- Child/guardian/identity/location data risk classification.
+- Build/test evidence and commit/PR link.
+- Known limitations and follow-up issues.
 
-## 6. Project board columns
+## 6. Project board
 
-Recommended GitHub Projects workflow:
-1. Backlog
-2. Ready
-3. In Progress
-4. In Review
-5. QA / Verification
-6. Blocked
-7. Done
+Recommended columns: Backlog → Ready → In Progress → In Review → QA / Verification → Blocked → Done.
 
-Use labels for workstream, priority, security/privacy impact and app/service area. Keep one source of truth for issue status.
+Do not mark a task Done because a screen renders or a build succeeds. Require acceptance evidence and QA review.
 
 ## 7. Team assignment checklist
 
-- [ ] Name the Product Owner.
-- [ ] Name the Project Manager / Business Analyst.
-- [ ] Assign UI/UX Designer.
-- [ ] Assign Backend Lead and Backend Engineer.
-- [ ] Assign Flutter Lead and Parent/Driver app ownership.
-- [ ] Assign Admin Web Engineer.
-- [ ] Assign QA Lead.
-- [ ] Assign DevOps owner.
-- [ ] Identify independent Security/Privacy Reviewer.
-- [ ] Identify School/Transport Operations Representative.
-- [ ] Confirm actual availability and weekly capacity for each person.
-- [ ] Create GitHub team(s), grant least-privilege repository access and map members to roles.
-- [ ] Create GitHub Project board and initial issues from the approved MVP.
-- [ ] Assign issue owners and reviewers only after members are confirmed.
+- [ ] Name Product Owner and confirm decision authority.
+- [ ] Assign PM/BA and UI/UX Designer.
+- [ ] Assign Backend Lead and data ownership.
+- [ ] Assign Parent App and Driver App engineers.
+- [ ] Assign Operations Panel engineer.
+- [ ] Assign QA Lead and independent Security/Privacy Reviewer.
+- [ ] Assign DevOps owner and Operations Representative.
+- [ ] Confirm actual availability, weekly capacity and review coverage.
+- [ ] Create GitHub teams with least-privilege repository access.
+- [ ] Create project board and prioritized issues.
+- [ ] Map named people to role slots; do not invent names or usernames.
 
 ## 8. Decisions still required
 
-- Actual team size, member names and GitHub usernames.
-- Whether Parent and Driver Flutter apps are owned by separate developers or one shared mobile team.
-- Whether Admin API is a module in the core NestJS API or a separately deployed service.
-- Sprint length, start date and capacity.
-- MVP scope and pilot date.
+Actual team members and capacity; sprint length and start date; final MVP; approved technical stack and hosting; whether the Operations Panel uses a shared NestJS module or separate deployment; pricing/matching and verification policies; staging/pilot plan.
