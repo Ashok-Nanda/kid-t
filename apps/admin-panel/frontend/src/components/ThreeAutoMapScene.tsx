@@ -1204,6 +1204,52 @@ function buildSchoolCampus(destPt: THREE.Vector3, destTan: THREE.Vector3) {
   };
 }
 
+/** Builds a crisp translucent 3D world-space "Kid T" typography backdrop behind the standing Driver & Auto */
+function buildKidTBackdrop() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1280;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Main "Kid T" bold translucent wordmark
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 310px Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillStyle = 'rgba(38, 4, 58, 0.24)';
+    ctx.fillText('Kid T', canvas.width / 2, 225);
+
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(168, 85, 247, 0.22)';
+    ctx.strokeText('Kid T', canvas.width / 2, 225);
+
+    // Crisp tagline underneath
+    ctx.font = '800 38px Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillStyle = 'rgba(5, 150, 105, 0.68)';
+    ctx.fillText('T R U S T  ·  T R A C K  ·  T R A N S P A R E N C Y', canvas.width / 2, 412);
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+
+  const mat = new THREE.MeshBasicMaterial({
+    map: texture,
+    transparent: true,
+    opacity: 1,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(11.2, 4.48), mat);
+  mesh.position.set(-2.35, 2.55, -2.95);
+  mesh.lookAt(4.3, 2.1, 5.4);
+
+  return { mesh, mat, texture };
+}
+
 export function ThreeAutoMapScene({
   progress,
   className = '',
@@ -1465,15 +1511,15 @@ export function ThreeAutoMapScene({
     };
 
     const apartmentSpecs = [
-      { x: 4.8, z: -6.8, w: 3.1, d: 2.5, floors: 3, color: 0xfff7ed, rotY: 0.1 },
-      { x: 9.0, z: -10.4, w: 3.6, d: 2.8, floors: 4, color: 0xf3e8ff, rotY: 0.0 },
-      { x: 14.4, z: -10.8, w: 3.4, d: 2.7, floors: 4, color: 0xe6fbf0, rotY: -0.08 },
-      { x: 12.8, z: 4.5, w: 3.2, d: 2.6, floors: 3, color: 0xffffff, rotY: Math.PI },
-      { x: 20.2, z: -10.2, w: 3.6, d: 2.8, floors: 4, color: 0xede9fe, rotY: 0.05 },
-      { x: 20.4, z: 5.5, w: 3.0, d: 2.5, floors: 3, color: 0xfffbeb, rotY: Math.PI - 0.1 },
-      { x: 25.4, z: 8.2, w: 3.5, d: 2.8, floors: 4, color: 0xf3e8ff, rotY: Math.PI },
-      { x: 31.0, z: 9.8, w: 3.2, d: 2.6, floors: 3, color: 0xe6fbf0, rotY: Math.PI + 0.12 },
-      { x: 30.8, z: -7.5, w: 3.3, d: 2.8, floors: 4, color: 0xffffff, rotY: -0.05 },
+      { x: 4.8, z: -8.6, w: 3.1, d: 2.5, floors: 3, color: 0xfff7ed, rotY: 0.1 },
+      { x: 9.2, z: -12.0, w: 3.6, d: 2.8, floors: 4, color: 0xf3e8ff, rotY: 0.0 },
+      { x: 14.6, z: -12.4, w: 3.4, d: 2.7, floors: 4, color: 0xe6fbf0, rotY: -0.08 },
+      { x: 11.6, z: 6.4, w: 3.1, d: 2.5, floors: 3, color: 0xffffff, rotY: Math.PI },
+      { x: 20.6, z: -12.6, w: 3.5, d: 2.7, floors: 4, color: 0xede9fe, rotY: 0.05 },
+      { x: 18.8, z: 10.6, w: 3.0, d: 2.5, floors: 3, color: 0xfffbeb, rotY: Math.PI - 0.1 },
+      { x: 25.4, z: 12.6, w: 3.5, d: 2.8, floors: 3, color: 0xf3e8ff, rotY: Math.PI },
+      { x: 31.4, z: 13.8, w: 3.2, d: 2.6, floors: 3, color: 0xe6fbf0, rotY: Math.PI + 0.12 },
+      { x: 31.6, z: -11.4, w: 3.3, d: 2.7, floors: 4, color: 0xffffff, rotY: -0.05 },
     ];
     apartmentSpecs.forEach((spec) => {
       cityGroup.add(buildApartmentBuilding(spec, aptMats));
@@ -1544,6 +1590,10 @@ export function ThreeAutoMapScene({
     const driver = buildAutoDriver();
     auto.autoGroup.add(driver.driverGroup);
     scene.add(auto.autoGroup);
+
+    // Translucent 3D "Kid T" typography backdrop standing directly behind the Driver & parked Auto
+    const kidTBackdrop = buildKidTBackdrop();
+    scene.add(kidTBackdrop.mesh);
 
     const startPt = routeCurve.getPointAt(0);
     const startTan = routeCurve.getTangentAt(0).normalize();
@@ -1695,6 +1745,11 @@ export function ThreeAutoMapScene({
         seg.rotation.y = Math.cos(elapsed * 3.6 - idx * 0.95) * 0.14;
       });
 
+      // Fade translucent 3D "Kid T" backdrop smoothly as the driver walks & starts the ride
+      const backdropAlpha = 1 - smoothstep(0.15, 0.3, p);
+      kidTBackdrop.mat.opacity = backdropAlpha;
+      kidTBackdrop.mesh.visible = backdropAlpha > 0.01;
+
       // 4. Mobile-Specific & Laptop Responsive Camera Choreography
       const mobileFactor =
         currentAspect < 0.85 ? clamp((0.85 - currentAspect) / 0.4, 0, 1) : 0;
@@ -1706,8 +1761,9 @@ export function ThreeAutoMapScene({
       const boardOffset = new THREE.Vector3(3.5 * distScale, 2.7 + elevBoost * 0.45, 5.8 * distScale);
       const isoDriveOffset = new THREE.Vector3(-5.0 * distScale, 7.6 + elevBoost, 9.2 * distScale);
       const stop1Offset = new THREE.Vector3(-2.9 * distScale, 4.9 + elevBoost * 0.7, 6.2 * distScale);
-      const cruiseOffset = new THREE.Vector3(-4.8 * distScale, 7.2 + elevBoost, 8.8 * distScale);
-      const arrivalOffset = new THREE.Vector3(-4.4 * distScale, 5.6 + elevBoost * 0.85, 8.4 * distScale);
+      // Step 5: Unobstructed elevated front-north drone angle over open parks (zero building occlusion!)
+      const cruiseOffset = new THREE.Vector3(4.2 * distScale, 8.6 + elevBoost, -7.4 * distScale);
+      const arrivalOffset = new THREE.Vector3(-5.0 * distScale, 5.8 + elevBoost * 0.85, 7.4 * distScale);
 
       if (p < 0.18) {
         offset.copy(heroOffset);
@@ -1756,6 +1812,7 @@ export function ThreeAutoMapScene({
     return () => {
       cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
+      kidTBackdrop.texture.dispose();
       scene.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
           obj.geometry?.dispose();

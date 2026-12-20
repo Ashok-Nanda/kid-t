@@ -120,13 +120,6 @@ export function ScrollJourneyStage() {
     ),
   );
 
-  // Translucent "Kid T" backside typography behind standing 3D Driver & Auto (0.0 -> 0.22), fading smoothly into the map ride
-  const heroWordOpacity = Math.max(
-    0,
-    1 - Math.max(0, (progress - 0.14) / 0.14),
-  );
-  const heroWordScale = 1 + Math.min(0.18, progress * 0.55);
-
   // 2-minute countdown scrubs 02:00 -> 00:00 during Step 3 (0.32 -> 0.50)
   const countdownSeconds =
     activeIdx < 2 ? 120 : activeIdx === 2 ? 120 * (1 - localProgress) : 0;
@@ -155,83 +148,82 @@ export function ScrollJourneyStage() {
           className="pointer-events-none absolute -right-24 bottom-10 h-72 w-72 rounded-full bg-[#E6FBF0] opacity-70 blur-3xl sm:h-96 sm:w-96"
         />
 
-        {/* Huge Translucent "Kid T" Backside Typography behind the standing 3D Driver & Auto */}
-        <div
-          aria-hidden="true"
-          style={{
-            opacity: heroWordOpacity,
-            transform: `scale(${heroWordScale.toFixed(3)})`,
-          }}
-          className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center pb-14 select-none sm:pb-16"
-        >
-          <span className="text-[26vw] font-black leading-[0.88] tracking-[-0.055em] text-[#26043A]/[0.14] sm:text-[21vw] lg:text-[18vw]">
-            Kid T
-          </span>
-          <span className="mt-2 text-[11px] font-extrabold uppercase tracking-[0.38em] text-[#059669]/45 sm:mt-3 sm:text-sm">
-            Trust. Track. Transparency.
-          </span>
-        </div>
-
-        {/* Full-Bleed Three.js WebGL 3D Canvas (Transparent alpha so "Kid T" shines behind the Driver & Auto) */}
+        {/* Full-Bleed Three.js WebGL 3D Canvas (includes 3D world-space translucent "Kid T" behind Driver & Auto) */}
         <div className="absolute inset-0 z-10">
           <ThreeAutoMapScene progress={progress} />
         </div>
 
-        {/* Minimal, Compact, Translucent Floating Caption Pill (Bottom on Mobile, Bottom-Left on Laptop) */}
-        <div className="pointer-events-none absolute inset-x-3 bottom-4 z-20 mx-auto max-w-md sm:inset-x-auto sm:bottom-6 sm:left-6 sm:mx-0 sm:max-w-[420px]">
-          <div className="pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border border-[#26043A]/10 bg-white/78 px-3.5 py-2.5 shadow-[0_8px_30px_rgba(38,4,58,0.08)] backdrop-blur-md sm:px-4 sm:py-3">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex shrink-0 items-center rounded-full bg-[#26043A] px-2 py-0.5 font-mono text-[10px] font-extrabold text-white">
-                  {activePhase.number}/06
-                </span>
-                <p className="truncate text-xs font-extrabold tracking-tight text-[#26043A] sm:text-[13px]">
-                  {activePhase.title}
-                </p>
+        {/* Larger, Clearly Readable Floating Step Card (Bottom on Mobile, Bottom-Left on Laptop) */}
+        <div className="pointer-events-none absolute inset-x-3 bottom-5 z-20 mx-auto max-w-lg sm:inset-x-auto sm:bottom-8 sm:left-8 sm:mx-0 sm:w-[460px] lg:w-[510px]">
+          <div className="pointer-events-auto rounded-3xl border border-[#26043A]/12 bg-white/88 p-4 shadow-[0_16px_48px_rgba(38,4,58,0.12)] backdrop-blur-lg sm:p-5 lg:p-6">
+            {/* Top Row: Step Number + Live Telemetry / Status Badge */}
+            <div className="flex items-center justify-between gap-3">
+              <span className="inline-flex items-center rounded-full bg-[#26043A] px-3 py-1 font-mono text-[11px] font-extrabold tracking-wider text-white sm:text-xs">
+                STEP {activePhase.number} / 06
+              </span>
+
+              <div className="shrink-0">
+                {activeIdx === 0 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3E8FF] px-3 py-1 text-xs font-extrabold text-[#26043A]">
+                    Scroll to Ride <span className="animate-bounce text-[#00C853]">↓</span>
+                  </span>
+                )}
+
+                {activeIdx === 1 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6FBF0] px-3 py-1 text-xs font-extrabold text-[#059669]">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-[#00C853]" />
+                    Ride Started
+                  </span>
+                )}
+
+                {activeIdx === 2 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 font-mono text-xs font-extrabold text-amber-900 sm:text-sm">
+                    ⏱ {formatCountdown(countdownSeconds)}
+                  </span>
+                )}
+
+                {activeIdx === 3 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6FBF0] px-3 py-1 text-xs font-extrabold text-[#059669]">
+                    {localProgress > 0.35 ? 'ID Scanned ✓' : 'Scanning ID…'}
+                  </span>
+                )}
+
+                {activeIdx === 4 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#26043A] px-3 py-1 font-mono text-xs font-extrabold text-[#00C853] sm:text-sm">
+                    ● {liveSpeed} km/h
+                  </span>
+                )}
+
+                {activeIdx === 5 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6FBF0] px-3 py-1 text-xs font-extrabold text-[#059669]">
+                    Dropped Safely ✓
+                  </span>
+                )}
               </div>
-              <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">
-                {activePhase.subtitle}
-              </p>
             </div>
 
-            {/* Crisp Inline Live Micro-Badges (never blocking the 3D Auto) */}
-            <div className="shrink-0">
-              {activeIdx === 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#F3E8FF] px-2.5 py-1 text-[11px] font-extrabold text-[#26043A]">
-                  Scroll <span className="animate-bounce text-[#00C853]">↓</span>
-                </span>
-              )}
+            {/* Step Title & Explanation */}
+            <h3 className="mt-3 text-base font-extrabold leading-snug tracking-tight text-[#26043A] sm:text-xl">
+              {activePhase.title}
+            </h3>
+            <p className="mt-1 text-xs font-medium leading-relaxed text-slate-600 sm:text-sm">
+              {activePhase.subtitle}
+            </p>
 
-              {activeIdx === 1 && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6FBF0] px-2.5 py-1 text-[11px] font-extrabold text-[#059669]">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#00C853]" />
-                  Started
-                </span>
-              )}
-
-              {activeIdx === 2 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 font-mono text-xs font-extrabold text-amber-900">
-                  ⏱ {formatCountdown(countdownSeconds)}
-                </span>
-              )}
-
-              {activeIdx === 3 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#E6FBF0] px-2.5 py-1 text-[11px] font-extrabold text-[#059669]">
-                  {localProgress > 0.35 ? 'ID Scanned ✓' : 'Scanning ID…'}
-                </span>
-              )}
-
-              {activeIdx === 4 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#26043A] px-2.5 py-1 font-mono text-[11px] font-extrabold text-[#00C853]">
-                  ● {liveSpeed} km/h
-                </span>
-              )}
-
-              {activeIdx === 5 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#E6FBF0] px-2.5 py-1 text-[11px] font-extrabold text-[#059669]">
-                  Arrived ✓
-                </span>
-              )}
+            {/* 6-Step Progress Dots */}
+            <div className="mt-3.5 flex items-center gap-1.5">
+              {PHASES.map((phase, idx) => (
+                <div
+                  key={phase.id}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    idx === activeIdx
+                      ? 'w-7 bg-[#00C853]'
+                      : idx < activeIdx
+                        ? 'w-2.5 bg-[#26043A]/60'
+                        : 'w-2 bg-[#26043A]/15'
+                  }`}
+                />
+              ))}
             </div>
           </div>
         </div>
