@@ -10,6 +10,7 @@ class BookRideSubmission {
     required this.dropoff,
     required this.driver,
     required this.scheduledTimeLabel,
+    required this.driverMobileNumber,
     this.instructions,
   });
 
@@ -18,6 +19,7 @@ class BookRideSubmission {
   final SavedAddress dropoff;
   final VerifiedAutoDriver driver;
   final String scheduledTimeLabel;
+  final String driverMobileNumber;
   final String? instructions;
 }
 
@@ -42,27 +44,31 @@ class BookRideFlowScreen extends StatefulWidget {
 }
 
 class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
-  int _step = 0; // 0: Child, 1: Route & Time, 2: Driver, 3: Review & Confirm
+  // 0: Choose Child
+  // 1: Enter Auto Driver Mobile & Driver Accepts Child
+  // 2: Assign Pickup & Drop Stops from Driver's Route
+  // 3: Confirm One-Time Link
+  int _step = 0;
   ParentChildProfile? _selectedChild;
   SavedAddress? _pickup;
   SavedAddress? _dropoff;
   VerifiedAutoDriver? _selectedDriver;
-  String _selectedTimeSlot = 'Now (Within 10 mins)';
+  String _selectedSchedule = 'Daily · Morning & Return';
+  final _driverMobileCtrl = TextEditingController();
   final _instructionsCtrl = TextEditingController();
   String? _validationError;
 
   static const _stepTitles = [
     'Choose Child',
-    'Pickup & Drop-off',
-    'Verified Auto Driver',
-    'Confirm Request',
+    'Auto Driver Mobile',
+    'Assign Route Stops',
+    'Confirm One-Time Link',
   ];
 
-  static const _timeSlots = [
-    'Now (Within 10 mins)',
-    'Today · 4:15 PM',
-    'Today · 5:30 PM',
-    'Tomorrow · 8:15 AM',
+  static const _recurringSchedules = [
+    'Daily · Morning & Return',
+    'Morning Only · 7:45 AM',
+    'Return Only · 3:45 PM',
   ];
 
   @override
@@ -78,13 +84,44 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
     }
     if (widget.drivers.isNotEmpty) {
       _selectedDriver = widget.drivers.first;
+      _driverMobileCtrl.text = widget.drivers.first.mobileNumber;
     }
   }
 
   @override
   void dispose() {
+    _driverMobileCtrl.dispose();
     _instructionsCtrl.dispose();
     super.dispose();
+  }
+
+  void _matchDriverByMobile(String raw) {
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.length != 10) return;
+
+    final matched = widget.drivers.where(
+      (d) => d.mobileNumber.replaceAll(RegExp(r'\D'), '') == digits,
+    );
+    setState(() {
+      if (matched.isNotEmpty) {
+        _selectedDriver = matched.first;
+      } else if (widget.drivers.isNotEmpty) {
+        final fallback = widget.drivers.first;
+        _selectedDriver = VerifiedAutoDriver(
+          id: fallback.id,
+          name: fallback.name,
+          autoRegistration: fallback.autoRegistration,
+          vehicleModel: fallback.vehicleModel,
+          rating: fallback.rating,
+          completedRides: fallback.completedRides,
+          etaMinutes: fallback.etaMinutes,
+          estimatedFareInr: fallback.estimatedFareInr,
+          mobileNumber: digits,
+          verifiedLabel: fallback.verifiedLabel,
+        );
+      }
+      _validationError = null;
+    });
   }
 
   void _nextStep() {
@@ -95,21 +132,37 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
       return;
     }
     if (_step == 1) {
-      if (_pickup == null || _dropoff == null) {
-        setState(() => _validationError =
-            'Please choose both a pickup and a drop-off address.');
+      final digits = _driverMobileCtrl.text.replaceAll(RegExp(r'\D'), '');
+      if (digits.length != 10) {
+        setState(
+          () => _validationError =
+              "Enter a valid 10-digit Auto Driver's mobile number.",
+        );
         return;
       }
-      if (_pickup!.id == _dropoff!.id) {
-        setState(() => _validationError =
-            'Pickup and drop-off addresses must be different.');
+      _matchDriverByMobile(digits);
+      if (_selectedDriver == null) {
+        setState(
+          () => _validationError =
+              'Please verify an auto driver mobile number to continue.',
+        );
         return;
       }
     }
-    if (_step == 2 && _selectedDriver == null) {
-      setState(() => _validationError =
-          'Please select a verified auto driver to continue.');
-      return;
+    if (_step == 2) {
+      if (_pickup == null || _dropoff == null) {
+        setState(
+          () => _validationError =
+              "Please choose both a Pickup Stop and a Drop Stop from the driver's route.",
+        );
+        return;
+      }
+      if (_pickup!.id == _dropoff!.id) {
+        setState(
+          () => _validationError = 'Pickup Stop and Drop Stop must be different.',
+        );
+        return;
+      }
     }
 
     if (_step < 3) {
@@ -121,7 +174,9 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
           pickup: _pickup!,
           dropoff: _dropoff!,
           driver: _selectedDriver!,
-          scheduledTimeLabel: _selectedTimeSlot,
+          scheduledTimeLabel: _selectedSchedule,
+          driverMobileNumber:
+              _driverMobileCtrl.text.replaceAll(RegExp(r'\D'), ''),
           instructions: _instructionsCtrl.text.trim().isEmpty
               ? null
               : _instructionsCtrl.text.trim(),
@@ -145,7 +200,7 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Book an Auto Ride'),
+        title: const Text('Link Auto Driver & Assign Stop'),
       ),
       body: Column(
         children: [
@@ -168,13 +223,10 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
                         color: ParentTheme.primaryBlue,
                       ),
                     ),
-                    Text(
-                      '${((_step + 1) * 25)}%',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: ParentTheme.textMuted,
-                      ),
+                    const StatusPill(
+                      label: 'One-Time Setup',
+                      backgroundColor: ParentTheme.softLavender,
+                      textColor: ParentTheme.deepPlum,
                     ),
                   ],
                 ),
@@ -271,7 +323,7 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
                         size: 18,
                       ),
                       label: Text(
-                        _step == 3 ? 'Confirm Ride Request' : 'Continue',
+                        _step == 3 ? 'Confirm Driver Link' : 'Continue',
                       ),
                     ),
                   ),
@@ -289,9 +341,9 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
       case 0:
         return _buildChooseChildStep();
       case 1:
-        return _buildChooseAddressesStep();
+        return _buildDriverMobileStep();
       case 2:
-        return _buildChooseDriverStep();
+        return _buildAssignStopsStep();
       default:
         return _buildReviewStep();
     }
@@ -302,7 +354,8 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
       return const EmptyStateCard(
         icon: Icons.child_care,
         title: 'No children available',
-        message: 'Add a child profile in My Children before booking an auto ride.',
+        message:
+            'Add a child profile in My Children before linking a recurring auto driver.',
       );
     }
 
@@ -310,7 +363,7 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Who is travelling?',
+          'Select Child for Daily Auto Route',
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
@@ -319,7 +372,7 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
         ),
         const SizedBox(height: 4),
         const Text(
-          'Select the child for this verified auto-rickshaw ride.',
+          'One-Time Setup: Link your trusted auto driver once so Morning & Return rides start automatically every day.',
           style: TextStyle(fontSize: 13, color: ParentTheme.textMuted),
         ),
         const SizedBox(height: 14),
@@ -400,21 +453,14 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
     );
   }
 
-  Widget _buildChooseAddressesStep() {
-    if (widget.addresses.length < 2) {
-      return const EmptyStateCard(
-        icon: Icons.location_off_outlined,
-        title: 'Add at least 2 saved addresses',
-        message:
-            'Save both pickup and drop-off addresses in Saved Addresses to continue.',
-      );
-    }
+  Widget _buildDriverMobileStep() {
+    final drv = _selectedDriver;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Select Pickup & Drop-off',
+          "Enter Auto Driver's Mobile Number",
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
@@ -422,9 +468,164 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
           ),
         ),
         const SizedBox(height: 4),
+        Text(
+          widget.isDemoMode
+              ? 'Enter your private auto driver’s 10-digit mobile number. Once the driver accepts your child, you can assign Pickup & Drop stops from their route.'
+              : 'Enter the 10-digit mobile number of your verified Kid T auto driver to send a one-time link request.',
+          style: const TextStyle(fontSize: 13, color: ParentTheme.textMuted),
+        ),
+        const SizedBox(height: 14),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextFormField(
+                  controller: _driverMobileCtrl,
+                  keyboardType: TextInputType.phone,
+                  maxLength: 10,
+                  decoration: const InputDecoration(
+                    labelText: "Auto Driver's Mobile Number",
+                    hintText: '9849012345',
+                    prefixText: '+91 ',
+                    prefixIcon: Icon(Icons.phone_android_rounded),
+                  ),
+                  onChanged: _matchDriverByMobile,
+                ),
+                if (widget.drivers.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Quick-select verified auto driver (Demo):',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: ParentTheme.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: widget.drivers.map((d) {
+                      final isSelected = _selectedDriver?.id == d.id;
+                      return ChoiceChip(
+                        label: Text('${d.name} · ${d.mobileNumber}'),
+                        selected: isSelected,
+                        onSelected: (_) {
+                          setState(() {
+                            _selectedDriver = d;
+                            _driverMobileCtrl.text = d.mobileNumber;
+                            _validationError = null;
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        if (drv != null) ...[
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: ParentTheme.mintCircleBg,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: ParentTheme.mintBorder),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: Colors.white,
+                      child: const Icon(
+                        Icons.electric_rickshaw,
+                        color: ParentTheme.pillGreenText,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            drv.name,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: ParentTheme.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            '${drv.autoRegistration} · ${drv.vehicleModel}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: ParentTheme.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    const StatusPill(
+                      label: 'Driver Accepts Child',
+                      backgroundColor: Colors.white,
+                      textColor: ParentTheme.pillGreenText,
+                      icon: Icons.check_circle_outline_rounded,
+                    ),
+                    StatusPill(
+                      label: drv.verifiedLabel,
+                      backgroundColor: Colors.white,
+                      textColor: ParentTheme.deepPlum,
+                      icon: Icons.verified_outlined,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildAssignStopsStep() {
+    if (widget.addresses.length < 2) {
+      return const EmptyStateCard(
+        icon: Icons.location_off_outlined,
+        title: 'Add at least 2 route stops',
+        message:
+            'Save both Pickup and Drop stops in Saved Addresses to assign them to your driver.',
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         const Text(
-          'Choose from your parent-authorized addresses.',
-          style: TextStyle(fontSize: 13, color: ParentTheme.textMuted),
+          "Select Pickup & Drop Stops from Driver's Route",
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: ParentTheme.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Assign ${_selectedChild?.fullName ?? 'your child'} to fixed stops on ${_selectedDriver?.name ?? 'your auto driver'}’s daily route.',
+          style: const TextStyle(fontSize: 13, color: ParentTheme.textMuted),
         ),
         const SizedBox(height: 14),
         Card(
@@ -437,7 +638,7 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
                   initialValue: _pickup?.id,
                   isExpanded: true,
                   decoration: const InputDecoration(
-                    labelText: 'Pickup Address',
+                    labelText: "Pickup Stop (Driver's Route)",
                     prefixIcon: Icon(
                       Icons.trip_origin,
                       color: ParentTheme.primaryGreen,
@@ -465,7 +666,7 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
                   initialValue: _dropoff?.id,
                   isExpanded: true,
                   decoration: const InputDecoration(
-                    labelText: 'Drop-off Address',
+                    labelText: "Drop Stop (Driver's Route)",
                     prefixIcon: Icon(
                       Icons.location_on,
                       color: ParentTheme.primaryBlue,
@@ -490,7 +691,7 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Pickup Time',
+                  'Recurring Daily Schedule (Zero Per-Ride Booking)',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -501,13 +702,13 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: _timeSlots
+                  children: _recurringSchedules
                       .map(
                         (slot) => ChoiceChip(
                           label: Text(slot),
-                          selected: _selectedTimeSlot == slot,
+                          selected: _selectedSchedule == slot,
                           onSelected: (_) =>
-                              setState(() => _selectedTimeSlot = slot),
+                              setState(() => _selectedSchedule = slot),
                         ),
                       )
                       .toList(),
@@ -517,7 +718,7 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
                   controller: _instructionsCtrl,
                   maxLines: 2,
                   decoration: const InputDecoration(
-                    labelText: 'Instructions for Auto Driver (Optional)',
+                    labelText: 'Stop Instructions for Auto Driver (Optional)',
                     hintText: 'e.g., Wait near gate security desk',
                     alignLabelWithHint: true,
                   ),
@@ -526,129 +727,6 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
             ),
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _buildChooseDriverStep() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Verified Auto Drivers Nearby',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: ParentTheme.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          widget.isDemoMode
-              ? 'Simulated driver list for preview — showing verified driver details, auto registration, and fare estimate.'
-              : 'Select an eligible verified auto driver for this ride.',
-          style: const TextStyle(fontSize: 13, color: ParentTheme.textMuted),
-        ),
-        const SizedBox(height: 14),
-        ...widget.drivers.map((drv) {
-          final selected = _selectedDriver?.id == drv.id;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
-                  color: selected
-                      ? ParentTheme.primaryBlue
-                      : ParentTheme.cardBorder,
-                  width: selected ? 2 : 1,
-                ),
-              ),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => setState(() => _selectedDriver = drv),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 22,
-                            backgroundColor: ParentTheme.softGreenBg,
-                            child: const Icon(
-                              Icons.electric_rickshaw,
-                              color: ParentTheme.primaryGreen,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  drv.name,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                Text(
-                                  '${drv.autoRegistration} · ${drv.vehicleModel}',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: ParentTheme.textMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                '₹${drv.estimatedFareInr}',
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  color: ParentTheme.primaryBlue,
-                                ),
-                              ),
-                              Text(
-                                'Est. ${drv.etaMinutes} min',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: ParentTheme.textMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          StatusPill(
-                            label: drv.verifiedLabel,
-                            icon: Icons.verified_outlined,
-                          ),
-                          const SizedBox(width: 8),
-                          StatusPill(
-                            label:
-                                '${drv.rating} ★ (${drv.completedRides} rides)',
-                            backgroundColor: ParentTheme.surfaceCanvas,
-                            textColor: ParentTheme.textSecondary,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          );
-        }),
       ],
     );
   }
@@ -663,7 +741,7 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Review & Confirm Auto Ride',
+          'Review One-Time Driver Link',
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
@@ -672,7 +750,7 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
         ),
         const SizedBox(height: 4),
         const Text(
-          'Verify child, route, and auto driver details before sending your request.',
+          'Once set up, daily Morning & Return rides start automatically with zero booking.',
           style: TextStyle(fontSize: 13, color: ParentTheme.textMuted),
         ),
         const SizedBox(height: 14),
@@ -682,33 +760,40 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _reviewItem(Icons.child_care, 'Child',
-                    '${child.fullName} (Age ${child.ageYears})'),
-                const Divider(height: 20),
-                _reviewItem(Icons.trip_origin, 'Pickup',
-                    '${pickup.label}\n${pickup.addressLine}'),
-                const Divider(height: 20),
-                _reviewItem(Icons.location_on, 'Drop-off',
-                    '${dropoff.label}\n${dropoff.addressLine}'),
-                const Divider(height: 20),
-                _reviewItem(Icons.schedule, 'Pickup Time', _selectedTimeSlot),
-                const Divider(height: 20),
                 _reviewItem(
-                  Icons.electric_rickshaw,
-                  'Verified Auto Driver',
-                  '${driver.name} · ${driver.autoRegistration}\n${driver.vehicleModel}',
+                  Icons.child_care,
+                  'Child',
+                  '${child.fullName} (Age ${child.ageYears})',
                 ),
                 const Divider(height: 20),
                 _reviewItem(
-                  Icons.payments_outlined,
-                  'Estimated Fare',
-                  '₹${driver.estimatedFareInr} ${widget.isDemoMode ? '(Simulated estimate)' : ''}',
+                  Icons.electric_rickshaw,
+                  'Linked Auto Driver (Accepted)',
+                  '${driver.name} · +91 ${_driverMobileCtrl.text.trim()}\n${driver.autoRegistration} · ${driver.vehicleModel}',
+                ),
+                const Divider(height: 20),
+                _reviewItem(
+                  Icons.trip_origin,
+                  'Assigned Pickup Stop',
+                  '${pickup.label}\n${pickup.addressLine}',
+                ),
+                const Divider(height: 20),
+                _reviewItem(
+                  Icons.location_on,
+                  'Assigned Drop Stop',
+                  '${dropoff.label}\n${dropoff.addressLine}',
+                ),
+                const Divider(height: 20),
+                _reviewItem(
+                  Icons.repeat_rounded,
+                  'Recurring Schedule',
+                  _selectedSchedule,
                 ),
                 if (_instructionsCtrl.text.trim().isNotEmpty) ...[
                   const Divider(height: 20),
                   _reviewItem(
                     Icons.notes_outlined,
-                    'Driver Instructions',
+                    'Stop Instructions',
                     _instructionsCtrl.text.trim(),
                   ),
                 ],
@@ -726,14 +811,14 @@ class _BookRideFlowScreenState extends State<BookRideFlowScreen> {
           child: const Row(
             children: [
               Icon(
-                Icons.shield_outlined,
+                Icons.badge_outlined,
                 color: ParentTheme.primaryBlue,
                 size: 18,
               ),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Unique Pickup OTP and Handover OTP codes will be generated for safe child verification.',
+                  'Daily Morning & Return rides start automatically with zero booking. Pickup & drop-off are confirmed via Student ID Card Scan.',
                   style: TextStyle(
                     fontSize: 12,
                     color: ParentTheme.primaryBlue,

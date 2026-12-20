@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Kid T — Safe Auto Rides for Your Child',
+  title: 'Kid T — Trust. Track. Transparency.',
   description:
-    'Trust. Tracking. Transport. Verified Parents & Auto Drivers platform with live active-only tracking, 2-minute stop countdowns, and 4-digit OTP handover.',
+    'Trust. Track. Transparency. Link your regular neighborhood Auto Driver once via mobile number for daily recurring child rides with 2-minute stop countdowns, Student ID Card scans, and live GPS + driving speed.',
 };
 
 export default function RootLayout({

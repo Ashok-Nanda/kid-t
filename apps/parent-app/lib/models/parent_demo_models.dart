@@ -1,14 +1,14 @@
 /// 10-stage ride progression from docs/product/parent-and-driver-screen-flows.md Section 10.
 enum RideStage {
-  requestCreated(1, 'Request Created', 'Ride request recorded'),
-  waitingForDriver(2, 'Waiting for Driver', 'Matching with verified auto driver'),
-  driverAssigned(3, 'Driver Assigned', 'Verified auto driver confirmed'),
-  driverEnRoute(4, 'Driver En Route', 'Auto is heading to pickup point'),
-  arrivedAtPickup(5, 'Arrived at Pickup', 'Auto has reached pickup point'),
-  childPickupConfirmed(6, 'Pickup Confirmed', 'Child verified with Pickup OTP'),
+  requestCreated(1, 'Recurring Route Active', 'Daily morning & return route active'),
+  waitingForDriver(2, 'Driver Linked', 'Verified auto driver linked to stop'),
+  driverAssigned(3, 'Driver Assigned', 'Linked auto driver starting daily route'),
+  driverEnRoute(4, 'Driver En Route', 'Auto is heading to pickup stop'),
+  arrivedAtPickup(5, 'Arrived at Pickup', 'Auto has reached pickup stop'),
+  childPickupConfirmed(6, 'Pickup Confirmed', 'Child verified via Student ID Card Scan'),
   inTransit(7, 'In Transit', 'Child is safely on the way'),
-  arrivedAtDropoff(8, 'Arrived at Drop-off', 'Auto reached drop-off point'),
-  childHandoverConfirmed(9, 'Handover Confirmed', 'Authorized recipient verified'),
+  arrivedAtDropoff(8, 'Arrived at Drop-off', 'Auto reached drop-off stop'),
+  childHandoverConfirmed(9, 'Handover Confirmed', 'Drop-off verified via Student ID Card Scan'),
   rideCompleted(10, 'Ride Completed', 'Journey completed safely');
 
   const RideStage(this.stepNumber, this.label, this.description);
@@ -113,6 +113,7 @@ class VerifiedAutoDriver {
     required this.completedRides,
     required this.etaMinutes,
     required this.estimatedFareInr,
+    this.mobileNumber = '9849012345',
     this.verifiedLabel = 'ID & Auto Verified',
   });
 
@@ -124,6 +125,7 @@ class VerifiedAutoDriver {
   final int completedRides;
   final int etaMinutes;
   final int estimatedFareInr;
+  final String mobileNumber;
   final String verifiedLabel;
 }
 
@@ -147,6 +149,7 @@ class ParentRideRecord {
     this.dropoffTimestamp,
     this.instructions,
     this.ratingGiven,
+    this.speedKmh = 32,
     this.isSimulated = true,
   });
 
@@ -168,6 +171,7 @@ class ParentRideRecord {
   final DateTime? dropoffTimestamp;
   final String? instructions;
   final int? ratingGiven;
+  final int speedKmh;
   final bool isSimulated;
 
   ParentRideRecord copyWith({
@@ -176,6 +180,7 @@ class ParentRideRecord {
     DateTime? pickupTimestamp,
     DateTime? dropoffTimestamp,
     int? ratingGiven,
+    int? speedKmh,
   }) {
     return ParentRideRecord(
       id: id,
@@ -196,6 +201,7 @@ class ParentRideRecord {
       dropoffTimestamp: dropoffTimestamp ?? this.dropoffTimestamp,
       instructions: instructions,
       ratingGiven: ratingGiven ?? this.ratingGiven,
+      speedKmh: speedKmh ?? this.speedKmh,
       isSimulated: isSimulated,
     );
   }

@@ -50,16 +50,13 @@ class TrackMyKidTab extends StatelessWidget {
                 liveJourneyView?.journey?.status ?? 'DRIVER_ASSIGNED',
               ));
 
-    final pickupOtp = isDemoMode
-        ? activeDemoRide?.pickupOtp
-        : liveDirectRide?.pickupVerificationCode;
-    final handoverOtp = isDemoMode
-        ? activeDemoRide?.handoverOtp
-        : liveDirectRide?.handoverVerificationCode;
-
     final hasActiveRide = isDemoMode
         ? activeDemoRide != null
         : (liveDirectRide != null || liveJourneyView?.journey != null);
+
+    final speedKmh = isDemoMode
+        ? (activeDemoRide?.speedKmh ?? 32)
+        : 32;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
@@ -88,30 +85,31 @@ class TrackMyKidTab extends StatelessWidget {
         else if (!hasActiveRide)
           EmptyStateCard(
             icon: Icons.electric_rickshaw,
-            title: 'No active auto ride right now',
+            title: 'No linked auto ride right now',
             message:
-                'Book a verified auto-rickshaw ride to view the 10-stage journey progress and OTP verification codes.',
-            actionLabel: 'Book an Auto Ride',
+                'Complete the one-time Auto Driver link to track daily Morning & Return rides with live speed and Student ID Card Scan confirmations.',
+            actionLabel: 'Link Auto Driver & Assign Stop',
             onAction: onBookRide,
           )
         else ...[
-          // 2-Minute Stop Arrival Countdown when driver is en route to pickup
+          // 2-Minute Stop Arrival Countdown + Live Speed badge when driver is en route to pickup
           if (currentStage == RideStage.driverEnRoute) ...[
             _StopArrivalCountdownCard(
               pickupLabel: isDemoMode
                   ? (activeDemoRide?.pickupLabel ?? 'Authorized Pickup Stop')
                   : 'Authorized Pickup Stop',
+              speedKmh: speedKmh,
               isDemoMode: isDemoMode,
             ),
             const SizedBox(height: 14),
           ],
 
           // Styled Vector Route Map Canvas (explicitly distinguishes Simulated vs Live/Stale/Unavailable)
-          _buildStyledRouteMapCard(currentStage),
+          _buildStyledRouteMapCard(currentStage, speedKmh),
           const SizedBox(height: 14),
 
-          // Pickup OTP & Handover OTP Cards
-          _buildOtpRow(pickupOtp, handoverOtp),
+          // Student ID Card Scan Pickup & Drop-off Confirmation Status
+          _buildStudentIdScanSection(currentStage),
           const SizedBox(height: 14),
 
           // Driver & Auto Verification Card
@@ -159,7 +157,7 @@ class TrackMyKidTab extends StatelessWidget {
     );
   }
 
-  Widget _buildStyledRouteMapCard(RideStage stage) {
+  Widget _buildStyledRouteMapCard(RideStage stage, int speedKmh) {
     final location = liveJourneyView?.location ?? liveDirectRide?.location;
     final pickupLabel = isDemoMode
         ? (activeDemoRide?.pickupLabel ?? 'Authorized Pickup')
@@ -257,6 +255,12 @@ class TrackMyKidTab extends StatelessWidget {
                                         freshness: liveFreshness,
                                         recordedAt: location?.recordedAt,
                                       ),
+                                    StatusPill(
+                                      label: '$speedKmh km/h',
+                                      backgroundColor: ParentTheme.softGreenBg,
+                                      textColor: ParentTheme.pillGreenText,
+                                      icon: Icons.speed_rounded,
+                                    ),
                                     StatusPill(
                                       label: 'Stage ${stage.stepNumber}/10',
                                       backgroundColor: ParentTheme.softBlueBg,
@@ -440,111 +444,245 @@ class TrackMyKidTab extends StatelessWidget {
     );
   }
 
-  Widget _buildOtpRow(String? pickupOtp, String? handoverOtp) {
-    return Row(
-      children: [
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: ParentTheme.mintStripBg,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: ParentTheme.mintStripBorder),
-              boxShadow: ParentTheme.cardShadow,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
+  String _formatScanTime(DateTime? dt, {required String fallback}) {
+    if (dt == null) return fallback;
+    final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final minute = dt.minute.toString().padLeft(2, '0');
+    final period = dt.hour >= 12 ? 'PM' : 'AM';
+    return '$hour12:$minute $period';
+  }
+
+  Widget _buildStudentIdScanSection(RideStage currentStage) {
+    final pickupLabel = isDemoMode
+        ? (activeDemoRide?.pickupLabel ?? 'Home — Green Park')
+        : 'Assigned Pickup Stop';
+    final dropoffLabel = isDemoMode
+        ? (activeDemoRide?.dropoffLabel ?? 'Main Road Tuition Center')
+        : 'Assigned Drop Stop';
+
+    final pickupScanned =
+        currentStage.stepNumber >= RideStage.childPickupConfirmed.stepNumber;
+    final dropoffScanned =
+        currentStage.stepNumber >= RideStage.childHandoverConfirmed.stepNumber;
+
+    final pickupTimeLabel = pickupScanned
+        ? _formatScanTime(
+            activeDemoRide?.pickupTimestamp,
+            fallback: '08:05 AM',
+          )
+        : 'Pending scan';
+    final dropoffTimeLabel = dropoffScanned
+        ? _formatScanTime(
+            activeDemoRide?.dropoffTimestamp,
+            fallback: '08:32 AM',
+          )
+        : 'Pending scan';
+
+    return ParentSurfaceCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: ParentTheme.softLavender,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.qr_code_scanner_rounded,
+                  color: ParentTheme.deepPlum,
+                  size: 19,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.verified_user_outlined,
-                      size: 14,
-                      color: ParentTheme.pillGreenText,
-                    ),
-                    SizedBox(width: 5),
                     Text(
-                      'PICKUP OTP',
+                      'Student ID Card Scan',
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: 0.6,
-                        color: ParentTheme.pillGreenText,
+                        color: ParentTheme.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      'Automatic boarding & drop-off confirmation (no booking OTP)',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: ParentTheme.textMuted,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  pickupOtp ?? '—',
-                  style: const TextStyle(
-                    fontSize: 23,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 3.5,
-                    color: ParentTheme.primaryGreen,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                const Text(
-                  'Share at pickup only',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF065F46)),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: ParentTheme.softBlueBg,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFBFDBFE)),
-              boxShadow: ParentTheme.cardShadow,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Icon(
-                      Icons.key_rounded,
-                      size: 14,
-                      color: ParentTheme.primaryBlue,
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: pickupScanned
+                        ? ParentTheme.mintStripBg
+                        : ParentTheme.surfaceCanvas,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: pickupScanned
+                          ? ParentTheme.mintStripBorder
+                          : ParentTheme.cardBorder,
                     ),
-                    SizedBox(width: 5),
-                    Text(
-                      'HANDOVER OTP',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.6,
-                        color: ParentTheme.primaryBlue,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            pickupScanned
+                                ? Icons.check_circle_rounded
+                                : Icons.badge_outlined,
+                            size: 14,
+                            color: pickupScanned
+                                ? ParentTheme.pillGreenText
+                                : ParentTheme.deepPlum,
+                          ),
+                          const SizedBox(width: 5),
+                          const Expanded(
+                            child: Text(
+                              'PICKUP ID SCAN',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
+                                color: ParentTheme.deepPlum,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  handoverOtp ?? '—',
-                  style: const TextStyle(
-                    fontSize: 23,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 3.5,
-                    color: ParentTheme.primaryBlue,
+                      const SizedBox(height: 6),
+                      Text(
+                        pickupScanned ? 'Confirmed' : 'Awaiting Scan',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: pickupScanned
+                              ? ParentTheme.pillGreenText
+                              : ParentTheme.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        pickupTimeLabel,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: ParentTheme.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        pickupLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: ParentTheme.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 2),
-                const Text(
-                  'For authorized drop-off',
-                  style: TextStyle(fontSize: 11, color: ParentTheme.primaryBlue),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: dropoffScanned
+                        ? ParentTheme.mintStripBg
+                        : ParentTheme.softLavender.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: dropoffScanned
+                          ? ParentTheme.mintStripBorder
+                          : ParentTheme.lavenderBorder,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            dropoffScanned
+                                ? Icons.check_circle_rounded
+                                : Icons.badge_outlined,
+                            size: 14,
+                            color: dropoffScanned
+                                ? ParentTheme.pillGreenText
+                                : ParentTheme.deepPlum,
+                          ),
+                          const SizedBox(width: 5),
+                          const Expanded(
+                            child: Text(
+                              'DROP-OFF ID SCAN',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
+                                color: ParentTheme.deepPlum,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        dropoffScanned ? 'Confirmed' : 'Awaiting Scan',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: dropoffScanned
+                              ? ParentTheme.pillGreenText
+                              : ParentTheme.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        dropoffTimeLabel,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: ParentTheme.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        dropoffLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: ParentTheme.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -1034,10 +1172,12 @@ class _AutoRouteMapPainter extends CustomPainter {
 class _StopArrivalCountdownCard extends StatefulWidget {
   const _StopArrivalCountdownCard({
     required this.pickupLabel,
+    required this.speedKmh,
     required this.isDemoMode,
   });
 
   final String pickupLabel;
+  final int speedKmh;
   final bool isDemoMode;
 
   @override
@@ -1124,9 +1264,9 @@ class _StopArrivalCountdownCardState extends State<_StopArrivalCountdownCard> {
                 const SizedBox(height: 4),
                 Text(
                   widget.isDemoMode
-                      ? 'Pickup stop: ${widget.pickupLabel} (Simulated countdown)'
-                      : 'Pickup stop: ${widget.pickupLabel}',
-                  maxLines: 1,
+                      ? 'Pickup stop: ${widget.pickupLabel} · Driving Speed: ${widget.speedKmh} km/h (Simulated)'
+                      : 'Pickup stop: ${widget.pickupLabel} · Driving Speed: ${widget.speedKmh} km/h',
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Color(0xFFE9D5FF),

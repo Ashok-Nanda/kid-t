@@ -7,14 +7,11 @@ import {
   BellIcon,
   CheckCircleIcon,
   ExternalLinkIcon,
-  ParentsIcon,
-  ShieldIcon,
   TrackingIcon,
 } from '@/components/Icons';
 import { ScrollJourneyStage } from '@/components/ScrollJourneyStage';
 
 export default function LandingPage() {
-  const [heroImgError, setHeroImgError] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
   function handleCopyReferral() {
@@ -40,8 +37,8 @@ export default function LandingPage() {
               <span className="text-lg font-extrabold tracking-tight text-[#26043A]">
                 Kid T
               </span>
-              <span className="block text-[10px] font-semibold tracking-wide text-[#059669]">
-                TRUST • TRACKING • TRANSPORT
+              <span className="block text-[10px] font-bold tracking-wide text-[#059669]">
+                Trust. Track. Transparency.
               </span>
             </div>
           </Link>
@@ -51,7 +48,13 @@ export default function LandingPage() {
               href="#how-it-works"
               className="transition hover:text-[#26043A]"
             >
-              How It Works
+              3D Ride Story
+            </a>
+            <a
+              href="#one-time-setup"
+              className="transition hover:text-[#26043A]"
+            >
+              One-Time Setup
             </a>
             <a href="#safety" className="transition hover:text-[#26043A]">
               Safety
@@ -88,200 +91,167 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#FAF7FD] via-white to-white pb-16 pt-12 sm:pb-24 sm:pt-20">
-        {/* Soft decorative Navi aura */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#E6FBF0] opacity-70 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-24 top-32 h-72 w-72 rounded-full bg-[#F3E8FF] opacity-80 blur-3xl"
-        />
+      {/* Spatial Three.js WebGL 3D Scroll-Driven Landing Experience */}
+      <ScrollJourneyStage />
 
-        <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-          {/* Left Copy */}
-          <div className="lg:col-span-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#A855F7]/30 bg-[#F3E8FF] px-3.5 py-1.5 text-xs font-bold text-[#26043A]">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-[#00C853]" />
-              Built Exclusively for Parents &amp; Verified Auto Drivers
-            </span>
-
-            <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-[#26043A] sm:text-5xl sm:leading-[1.12]">
-              Safe Auto Rides for Your Child.{' '}
-              <span className="text-[#00C853]">Live Tracking.</span> Verified
-              Handover.
-            </h1>
-
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600">
-              Connect with verified neighborhood auto-rickshaw drivers for
-              worry-free daily child rides. Get a 2-minute arrival countdown,
-              dual 4-digit OTP pickup &amp; drop-off handovers, and honest
-              active-only live GPS tracking.
-            </p>
-
-            {/* Deep Plum Navi Pill CTAs */}
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <a
-                href="#how-it-works"
-                className="inline-flex items-center gap-2 rounded-full bg-[#26043A] px-6 py-3.5 text-sm font-bold text-white shadow-plum transition hover:bg-[#380954]"
-              >
-                Watch Interactive Ride Flow ↓
-              </a>
-              <Link
-                href="/panel"
-                className="inline-flex items-center gap-2 rounded-full border border-[#26043A]/20 bg-white px-6 py-3.5 text-sm font-bold text-[#26043A] shadow-card transition hover:border-[#26043A] hover:bg-[#F3E8FF]"
-              >
-                Operations Panel →
-              </Link>
+      {/* One-Time Setup & Zero-Booking Daily Rides Explainer */}
+      <section
+        id="one-time-setup"
+        className="border-t border-[#E5E7EB] bg-white py-20"
+      >
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A855F7]/30 bg-[#F3E8FF] px-3.5 py-1 text-xs font-bold text-[#26043A]">
+                No Daily Booking · No Per-Ride Driver Accept
+              </span>
+              <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#26043A] sm:text-4xl">
+                Set Up Once.{' '}
+                <span className="text-[#00C853]">Effortless Daily Rides</span>{' '}
+                Every Morning &amp; Return.
+              </h2>
+              <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+                Kid T is built for the regular neighborhood Auto Driver your
+                family already trusts—no booking a new ride every day and no
+                waiting for per-ride acceptance.
+              </p>
             </div>
 
-            {/* Quick Navi Soft Mint Circle Highlights */}
-            <div className="mt-10 grid grid-cols-3 gap-4 border-t border-[#E5E7EB] pt-6">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E6FBF0] text-[#059669]">
-                  <BellIcon className="h-4 w-4" />
-                </div>
-                <div className="text-xs">
-                  <p className="font-bold text-[#26043A]">2-Min Alert</p>
-                  <p className="text-slate-500">Zero wait</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E6FBF0] text-[#059669]">
-                  <ShieldIcon className="h-4 w-4" />
-                </div>
-                <div className="text-xs">
-                  <p className="font-bold text-[#26043A]">4-Digit OTP</p>
-                  <p className="text-slate-500">Both ends</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E6FBF0] text-[#059669]">
-                  <TrackingIcon className="h-4 w-4" />
-                </div>
-                <div className="text-xs">
-                  <p className="font-bold text-[#26043A]">Live GPS</p>
-                  <p className="text-slate-500">Active-only</p>
-                </div>
-              </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <a
+                href="http://127.0.0.1:8081"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#26043A] px-5 py-2.5 text-xs font-bold text-white shadow-plum transition hover:bg-[#380954]"
+              >
+                Open Parent App →
+              </a>
+              <a
+                href="http://127.0.0.1:8082"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#26043A]/20 bg-white px-5 py-2.5 text-xs font-bold text-[#26043A] transition hover:bg-[#F3E8FF]"
+              >
+                Open Driver App
+              </a>
             </div>
           </div>
 
-          {/* Right 3D Auto Showcase Card */}
-          <div className="lg:col-span-6">
-            <div className="relative rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-card-hover sm:p-8">
-              {/* Top Floating Status Row */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6FBF0] px-3 py-1 text-xs font-bold text-[#059669]">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-[#00C853]" />
-                  Live Auto • KA-01-AU-1024
-                </span>
-                <span className="rounded-full bg-[#F3E8FF] px-3 py-1 text-xs font-bold text-[#26043A]">
-                  Driver KYC Verified ✓
-                </span>
+          {/* 3-Step One-Time Setup Cards */}
+          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
+            {[
+              {
+                step: '01',
+                tag: 'Parent · One-Time',
+                title: "Link Driver via Driver's Mobile Number",
+                body: "Add your child in the Parent App and link your regular Auto Driver using their verified mobile number—no searching or bidding.",
+              },
+              {
+                step: '02',
+                tag: 'Auto Driver · One-Time',
+                title: 'Driver Accepts Once & Builds Daily Route',
+                body: 'Your Auto Driver accepts your child once and sets up their recurring daily neighborhood route stops.',
+              },
+              {
+                step: '03',
+                tag: 'Parent · One-Time',
+                title: 'Assign Pickup & Drop Stops from Route',
+                body: "Pick your child's exact morning pickup stop and destination drop stop from the Driver's route—and you're set for the whole term!",
+              },
+            ].map((item) => (
+              <div
+                key={item.step}
+                className="relative rounded-3xl border border-[#E5E7EB] bg-[#FAF8FD] p-6 shadow-card transition hover:-translate-y-0.5 hover:shadow-card-hover"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#26043A] font-mono text-xs font-extrabold text-white shadow-plum">
+                    {item.step}
+                  </span>
+                  <span className="rounded-full bg-[#E6FBF0] px-3 py-1 text-[11px] font-bold text-[#059669]">
+                    {item.tag}
+                  </span>
+                </div>
+                <h3 className="mt-4 text-base font-extrabold text-[#26043A]">
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                  {item.body}
+                </p>
               </div>
+            ))}
+          </div>
 
-              {/* 3D Auto Visual */}
-              <div className="relative my-6 flex items-center justify-center rounded-2xl bg-gradient-to-b from-[#FAF8FD] to-[#E6FBF0]/45 px-6 py-8">
-                {/* Subtle mint route glow under auto */}
-                <div
-                  aria-hidden="true"
-                  className="absolute bottom-6 h-5 w-3/4 rounded-full bg-[#00C853]/25 blur-md"
-                />
-                {!heroImgError ? (
-                  <img
-                    src="/auto-3d.png"
-                    alt="Kid T 3D Auto Rickshaw"
-                    onError={() => setHeroImgError(true)}
-                    className="relative z-10 h-56 w-auto object-contain drop-shadow-[0_18px_22px_rgba(38,4,58,0.18)] mix-blend-multiply sm:h-64"
-                  />
-                ) : (
-                  <div className="relative z-10 flex h-44 w-56 flex-col items-center justify-center rounded-3xl border-2 border-[#26043A] bg-[#FACC15] text-[#26043A] shadow-md">
-                    <AutoRickshawIcon className="h-16 w-16" />
-                    <span className="mt-2 text-xs font-extrabold">
-                      Kid T Verified Auto
-                    </span>
-                  </div>
-                )}
+          {/* Daily Recurring Flow Summary Strip */}
+          <div className="mt-8 rounded-3xl border border-[#00C853]/30 bg-gradient-to-r from-[#26043A] via-[#31084A] to-[#26043A] p-6 text-white shadow-plum sm:p-8">
+            <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00C853]/20 px-3 py-1 text-[11px] font-bold text-[#6EE7B7]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#00C853]" />
+                  Daily Recurring Rides · Zero Booking!
+                </span>
+                <h3 className="mt-2.5 text-xl font-extrabold tracking-tight sm:text-2xl">
+                  Morning Pickup &amp; Afternoon Return Trip — Completely Automatic
+                </h3>
+                <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-purple-200 sm:text-sm">
+                  Driver starts the ride → Parent notified → 2-minute stop
+                  countdown → Driver scans Student ID Card (time &amp; location
+                  alert) → Live GPS map &amp; driving speed (32 km/h) → Safe
+                  drop at destination, and the exact same flow brings your child
+                  safely home!
+                </p>
               </div>
-
-              {/* Bottom Mini Telemetry Strip */}
-              <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-2xl border border-[#E5E7EB] bg-[#F8F9FB] p-3 text-center">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                    Stop ETA
-                  </p>
-                  <p className="mt-0.5 font-mono text-sm font-extrabold text-[#26043A]">
-                    02:00
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-[#E5E7EB] bg-[#F8F9FB] p-3 text-center">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                    Pickup OTP
-                  </p>
-                  <p className="mt-0.5 font-mono text-sm font-extrabold text-[#059669]">
-                    4829
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-[#E5E7EB] bg-[#F8F9FB] p-3 text-center">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                    GPS Status
-                  </p>
-                  <p className="mt-0.5 text-sm font-extrabold text-[#00C853]">
-                    Live ●
-                  </p>
-                </div>
-              </div>
+              <Link
+                href="/panel"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#00C853] px-6 py-3 text-xs font-extrabold text-white shadow-mint transition hover:bg-[#10B981]"
+              >
+                Explore Operations Panel →
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Fixed-Viewport Scroll-Telling Section (5 Steps) */}
-      <ScrollJourneyStage />
-
-      {/* Safety & Privacy Architecture Section */}
+      {/* Safety & Transparency Architecture Section */}
       <section
         id="safety"
-        className="border-t border-[#E5E7EB] bg-white py-20"
+        className="border-t border-[#E5E7EB] bg-[#F8F9FB] py-20"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6FBF0] px-3.5 py-1 text-xs font-bold text-[#059669]">
-              Safety-First Architecture
+              Trust. Track. Transparency.
             </span>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#26043A]">
               Designed Around Parent Peace of Mind
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Every auto ride is protected by strict parent-child authorization,
-              verified auto drivers, and privacy-respecting active-only GPS.
+              Every daily auto ride combines verified Student ID Card scans,
+              transparent driving speed telemetry, and privacy-first active-only
+              GPS.
             </p>
           </div>
 
           <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {[
               {
-                title: 'Verified Auto Drivers',
-                body: 'Every auto driver passes license, identity, and vehicle approval checks before accepting a single child ride.',
-                Icon: AutoRickshawIcon,
-              },
-              {
-                title: 'Dual 4-Digit OTP',
-                body: 'Separate Pickup OTP and Handover OTP codes confirm your child boards and is handed over safely.',
+                title: 'Student ID Card Scan',
+                body: 'Driver scans your child’s Student ID Card at pickup & drop-off, sending an instant time and GPS location alert to parents.',
                 Icon: CheckCircleIcon,
               },
               {
-                title: 'Honest Live / Stale GPS',
-                body: 'Real-time map tracking streams only during active rides and transparently flags stale signals—never faking movement.',
+                title: '2-Minute Stop Countdown',
+                body: 'A live 02:00 → 00:00 countdown alerts you right before the auto reaches your stop so your child never waits outside.',
+                Icon: BellIcon,
+              },
+              {
+                title: 'Live GPS & Driving Speed',
+                body: 'Track real-time map location and driving speed (32 km/h) during active rides, with honest Live / Stale signal transparency.',
                 Icon: TrackingIcon,
               },
               {
-                title: 'Encrypted Child Records',
-                body: 'Child names and parent links are encrypted at rest with strict role-based access for authorized parents only.',
-                Icon: ParentsIcon,
+                title: 'Verified Auto Drivers',
+                body: 'Built exclusively for Parents & verified neighborhood Auto Drivers with strict encrypted parent-child authorization.',
+                Icon: AutoRickshawIcon,
               },
             ].map(({ title, body, Icon }) => (
               <div
@@ -304,7 +274,7 @@ export default function LandingPage() {
       </section>
 
       {/* Refer & Earn Subscription Points Showcase (Navi Lavender + Gold Coins) */}
-      <section id="refer-earn" className="bg-[#F8F9FB] py-20">
+      <section id="refer-earn" className="border-t border-[#E5E7EB] bg-white py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="relative overflow-hidden rounded-3xl border border-[#A855F7]/40 bg-gradient-to-br from-[#F3E8FF] via-[#EDE9FE] to-white p-8 shadow-card-hover sm:p-12">
             <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
@@ -320,13 +290,13 @@ export default function LandingPage() {
                 <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-[#26043A] sm:text-4xl">
                   Invite Fellow Parents.{' '}
                   <span className="text-[#059669]">Earn +500 Points</span>{' '}
-                  Automatically.
+                  on Subscription.
                 </h2>
                 <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-700">
-                  Love Kid T’s safe auto rides? Share your personal referral
-                  code with neighbors and friends. The moment their monthly
-                  subscription activates, gold reward points drop straight into
-                  your Parent App wallet.
+                  Love Kid T’s transparent daily auto tracking? Share your
+                  personal referral code with neighbors and fellow parents. The
+                  moment their subscription activates, +500 gold reward points
+                  drop straight into your Parent App wallet.
                 </p>
 
                 {/* 3-Step Flow */}
@@ -339,13 +309,13 @@ export default function LandingPage() {
                     },
                     {
                       step: '2',
-                      title: "Wait for friend's subscription",
-                      desc: 'They activate their monthly auto-ride plan.',
+                      title: 'Friend subscribes',
+                      desc: 'They activate their monthly Kid T plan.',
                     },
                     {
                       step: '3',
-                      title: 'Earn +500 Points automatically',
-                      desc: 'Redeem gold points on your next renewal.',
+                      title: 'Earn +500 Points',
+                      desc: 'Auto-credited gold points for renewals.',
                     },
                   ].map((item) => (
                     <div
@@ -422,7 +392,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Clean Navi Footer */}
+      {/* Clean Deep Plum Navi Footer */}
       <footer className="border-t border-[#E5E7EB] bg-[#26043A] py-12 text-white">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-4 sm:px-6 md:flex-row md:items-center lg:px-8">
           <div className="flex items-center gap-3">
@@ -435,8 +405,8 @@ export default function LandingPage() {
               <p className="text-base font-extrabold tracking-tight text-white">
                 Kid T
               </p>
-              <p className="text-xs text-purple-200/80">
-                Safe Auto Rides for Parents &amp; Verified Auto Drivers.
+              <p className="text-xs font-bold text-[#00C853]">
+                Trust. Track. Transparency.
               </p>
             </div>
           </div>

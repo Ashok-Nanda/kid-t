@@ -9,6 +9,7 @@ import { IncidentsModule } from './modules/incidents/incidents.module';
 import { MobileJourneyModule } from './modules/journeys/mobile-journey.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { OperationsModule } from './modules/operations/operations.module';
+import { RecurringRidesModule } from './modules/recurring/recurring-rides.module';
 import { ReferralsModule } from './modules/referrals/referrals.module';
 import { DirectRidesModule } from './modules/rides/direct-rides.module';
 
@@ -26,6 +27,7 @@ import { DirectRidesModule } from './modules/rides/direct-rides.module';
     NotificationsModule,
     DirectRidesModule,
     ReferralsModule,
+    RecurringRidesModule,
   ],
 })
 export class AppModule {}

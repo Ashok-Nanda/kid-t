@@ -78,8 +78,15 @@ class _WelcomeAuthScreenState extends State<WelcomeAuthScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      const StatusPill(
+                        label: ParentTheme.brandTagline,
+                        backgroundColor: ParentTheme.softLavender,
+                        textColor: ParentTheme.deepPlum,
+                        icon: Icons.verified_user_outlined,
+                      ),
+                      const SizedBox(height: 8),
                       const Text(
-                        'Safe private auto rides for your child',
+                        'Safe daily private auto rides for your child',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
@@ -89,7 +96,7 @@ class _WelcomeAuthScreenState extends State<WelcomeAuthScreen> {
                       ),
                       const SizedBox(height: 6),
                       const Text(
-                        'Verified auto-rickshaw drivers, Pickup & Handover OTP confirmation, and authorized ride tracking.',
+                        'Link your verified auto-rickshaw driver once, assign pickup & drop stops, and track every daily Morning & Return ride with Student ID Card Scan.',
                         style: TextStyle(
                           fontSize: 12,
                           color: ParentTheme.textSecondary,
@@ -102,22 +109,22 @@ class _WelcomeAuthScreenState extends State<WelcomeAuthScreen> {
                         runSpacing: 6,
                         children: const [
                           StatusPill(
-                            label: 'Verified Auto Drivers',
+                            label: 'One-Time Driver Link',
                             backgroundColor: ParentTheme.softBlueBg,
                             textColor: ParentTheme.primaryBlue,
-                            icon: Icons.verified_outlined,
+                            icon: Icons.link_rounded,
                           ),
                           StatusPill(
-                            label: 'Pickup & Handover OTP',
+                            label: 'Student ID Card Scan',
                             backgroundColor: ParentTheme.softGreenBg,
-                            textColor: ParentTheme.primaryGreen,
-                            icon: Icons.pin_outlined,
+                            textColor: ParentTheme.pillGreenText,
+                            icon: Icons.badge_outlined,
                           ),
                           StatusPill(
-                            label: 'Safe Tracking',
+                            label: 'Live Speed & Tracking',
                             backgroundColor: ParentTheme.softBlueBg,
                             textColor: ParentTheme.primaryBlue,
-                            icon: Icons.location_on_outlined,
+                            icon: Icons.speed_rounded,
                           ),
                         ],
                       ),

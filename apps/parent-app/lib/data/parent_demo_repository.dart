@@ -44,7 +44,7 @@ class ParentDemoRepository {
           displayCode: 'KT-CH-101',
           fullName: 'Aarav Sharma',
           ageYears: 8,
-          careNotes: 'Prefers window seat. Always confirm Pickup OTP with guardian.',
+          careNotes: 'Prefers window seat. Confirm boarding via Student ID Card Scan.',
           relationship: 'Mother',
           preferredPickupLabel: 'Home — Green Park',
         ),
@@ -100,6 +100,7 @@ class ParentDemoRepository {
           completedRides: 312,
           etaMinutes: 4,
           estimatedFareInr: 85,
+          mobileNumber: '9849012345',
         ),
         VerifiedAutoDriver(
           id: 'drv-2',
@@ -110,6 +111,7 @@ class ParentDemoRepository {
           completedRides: 248,
           etaMinutes: 6,
           estimatedFareInr: 90,
+          mobileNumber: '9849067890',
         ),
         VerifiedAutoDriver(
           id: 'drv-3',
@@ -120,6 +122,7 @@ class ParentDemoRepository {
           completedRides: 405,
           etaMinutes: 8,
           estimatedFareInr: 80,
+          mobileNumber: '9849054321',
         ),
       ];
 
@@ -225,8 +228,8 @@ class ParentDemoRepository {
       ParentNotificationRecord(
         id: 'notif-2',
         category: 'Updates',
-        title: 'Pickup & Handover OTP Ready',
-        body: 'Safety verification codes are ready inside Track My Kid. Share only with your verified driver or recipient.',
+        title: 'Student ID Card Scan Active',
+        body: 'Pickup and drop-off confirmations are automatically logged with timestamp and location when your child scans their Student ID Card.',
         createdAt: now.subtract(const Duration(minutes: 6)),
       ),
       ParentNotificationRecord(

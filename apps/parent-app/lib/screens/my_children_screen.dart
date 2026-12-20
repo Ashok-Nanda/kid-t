@@ -140,9 +140,9 @@ class _MyChildrenScreenState extends State<MyChildrenScreen> {
                 Navigator.of(context).pop();
                 widget.onBookRideForChild(child);
               },
-              icon: const Icon(Icons.electric_rickshaw),
+              icon: const Icon(Icons.link_rounded),
               label: Text(
-                'Book an Auto Ride for ${child.fullName.split(' ').first}',
+                'Link Auto Driver for ${child.fullName.split(' ').first}',
               ),
             ),
           ],
@@ -178,7 +178,7 @@ class _MyChildrenScreenState extends State<MyChildrenScreen> {
                     icon: Icons.child_care,
                     title: 'No children added yet',
                     message:
-                        'Add your child profile with essential care notes to book verified auto rides.',
+                        'Add your child profile with essential care notes to link a verified auto driver.',
                     actionLabel: 'Add Your First Child',
                     onAction: _openAddChildSheet,
                   )
@@ -302,7 +302,7 @@ class _AddChildSheetState extends State<_AddChildSheet> {
       fullName: _nameCtrl.text.trim(),
       ageYears: int.parse(_ageCtrl.text.trim()),
       careNotes: _notesCtrl.text.trim().isEmpty
-          ? 'Confirm Pickup OTP and authorized handover.'
+          ? 'Confirm boarding & drop-off via Student ID Card Scan.'
           : _notesCtrl.text.trim(),
       relationship: _relationship,
     );
@@ -400,7 +400,7 @@ class _AddChildSheetState extends State<_AddChildSheet> {
                 decoration: const InputDecoration(
                   labelText: 'Essential Care or Travel Notes',
                   hintText:
-                      'e.g., Carries green backpack. Always confirm Pickup OTP.',
+                      'e.g., Carries green backpack. Confirm Student ID Card Scan.',
                   alignLabelWithHint: true,
                 ),
               ),

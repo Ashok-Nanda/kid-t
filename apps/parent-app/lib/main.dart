@@ -341,9 +341,9 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
           ParentNotificationRecord(
             id: 'notif-${now.millisecondsSinceEpoch}',
             category: 'Alerts',
-            title: 'Auto Ride Confirmed (Simulated)',
+            title: 'Auto Driver Linked & Stop Assigned (Simulated)',
             body:
-                '${submission.driver.name} (${submission.driver.autoRegistration}) is assigned. Pickup & Handover OTPs are ready.',
+                '${submission.driver.name} (${submission.driver.autoRegistration}) accepted ${submission.child.fullName}. Daily Morning & Return rides start automatically with Student ID Card Scan.',
             createdAt: now,
           ),
           ..._demoNotifications,
@@ -353,7 +353,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Simulated auto ride confirmed with ${submission.driver.name}.',
+            'Auto driver ${submission.driver.name} linked! Daily rides start automatically.',
           ),
         ),
       );
@@ -373,7 +373,9 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
       if (mounted) {
         setState(() => _tabIndex = 1);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Auto ride request submitted.')),
+          const SnackBar(
+            content: Text('Auto driver link & stop assignment submitted.'),
+          ),
         );
       }
     } catch (e) {
@@ -563,7 +565,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
             if (!_isSignedIn)
               const KidTBrandHeader(
                 title: 'Kid T — Parent',
-                subtitle: 'Trust. Tracking. Transport.',
+                subtitle: ParentTheme.brandTagline,
               ),
             if (_isDemoMode) SimulatedDemoBanner(onExitDemo: _signOut),
             Expanded(
@@ -824,7 +826,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                           ),
                           SizedBox(height: 2),
                           Text(
-                            'Safe Auto Rides. Peace of Mind.',
+                            ParentTheme.brandTagline,
                             style: TextStyle(
                               color: Color(0xFFE9D5FF),
                               fontSize: 12,
@@ -961,15 +963,15 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
               else
                 EmptyStateCard(
                   icon: Icons.electric_rickshaw,
-                  title: 'No auto ride in progress',
+                  title: 'No linked auto ride in progress',
                   message:
-                      'Tap Book an Auto Ride to request a verified auto driver.',
-                  actionLabel: 'Book Now',
+                      'Complete a one-time Auto Driver link to start automatic daily Morning & Return rides.',
+                  actionLabel: 'Link Auto Driver & Assign Stop',
                   onAction: _openBookRideFlow,
                 ),
               const SizedBox(height: 14),
 
-              // Primary CTA: Book an Auto Ride
+              // Primary CTA: One-Time Link Auto Driver & Assign Stop
               FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: ParentTheme.primaryBlue,
@@ -977,8 +979,8 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                 ),
                 onPressed:
                     children.isEmpty ? _openMyChildren : _openBookRideFlow,
-                icon: const Icon(Icons.electric_rickshaw),
-                label: const Text('Book an Auto Ride'),
+                icon: const Icon(Icons.link_rounded),
+                label: const Text('Link Auto Driver & Assign Stop'),
               ),
               const SizedBox(height: 18),
 
@@ -1115,7 +1117,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                   icon: Icons.family_restroom,
                   title: 'Add your first child',
                   message:
-                      'Create a child profile to book verified auto rides.',
+                      'Create a child profile to link a verified daily auto driver.',
                   actionLabel: 'Add Child',
                   onAction: _openMyChildren,
                 )
@@ -1253,7 +1255,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                           ),
                           SizedBox(height: 2),
                           Text(
-                            'Verified auto-rickshaw drivers & OTP-confirmed handovers for every trip.',
+                            'One-time driver link, Student ID Card Scan confirmations & live speed tracking.',
                             style: TextStyle(
                               fontSize: 11.5,
                               color: ParentTheme.textSecondary,

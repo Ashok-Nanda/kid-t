@@ -14,6 +14,7 @@ void main() {
     await tester.pumpWidget(_buildApp());
 
     expect(find.text('Kid T — Parent'), findsOneWidget);
+    expect(find.text('Trust. Track. Transparency.'), findsAtLeastNWidgets(1));
     expect(find.text('Explore Interactive Demo (Simulated)'), findsOneWidget);
     expect(find.text('Guardian Sign In'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
@@ -64,8 +65,9 @@ void main() {
       find.text('Simulated Demo Mode — Synthetic rides & GPS (not live)'),
       findsOneWidget,
     );
+    expect(find.text('Trust. Track. Transparency.'), findsOneWidget);
     expect(find.text("Today's Auto Ride"), findsOneWidget);
-    expect(find.text('Book an Auto Ride'), findsOneWidget);
+    expect(find.text('Link Auto Driver & Assign Stop'), findsOneWidget);
 
     // Scroll to child cards section
     await tester.scrollUntilVisible(
@@ -80,6 +82,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Simulated GPS (Demo Only)'), findsOneWidget);
+    expect(find.text('32 km/h'), findsOneWidget);
     // 2-Minute Stop Arrival Countdown is visible while driver is en route to pickup
     expect(
       find.textContaining('Auto arriving at your stop in ~'),
@@ -93,14 +96,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Arrived at Pickup'), findsOneWidget);
 
-    // Scroll down to verify Pickup OTP, Handover OTP, and 10-Stage Status Bar
+    // Scroll down to verify Student ID Card Scan section and 10-Stage Status Bar
     await tester.scrollUntilVisible(
-      find.text('PICKUP OTP'),
+      find.text('Student ID Card Scan'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('PICKUP OTP'), findsOneWidget);
-    expect(find.text('HANDOVER OTP'), findsOneWidget);
+    expect(find.text('Student ID Card Scan'), findsOneWidget);
+    expect(find.text('PICKUP ID SCAN'), findsOneWidget);
+    expect(find.text('DROP-OFF ID SCAN'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('10-Stage Auto Ride Progress'),
@@ -133,14 +137,15 @@ void main() {
     expect(find.text('Help & Report an Issue'), findsOneWidget);
   });
 
-  testWidgets('Book an Auto Ride 4-step flow confirms ride and opens Track My Kid',
+  testWidgets(
+      'Link Auto Driver & Assign Stop 4-step one-time setup links driver and opens Track My Kid',
       (tester) async {
     await tester.pumpWidget(_buildApp());
 
     await tester.tap(find.text('Explore Interactive Demo (Simulated)'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Book an Auto Ride'));
+    await tester.tap(find.text('Link Auto Driver & Assign Stop'));
     await tester.pumpAndSettle();
 
     // Step 1: Choose Child
@@ -148,20 +153,21 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
-    // Step 2: Pickup & Drop-off
-    expect(find.text('Step 2 of 4 · Pickup & Drop-off'), findsOneWidget);
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-
-    // Step 3: Verified Auto Driver
-    expect(find.text('Step 3 of 4 · Verified Auto Driver'), findsOneWidget);
+    // Step 2: Auto Driver Mobile & Driver Accepts Child
+    expect(find.text('Step 2 of 4 · Auto Driver Mobile'), findsOneWidget);
     expect(find.text('Ramesh Kumar'), findsOneWidget);
+    expect(find.text('Driver Accepts Child'), findsOneWidget);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
-    // Step 4: Confirm Request
-    expect(find.text('Step 4 of 4 · Confirm Request'), findsOneWidget);
-    await tester.tap(find.text('Confirm Ride Request'));
+    // Step 3: Assign Route Stops
+    expect(find.text('Step 3 of 4 · Assign Route Stops'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    // Step 4: Confirm One-Time Link
+    expect(find.text('Step 4 of 4 · Confirm One-Time Link'), findsOneWidget);
+    await tester.tap(find.text('Confirm Driver Link'));
     await tester.pumpAndSettle();
 
     // Lands on Track My Kid

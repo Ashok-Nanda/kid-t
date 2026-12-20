@@ -8,19 +8,23 @@
 
 Deliver a complete, connected child-transport product—not static HTML, placeholder screens, or a visual-only demo.
 
-A successful first release must support this real end-to-end journey:
+A successful first release must support this **confirmed recurring parent–auto-driver journey** (**Tagline: Trust. Track. Transparency.** — no per-ride booking or per-ride driver acceptance):
 
-1. A parent registers and verifies their account.
-2. The parent creates a child profile and saves pickup/drop-off addresses.
-3. An auto driver registers and submits identity, driving licence, and auto-rickshaw documents.
-4. An authorized Kid T operations reviewer verifies or rejects the driver and records the reason.
-5. An eligible parent requests or schedules a ride.
-6. The platform finds an eligible verified driver; the driver accepts the request.
-7. The driver reaches pickup and completes the configured child verification.
-8. The parent receives the pickup event and can view authorized live trip progress.
-9. The driver reaches drop-off and completes the approved handover verification.
-10. The parent receives the completed trip status, and both parties can view trip history.
-11. Exceptions (driver unavailable, child absent, GPS/network failure, breakdown, cancellation, or disputed handover) are handled without falsely reporting a safe pickup/drop.
+### One-Time Setup
+1. A parent registers, verifies their account, and adds their child profile (with a scannable **Student ID Card** code).
+2. An auto driver registers on the Driver App, completes identity/licence/auto verification, and gets approved by Kid T operations.
+3. The parent attaches their child to their regular Auto Driver by entering the **Driver's Mobile Number**.
+4. The registered Auto Driver accepts that child onto their roster once.
+5. The Auto Driver creates their daily **Route & Stops** (home pickup stops ↔ school/destination drop).
+6. The parent assigns their child's **Pickup Stop & Drop Stop** from the driver's route stops.
+
+### Daily Recurring Ride (Morning: Stops → School/Destination, & Return: School/Destination → Stops)
+7. Without any booking or request, the Auto Driver simply taps **Start Ride**; all parents on that route receive an instant ride-started notification.
+8. Based on the driver's live GPS location, **2 minutes before reaching a child's stop**, a **2:00 live countdown** starts for that parent.
+9. At the stop, the driver **scans the child's Student ID Card** to confirm pickup; the parent receives an instant notification with **pickup time and location**.
+10. During transit, Kid T shares the auto's **live map location and live driving speed (`km/h`)** with authorized parents.
+11. At drop-off (school/destination in the morning, or the child's home stop on the return trip), the driver confirms drop-off and the parent receives an instant drop notification; live GPS stops automatically once the ride ends.
+12. Exceptions (absent child, GPS/network failure, breakdown, or delay) are handled without falsely reporting a safe pickup/drop.
 
 The exact pricing, matching, cancellation, child verification, recipient verification, and emergency policies are product decisions. Implement them only after the Product Owner approves them; do not silently invent business rules.
 

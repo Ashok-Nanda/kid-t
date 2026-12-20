@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// Navi-inspired Kid T Parent Theme:
+/// Navi-inspired Kid T Parent Theme — Trust. Track. Transparency.
 /// Deep Plum primary (#26043A), Vibrant Mint Green (#00C853 / #10B981),
 /// Soft Mint icon circles (#E6FBF0), Soft Lavender referral highlights (#F3E8FF),
 /// Gold Coin points accent (#F59E0B / #FACC15), and crisp white cards (#FFFFFF)
 /// with #E5E7EB hairline borders and stadium/pill CTAs.
 class ParentTheme {
+  static const String brandTagline = 'Trust. Track. Transparency.';
+
   // Core Navi Theme tokens
   static const Color deepPlum = Color(0xFF26043A);
   static const Color deepPlumDark = Color(0xFF1A0229);
