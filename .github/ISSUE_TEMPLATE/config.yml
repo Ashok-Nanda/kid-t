@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Team Structure and Work Allocation
+    url: https://github.com/Ashok-Nanda/kid-t/blob/main/docs/planning/team-structure-and-work-allocation.md
+    about: Canonical role slots, workstreams, delivery slots, sprint rules, and board workflow.
+  - name: Version Control and Release Workflow
+    url: https://github.com/Ashok-Nanda/kid-t/blob/main/docs/engineering/version-control.md
+    about: Branch naming, Conventional Commits, PR requirements, and repository hygiene.

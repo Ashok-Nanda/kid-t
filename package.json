@@ -1,0 +1,30 @@
+{
+  "name": "kid-t",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kid T — Kids Transport & Tracking platform monorepo and governance tooling",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "workspaces": [
+    "packages/shared",
+    "services/api",
+    "apps/admin-panel/frontend"
+  ],
+  "bin": {
+    "kid-t-team": "./tools/team-allocation/bin/kid-t-team.mjs"
+  },
+  "scripts": {
+    "validate": "node tools/team-allocation/bin/kid-t-team.mjs validate-repo",
+    "test": "node --test tools/team-allocation/test/*.test.mjs",
+    "check": "npm run validate && npm test",
+    "build:shared": "npm --workspace @kid-t/shared run build",
+    "build:api": "npm --workspace @kid-t/api run build",
+    "build:admin": "npm --workspace @kid-t/admin-panel run build",
+    "build": "npm run build:shared && npm run build:api && npm run build:admin",
+    "typecheck": "npm --workspace @kid-t/shared run typecheck && npm --workspace @kid-t/api run typecheck && npm --workspace @kid-t/admin-panel run typecheck",
+    "test:api": "npm --workspace @kid-t/api run test",
+    "test:all": "npm run check && npm run test:api"
+  }
+}

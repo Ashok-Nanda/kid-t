@@ -1,0 +1,17 @@
+name: kid_t_flutter_kit
+description: Reusable widgets, domain models, and services shared by Kid T Parent and Driver Flutter apps.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

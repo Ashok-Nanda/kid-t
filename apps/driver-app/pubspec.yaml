@@ -1,0 +1,21 @@
+name: kid_t_driver_app
+description: Kid T — Driver App for assigned journeys, active GPS sharing, and offline-safe pickup/drop events.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  kid_t_flutter_kit:
+    path: ../../packages/shared/flutter_kit
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

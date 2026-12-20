@@ -8,6 +8,15 @@
 - Initial goals: live location tracking, driver identity verification, pickup/drop updates, and child arrival safety.
 - Preferred logo direction: third iteration; T-derived human-like mark, white symbol on solid dark green, no gradient, no shield, no legs. Exact original asset still needs to be added.
 - GitHub repository: `Ashok-Nanda/kid-t`.
+- **2026-12-19 (Owner confirmed):** Technology stack baseline approved for Slot 2 foundation: NestJS + TypeScript, PostgreSQL + PostGIS, Redis, Next.js + React + TypeScript + Tailwind CSS, and Flutter + Dart for mobile apps.
+- **2026-12-19 (Owner confirmed):** Admin API starts as a dedicated `AdminModule` inside the single NestJS modular monolith (`services/api`) rather than a separately deployed service, keeping module boundaries strict so it can be split later if needed.
+- **2026-12-19 (Owner confirmed):** Target operating model is strictly **Parents and private Auto-Rickshaw Drivers** (no schools, no school buses, and no school vans). All UI surfaces (`Admin Panel`, `Parent App`, `Driver App`) follow `docs/design/mock-ups/` adapted to Parent + Auto Driver rides.
+- **2026-12-20 (Owner confirmed — Core Product Flow & Tagline):**
+  - Tagline: **Trust. Track. Transparency.**
+  - **No per-ride booking and no per-ride driver request acceptance.**
+  - **One-Time Setup:** Parent adds child → attaches child to their regular Auto Driver using the **Driver's Mobile Number** → registered Auto Driver accepts the child onto their roster → Driver creates their daily route & stops → Parent assigns their child's stop(s) from the Driver's route.
+  - **Daily Recurring Rides (Morning & Return):** Driver taps **Start Ride** → Parents notified immediately → **2-minute live countdown** starts before each child's stop based on driver's live location → Driver **scans the child's Student ID Card** at pickup → Parent receives instant notification (**time & location**) → Parent tracks **live auto location & driving speed (`km/h`)** → Driver drops child at school/destination (or home stops on return) and sends instant drop notification.
+  - **Parent Referrals:** Parent refers another parent → waits for referred parent to subscribe → credits reward points upon subscription.
 
 ## Decisions still required
 1. Who pays: parent, school, transport operator, or combination?

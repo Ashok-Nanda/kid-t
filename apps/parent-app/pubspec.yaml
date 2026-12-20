@@ -1,0 +1,22 @@
+name: kid_t_parent_app
+description: Kid T — Parent App for authorized guardian journey visibility and pickup/drop milestones.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  kid_t_flutter_kit:
+    path: ../../packages/shared/flutter_kit
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

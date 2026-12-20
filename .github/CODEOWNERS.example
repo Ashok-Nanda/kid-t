@@ -1,0 +1,35 @@
+# Kid T — CODEOWNERS Example Template
+#
+# Copy to .github/CODEOWNERS and replace each <role-slot> entry only after
+# team members are confirmed, GitHub teams are created with least-privilege
+# access, and role mappings are finalized (see Section 7 & Section 8 of
+# docs/planning/team-structure-and-work-allocation.md and Section 4 of
+# docs/engineering/version-control.md).
+#
+# Do NOT commit fabricated GitHub usernames or unconfirmed member handles.
+
+# Governance, workflow configuration, and CI/CD
+/.github/                       <role:devops_engineer> <role:qa_engineer> <role:security_reviewer>
+/infrastructure/                <role:devops_engineer> <role:backend_engineer> <role:security_reviewer>
+/config/                        <role:product_owner> <role:pm_ba> <role:qa_engineer>
+/tools/team-allocation/         <role:pm_ba> <role:qa_engineer> <role:devops_engineer>
+
+# Product, planning, and design documentation
+/docs/product/                  <role:product_owner> <role:pm_ba>
+/docs/planning/                 <role:product_owner> <role:pm_ba> <role:operations_rep>
+/docs/design/                   <role:ui_ux_designer>
+/assets/brand/                  <role:ui_ux_designer> <role:product_owner>
+/docs/engineering/              <role:backend_engineer> <role:security_reviewer>
+
+# Backend services and security-sensitive modules (mandatory independent security review)
+/services/api/                  <role:backend_engineer> <role:security_reviewer>
+/services/admin-api/            <role:backend_engineer> <role:admin_web_engineer> <role:security_reviewer>
+
+# Client applications
+/apps/parent-app/               <role:flutter_engineer> <role:qa_engineer>
+/apps/driver-app/               <role:flutter_engineer> <role:qa_engineer>
+/apps/admin-panel/              <role:admin_web_engineer> <role:qa_engineer>
+/platform/admin-school/         <role:admin_web_engineer> <role:backend_engineer>
+
+# Shared contracts and utilities
+/packages/shared/               <role:backend_engineer> <role:flutter_engineer> <role:admin_web_engineer>

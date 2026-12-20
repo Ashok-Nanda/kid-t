@@ -12,6 +12,9 @@ node_modules/
 dist/
 build/
 coverage/
+.next/
+out/
+*.tsbuildinfo
 .dart_tool/
 .flutter-plugins
 .flutter-plugins-dependencies

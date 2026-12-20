@@ -1,0 +1,39 @@
+name: Team Allocation CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-test:
+    name: Validate team allocation and run tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Run team allocation validation and tests
+        run: npm run check
+
+      - name: Validate pull request template and branch name
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_HEAD_REF: ${{ github.head_ref }}
+        run: |
+          tmp_pr_file="$(mktemp)"
+          trap 'rm -f "$tmp_pr_file"' EXIT
+          printf '%s\n' "$PR_BODY" > "$tmp_pr_file"
+          node tools/team-allocation/bin/kid-t-team.mjs validate-pr --file "$tmp_pr_file" --branch "$PR_HEAD_REF"

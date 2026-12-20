@@ -1,0 +1,152 @@
+name: Work Item
+description: Create a Kid T delivery work item following the team structure and work allocation template.
+title: "[Workstream] <Action and feature area>"
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Follow `docs/planning/team-structure-and-work-allocation.md` (Sections 4–7).
+        Assign **Owner** and **Reviewer** only after team members are confirmed.
+        Do not guess **Estimate** before scope is understood (`TBD` is allowed).
+
+  - type: dropdown
+    id: workstream
+    attributes:
+      label: Workstream
+      description: Select the primary workstream (Section 5).
+      options:
+        - Product
+        - Design
+        - Backend
+        - Parent App
+        - Driver App
+        - Admin
+        - QA
+        - DevOps
+        - Security
+        - Operations
+    validations:
+      required: true
+
+  - type: input
+    id: owner
+    attributes:
+      label: Owner
+      description: One accountable person after team confirmation (never multiple owners; leave blank before team assignment).
+      placeholder: "Unassigned until team confirmation"
+    validations:
+      required: false
+
+  - type: input
+    id: reviewer
+    attributes:
+      label: Reviewer
+      description: Relevant lead or reviewer (must differ from Owner).
+      placeholder: "Unassigned until team confirmation"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: Work item priority (P0 = critical/MVP blocker, P3 = low).
+      options:
+        - P0
+        - P1
+        - P2
+        - P3
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: Linked issues, delivery slot gates, or API/design decisions (note API contract dependencies before client integration).
+      placeholder: |
+        - None (or list issue IDs / API contract / design decisions)
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance criteria
+      description: Observable, testable outcomes required before marking Done.
+      placeholder: |
+        - [ ] Observable outcome 1
+        - [ ] Observable outcome 2
+    validations:
+      required: true
+
+  - type: textarea
+    id: testing
+    attributes:
+      label: Testing
+      description: Required unit, integration, device, and security checks (QA participates during design and implementation).
+      placeholder: |
+        - Unit tests: ...
+        - Integration / authorization tests: ...
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: risk_classification
+    attributes:
+      label: Risk/data classification
+      description: Mark all impacted data domains (Section 5). Any selection triggers mandatory independent security review.
+      options:
+        - label: child
+        - label: guardian
+        - label: identity
+        - label: location
+
+  - type: checkboxes
+    id: security_categories
+    attributes:
+      label: Security-sensitive categories
+      description: Mark any Section 4 category touched by this work item. Any selection requires independent security review.
+      options:
+        - label: identity
+        - label: child_data
+        - label: guardian_access
+        - label: driver_verification
+        - label: gps_location
+        - label: pickup_drop
+        - label: encryption
+        - label: admin_permissions
+
+  - type: checkboxes
+    id: integration_flags
+    attributes:
+      label: API contract and client integration
+      description: Backend publishes/updates API contracts before client integration begins (Section 4).
+      options:
+        - label: Defines or updates an API contract (isApiContract)
+        - label: Integrates a client surface with a Backend API contract (isClientIntegration)
+
+  - type: checkboxes
+    id: areas
+    attributes:
+      label: Repository areas
+      description: Optional app/service area labels matching the repository map.
+      options:
+        - label: area:parent-app
+        - label: area:driver-app
+        - label: area:admin-panel
+        - label: area:api
+        - label: area:admin-api
+        - label: area:shared
+        - label: area:infrastructure
+        - label: area:docs
+
+  - type: input
+    id: estimate
+    attributes:
+      label: Estimate
+      description: Team-agreed estimate; leave blank or enter "TBD" if scope is not yet understood.
+      placeholder: "TBD"
+    validations:
+      required: false
