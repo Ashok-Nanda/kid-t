@@ -19,6 +19,7 @@
 - [Recommended Technology Stack](engineering/technology-stack.md)
 - [Architecture](engineering/architecture.md)
 - [Conceptual Data Model](engineering/data-model.md)
+- [Complete Database Schema Catalogue: Tables, Fields and Indexes](engineering/database-schema-catalogue.md)
 - [API Outline](engineering/api-outline.md)
 - [Admin Panel Frontend and Backend](engineering/admin-panel.md)
 - [Security and Privacy](engineering/security-and-privacy.md)
@@ -34,4 +35,4 @@
 - [Team Structure and Work Allocation](planning/team-structure-and-work-allocation.md)
 - [Open Questions and Decision Log](planning/open-questions.md)
 
-All proposed technical choices and unapproved product details must remain clearly labelled until confirmed by the project owner. The production specification and agent operating model are implementation instructions, not evidence that features or agents are already running.
+All proposed technical choices and unapproved product details must remain clearly labelled until confirmed by the project owner. Database schema catalogue and migration files are proposals until validated and applied through the database migration workflow. The production specification and agent operating model are implementation instructions, not evidence that features or agents are already running.
