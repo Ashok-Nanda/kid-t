@@ -34,10 +34,25 @@ class ParentReferralApi {
     throw KidTApiException(res.statusCode, msg);
   }
 
+  Future<http.Response> _sendAuthed(
+    Future<http.Response> Function() send,
+  ) async {
+    var res = await send();
+    if (res.statusCode == 401) {
+      final refreshed = await apiClient.ensureFreshSession();
+      if (refreshed != null) {
+        res = await send();
+      }
+    }
+    return res;
+  }
+
   Future<ParentReferralSummary> getSummary() async {
-    final res = await _http.get(
-      Uri.parse('${apiClient.baseUrl}/parent/referrals'),
-      headers: _headers(),
+    final res = await _sendAuthed(
+      () => _http.get(
+        Uri.parse('${apiClient.baseUrl}/parent/referrals'),
+        headers: _headers(),
+      ),
     );
     final data = _decode(res) as Map<String, dynamic>;
     return ParentReferralSummary.fromJson(data);
@@ -47,24 +62,28 @@ class ParentReferralApi {
     required String referredName,
     required String referredContact,
   }) async {
-    final res = await _http.post(
-      Uri.parse('${apiClient.baseUrl}/parent/referrals/invite'),
-      headers: _headers(),
-      body: jsonEncode({
-        'referredName': referredName.trim(),
-        'referredContact': referredContact.trim(),
-      }),
+    final res = await _sendAuthed(
+      () => _http.post(
+        Uri.parse('${apiClient.baseUrl}/parent/referrals/invite'),
+        headers: _headers(),
+        body: jsonEncode({
+          'referredName': referredName.trim(),
+          'referredContact': referredContact.trim(),
+        }),
+      ),
     );
     final data = _decode(res) as Map<String, dynamic>;
     return ParentReferralRecord.fromJson(data);
   }
 
   Future<ParentReferralRecord> activateSubscription(String referralId) async {
-    final res = await _http.post(
-      Uri.parse(
-        '${apiClient.baseUrl}/parent/referrals/$referralId/activate-subscription',
+    final res = await _sendAuthed(
+      () => _http.post(
+        Uri.parse(
+          '${apiClient.baseUrl}/parent/referrals/$referralId/activate-subscription',
+        ),
+        headers: _headers(),
       ),
-      headers: _headers(),
     );
     final data = _decode(res) as Map<String, dynamic>;
     final raw = data['referral'] is Map<String, dynamic>

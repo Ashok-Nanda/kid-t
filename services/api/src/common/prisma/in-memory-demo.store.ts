@@ -34,8 +34,23 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
   const incidents = new Map<string, any>();
   const deviceTokens = new Map<string, any>();
   const notifications: any[] = [];
+  const notificationDeliveries: any[] = [];
+  const driverRosterLinks = new Map<string, any>();
+  const recurringRides = new Map<string, any>();
+  const recurringRideEvents: any[] = [];
+  const driverTripSummaries = new Map<string, any>();
+  const manualConfirmationRequests = new Map<string, any>();
+  const referrals = new Map<string, any>();
+  const referralCodes = new Map<string, any>();
+  const rewardPointsLedger: any[] = [];
+  const parentDriverLinks = new Map<string, any>();
+  const driverChildAssignments = new Map<string, any>();
+  const childRouteAssignments = new Map<string, any>();
+  const directRides = new Map<string, any>();
+  const supportTickets = new Map<string, any>();
+  const supportTicketMessages = new Map<string, any>();
+  const organizationIntegrations = new Map<string, any>();
 
-  // Seed synthetic operator network & accounts (Parents + Auto Drivers only)
   const orgId = '00000000-0000-4000-8000-000000000001';
   orgs.set(orgId, {
     id: orgId,
@@ -53,13 +68,21 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
     displayName: string,
     role: OrganizationRole,
     password: string,
+    phone?: string,
   ) {
     const u = {
       id,
       displayName,
       emailEncrypted: crypto.encryptField(email),
       emailBlindIndex: crypto.computeBlindIndex(email),
-      phoneEncrypted: null,
+      phoneEncrypted: phone ? crypto.encryptField(phone) : null,
+      phoneBlindIndex: phone ? crypto.computeBlindIndex(phone) : null,
+      preferredLanguage: 'en',
+      twoFactorEnabled: false,
+      twoFactorSecretEncrypted: null,
+      twoFactorBackupCodesEncrypted: null,
+      twoFactorEnabledAt: null,
+      lastLoginAt: null,
       passwordHash: await crypto.hashPassword(password),
       isActive: true,
       createdAt: new Date(),
@@ -79,6 +102,7 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
   }
 
   const adminId = '00000000-0000-4000-8000-000000000010';
+  const supportUserId = '00000000-0000-4000-8000-000000000013';
   const driverUserId = '00000000-0000-4000-8000-000000000011';
   const guardianUserId = '00000000-0000-4000-8000-000000000012';
 
@@ -90,11 +114,20 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
     'ChangeMe!SyntheticAdmin2026',
   );
   await seedUser(
+    supportUserId,
+    'support@kidt-auto.example',
+    'Kid T Support Agent',
+    OrganizationRole.SUPPORT_AGENT,
+    'ChangeMe!SyntheticSupport2026',
+    '+919000000002',
+  );
+  await seedUser(
     driverUserId,
     'driver1@kidt-auto.example',
     'Ramesh Kumar (Auto Driver)',
     OrganizationRole.DRIVER,
     'ChangeMe!SyntheticDriver2026',
+    '+919876543210',
   );
   await seedUser(
     guardianUserId,
@@ -249,13 +282,20 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
   return {
     organization: {
       findUnique: async ({ where }: any) => orgs.get(where.id) ?? null,
+      update: async ({ where, data }: any) => {
+        const o = orgs.get(where.id);
+        if (!o) return null;
+        Object.assign(o, data, { updatedAt: new Date() });
+        return o;
+      },
     },
     user: {
       findUnique: async ({ where }: any) => {
         const u = Array.from(users.values()).find(
           (x) =>
             (where.id && x.id === where.id) ||
-            (where.emailBlindIndex && x.emailBlindIndex === where.emailBlindIndex),
+            (where.emailBlindIndex && x.emailBlindIndex === where.emailBlindIndex) ||
+            (where.phoneBlindIndex && x.phoneBlindIndex === where.phoneBlindIndex),
         );
         if (!u) return null;
         return {
@@ -265,19 +305,91 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
             .map((m) => ({ ...m, organization: orgs.get(m.organizationId) })),
         };
       },
+      create: async ({ data }: any) => {
+        const id = randomUUID();
+        const { memberships: nestedMemberships, ...rest } = data;
+        const u = {
+          id,
+          preferredLanguage: 'en',
+          twoFactorEnabled: false,
+          twoFactorSecretEncrypted: null,
+          twoFactorBackupCodesEncrypted: null,
+          twoFactorEnabledAt: null,
+          lastLoginAt: null,
+          isActive: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          ...rest,
+        };
+        users.set(id, u);
+        if (nestedMemberships?.create) {
+          const mId = randomUUID();
+          memberships.set(mId, {
+            id: mId,
+            userId: id,
+            status: 'ACTIVE',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            ...nestedMemberships.create,
+          });
+        }
+        return {
+          ...u,
+          memberships: Array.from(memberships.values()).filter((m) => m.userId === id),
+        };
+      },
+      update: async ({ where, data }: any) => {
+        const u = users.get(where.id);
+        if (!u) return null;
+        Object.assign(u, data, { updatedAt: new Date() });
+        return u;
+      },
     },
     organizationMembership: {
       findMany: async ({ where }: any) =>
         Array.from(memberships.values())
-          .filter((m) => !where?.organizationId || m.organizationId === where.organizationId)
-          .map((m) => ({ ...m, user: users.get(m.userId) })),
+          .filter(
+            (m) =>
+              (!where?.organizationId || m.organizationId === where.organizationId) &&
+              (!where?.role || m.role === where.role),
+          )
+          .map((m) => {
+            const u = users.get(m.userId);
+            return {
+              ...m,
+              user: u
+                ? {
+                    ...u,
+                    guardianLinks: Array.from(guardianLinks.values()).filter(
+                      (gl) =>
+                        gl.guardianUserId === u.id &&
+                        gl.status === GuardianLinkStatus.VERIFIED &&
+                        !gl.revokedAt,
+                    ),
+                  }
+                : null,
+            };
+          }),
       findFirst: async ({ where }: any) =>
         Array.from(memberships.values()).find(
           (m) =>
             (!where.organizationId || m.organizationId === where.organizationId) &&
+            (!where.id || m.id === where.id) &&
             (!where.userId || m.userId === where.userId) &&
             (!where.status || m.status === where.status),
         ) ?? null,
+      create: async ({ data }: any) => {
+        const id = randomUUID();
+        const m = { id, status: 'ACTIVE', createdAt: new Date(), updatedAt: new Date(), ...data };
+        memberships.set(id, m);
+        return { ...m, user: users.get(m.userId) };
+      },
+      update: async ({ where, data }: any) => {
+        const m = memberships.get(where.id);
+        if (!m) return null;
+        Object.assign(m, data, { updatedAt: new Date() });
+        return { ...m, user: users.get(m.userId) };
+      },
       findUnique: async ({ where }: any) => {
         const k = where.organizationId_userId;
         return (
@@ -301,6 +413,65 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
         );
         if (!s) return null;
         return { ...s, user: users.get(s.userId) };
+      },
+      findFirst: async ({ where, include }: any) => {
+        const matches = Array.from(sessions.values())
+          .filter((x) => {
+            if (where?.userId && x.userId !== where.userId) return false;
+            if (where?.organizationId && x.organizationId !== where.organizationId) {
+              return false;
+            }
+            if (where?.revokedAt === null && x.revokedAt !== null) return false;
+            if (where?.expiresAt?.gt && x.expiresAt <= where.expiresAt.gt) return false;
+            if (where?.user) {
+              const u = users.get(x.userId);
+              if (!u) return false;
+              if (where.user.isActive !== undefined && u.isActive !== where.user.isActive) {
+                return false;
+              }
+              if (where.user.memberships?.some) {
+                const reqRole = where.user.memberships.some.role;
+                const reqStatus = where.user.memberships.some.status;
+                const hasMembership = Array.from(memberships.values()).some(
+                  (m) =>
+                    m.userId === x.userId &&
+                    (!reqRole || m.role === reqRole) &&
+                    (!reqStatus || m.status === reqStatus),
+                );
+                if (!hasMembership) return false;
+              }
+            }
+            return true;
+          })
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+        const s = matches[0];
+        if (!s) return null;
+        if (!include?.user) return s;
+        const u = users.get(s.userId);
+        const reqRole = include.user.include?.memberships?.where?.role;
+        const reqStatus = include.user.include?.memberships?.where?.status;
+        const userMemberships = Array.from(memberships.values()).filter(
+          (m) =>
+            m.userId === s.userId &&
+            (!reqRole || m.role === reqRole) &&
+            (!reqStatus || m.status === reqStatus),
+        );
+        return {
+          ...s,
+          user: u ? { ...u, memberships: userMemberships } : null,
+        };
+      },
+      findMany: async ({ where }: any) => {
+        return Array.from(sessions.values())
+          .filter(
+            (x) =>
+              (!where?.userId || x.userId === where.userId) &&
+              (!where?.organizationId || x.organizationId === where.organizationId) &&
+              (where?.revokedAt === undefined || x.revokedAt === where.revokedAt) &&
+              (!where?.expiresAt?.gt || x.expiresAt > where.expiresAt.gt) &&
+              (!where?.id?.not || x.id !== where.id.not),
+          )
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
       },
       update: async ({ where, data }: any) => {
         const s = sessions.get(where.id);
@@ -475,25 +646,88 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
     route: {
       create: async ({ data }: any) => {
         const id = randomUUID();
-        const r = { id, organizationId: data.organizationId, code: data.code, name: data.name, isActive: true, createdAt: new Date(), updatedAt: new Date() };
+        const r = {
+          id,
+          organizationId: data.organizationId,
+          driverId: data.driverId ?? null,
+          code: data.code,
+          name: data.name,
+          isActive: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
         routes.set(id, r);
         for (const s of data.stops?.create ?? []) {
           const sid = randomUUID();
-          routeStops.set(sid, { id: sid, routeId: id, createdAt: new Date(), ...s });
+          routeStops.set(sid, {
+            id: sid,
+            routeId: id,
+            geofenceRadiusMeters: 50,
+            scheduledTime: null,
+            createdAt: new Date(),
+            ...s,
+          });
         }
         return hydrateRoute(r);
       },
-      findFirst: async ({ where }: any) =>
-        Array.from(routes.values()).find(
+      update: async ({ where, data }: any) => {
+        const r = routes.get(where.id);
+        if (!r) return null;
+        if (data.name !== undefined) r.name = data.name;
+        if (data.isActive !== undefined) r.isActive = data.isActive;
+        r.updatedAt = new Date();
+        if (data.stops?.deleteMany !== undefined) {
+          for (const [sid, s] of routeStops.entries()) {
+            if (s.routeId === r.id) routeStops.delete(sid);
+          }
+        }
+        for (const s of data.stops?.create ?? []) {
+          const sid = randomUUID();
+          routeStops.set(sid, { id: sid, routeId: r.id, createdAt: new Date(), ...s });
+        }
+        return hydrateRoute(r);
+      },
+      findFirst: async ({ where }: any) => {
+        const found = Array.from(routes.values()).find(
           (r) =>
             r.id === where.id &&
             r.organizationId === where.organizationId &&
             (where.isActive === undefined || r.isActive === where.isActive),
-        ) ?? null,
+        );
+        return found ? hydrateRoute(found) : null;
+      },
       findMany: async ({ where }: any) =>
         Array.from(routes.values())
-          .filter((r) => !where?.organizationId || r.organizationId === where.organizationId)
+          .filter(
+            (r) =>
+              (!where?.organizationId || r.organizationId === where.organizationId) &&
+              (where?.isActive === undefined || r.isActive === where.isActive),
+          )
           .map(hydrateRoute),
+    },
+    routeStop: {
+      create: async ({ data }: any) => {
+        const sid = randomUUID();
+        const stop = { id: sid, createdAt: new Date(), ...data };
+        routeStops.set(sid, stop);
+        return stop;
+      },
+      deleteMany: async ({ where }: any) => {
+        let count = 0;
+        for (const [sid, s] of routeStops.entries()) {
+          if (!where?.routeId || s.routeId === where.routeId) {
+            routeStops.delete(sid);
+            count++;
+          }
+        }
+        return { count };
+      },
+      update: async ({ where, data }: any) => {
+        const s = routeStops.get(where.id);
+        if (!s) return null;
+        Object.assign(s, data);
+        return s;
+      },
     },
     schedule: {
       create: async ({ data }: any) => {
@@ -532,6 +766,12 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
               (!where?.status?.in || where.status.in.includes(j.status)),
           )
           .map(hydrateJourney),
+      count: async ({ where }: any) =>
+        Array.from(journeys.values()).filter(
+          (j) =>
+            (!where?.organizationId || j.organizationId === where.organizationId) &&
+            (!where?.status || j.status === where.status),
+        ).length,
       update: async ({ where, data }: any) => {
         const j = journeys.get(where.id);
         Object.assign(j, data, { updatedAt: new Date() });
@@ -623,5 +863,558 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
           )
           .slice(0, take ?? 30),
     },
+    notificationDelivery: {
+      count: async ({ where }: any) =>
+        notificationDeliveries.filter((d) => !where?.status || d.status === where.status).length,
+    },
+    driverRosterLink: {
+      upsert: async ({ where, create, update }: any) => {
+        const k = where.organizationId_childId_driverId;
+        const existing = Array.from(driverRosterLinks.values()).find(
+          (l) =>
+            l.organizationId === k.organizationId &&
+            l.childId === k.childId &&
+            l.driverId === k.driverId,
+        );
+        if (existing) {
+          Object.assign(existing, update, { updatedAt: new Date() });
+          return { ...existing, driver: drivers.get(existing.driverId) };
+        }
+        const rec = {
+          id: randomUUID(),
+          status: 'PENDING_DRIVER_ACCEPT',
+          routeId: null,
+          pickupStopId: null,
+          dropStopId: null,
+          acceptedAt: null,
+          revokedAt: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          ...create,
+        };
+        driverRosterLinks.set(rec.id, rec);
+        return { ...rec, driver: drivers.get(rec.driverId) };
+      },
+      findFirst: async ({ where }: any) => {
+        const rec = Array.from(driverRosterLinks.values()).find(
+          (l) =>
+            (!where.id || l.id === where.id) &&
+            (!where.organizationId || l.organizationId === where.organizationId) &&
+            (!where.parentUserId || l.parentUserId === where.parentUserId) &&
+            (!where.childId || l.childId === where.childId) &&
+            (!where.routeId || l.routeId === where.routeId) &&
+            (!where.studentIdCardCode || l.studentIdCardCode === where.studentIdCardCode) &&
+            (!where.status || l.status === where.status),
+        );
+        if (!rec) return null;
+        return { ...rec, driver: drivers.get(rec.driverId) };
+      },
+      findMany: async ({ where }: any) =>
+        Array.from(driverRosterLinks.values()).filter(
+          (l) =>
+            (!where?.organizationId || l.organizationId === where.organizationId) &&
+            (!where?.routeId || l.routeId === where.routeId) &&
+            (!where?.status || l.status === where.status),
+        ),
+      update: async ({ where, data }: any) => {
+        const rec = driverRosterLinks.get(where.id);
+        Object.assign(rec, data, { updatedAt: new Date() });
+        return { ...rec, driver: drivers.get(rec.driverId) };
+      },
+    },
+    recurringRide: {
+      create: async ({ data }: any) => {
+        const rec = {
+          id: randomUUID(),
+          status: 'ACTIVE',
+          latestLatitude: null,
+          latestLongitude: null,
+          latestSpeedKmh: null,
+          etaSecondsToNextStop: null,
+          countdownActive: false,
+          latestLocationAt: null,
+          startedAt: new Date(),
+          completedAt: null,
+          updatedAt: new Date(),
+          ...data,
+        };
+        recurringRides.set(rec.id, rec);
+        return {
+          ...rec,
+          events: recurringRideEvents.filter((e) => e.rideId === rec.id),
+        };
+      },
+      findFirst: async ({ where }: any) => {
+        const rec = Array.from(recurringRides.values()).find(
+          (r) =>
+            (!where.id || r.id === where.id) &&
+            (!where.organizationId || r.organizationId === where.organizationId) &&
+            (!where.routeId || r.routeId === where.routeId) &&
+            (!where.status || r.status === where.status),
+        );
+        if (!rec) return null;
+        return {
+          ...rec,
+          events: recurringRideEvents.filter((e) => e.rideId === rec.id),
+        };
+      },
+      findMany: async ({ where }: any) =>
+        Array.from(recurringRides.values())
+          .filter(
+            (r) =>
+              (!where?.organizationId || r.organizationId === where.organizationId) &&
+              (!where?.status || r.status === where.status),
+          )
+          .map((r) => ({
+            ...r,
+            route: routes.get(r.routeId) ? hydrateRoute(routes.get(r.routeId)) : null,
+            driver: drivers.get(r.driverId)
+              ? { ...drivers.get(r.driverId), user: users.get(drivers.get(r.driverId).userId) }
+              : null,
+          })),
+      count: async ({ where }: any) =>
+        Array.from(recurringRides.values()).filter(
+          (r) =>
+            (!where?.organizationId || r.organizationId === where.organizationId) &&
+            (!where?.status || r.status === where.status),
+        ).length,
+      update: async ({ where, data }: any) => {
+        const rec = recurringRides.get(where.id);
+        Object.assign(rec, data, { updatedAt: new Date() });
+        return {
+          ...rec,
+          events: recurringRideEvents.filter((e) => e.rideId === rec.id),
+        };
+      },
+    },
+    recurringRideEvent: {
+      create: async ({ data }: any) => {
+        const rec = { id: randomUUID(), recordedAt: new Date(), ...data };
+        recurringRideEvents.push(rec);
+        return rec;
+      },
+    },
+    driverTripSummary: {
+      upsert: async ({ where, update, create }: any) => {
+        const existing = Array.from(driverTripSummaries.values()).find(
+          (s) => s.recurringRideId === where.recurringRideId,
+        );
+        if (existing) {
+          Object.assign(existing, update);
+          return existing;
+        }
+        const rec = { id: randomUUID(), createdAt: new Date(), ...create };
+        driverTripSummaries.set(rec.id, rec);
+        return rec;
+      },
+      findMany: async ({ where, include }: any) =>
+        Array.from(driverTripSummaries.values())
+          .filter(
+            (s) =>
+              (!where?.organizationId || s.organizationId === where.organizationId) &&
+              (!where?.driverId || s.driverId === where.driverId) &&
+              (!where?.startedAt?.gte ||
+                new Date(s.startedAt).getTime() >=
+                  new Date(where.startedAt.gte).getTime()) &&
+              (!where?.startedAt?.lt ||
+                new Date(s.startedAt).getTime() <
+                  new Date(where.startedAt.lt).getTime()),
+          )
+          .sort(
+            (a, b) =>
+              new Date(b.completedAt).getTime() -
+              new Date(a.completedAt).getTime(),
+          )
+          .map((s) => ({
+            ...s,
+            ...(include?.driver
+              ? {
+                  driver: drivers.get(s.driverId)
+                    ? {
+                        ...drivers.get(s.driverId),
+                        user: users.get(drivers.get(s.driverId).userId) ?? null,
+                      }
+                    : null,
+                }
+              : {}),
+          })),
+    },
+    manualConfirmationRequest: {
+      create: async ({ data }: any) => {
+        const rec = {
+          id: randomUUID(),
+          status: 'PENDING',
+          respondedAt: null,
+          createdAt: new Date(),
+          ...data,
+        };
+        manualConfirmationRequests.set(rec.id, rec);
+        return rec;
+      },
+      updateMany: async ({ where, data }: any) => {
+        let count = 0;
+        for (const r of manualConfirmationRequests.values()) {
+          if (
+            (!where.organizationId || r.organizationId === where.organizationId) &&
+            (!where.rideId || r.rideId === where.rideId) &&
+            (!where.childId || r.childId === where.childId) &&
+            (!where.eventType || r.eventType === where.eventType) &&
+            (!where.status || r.status === where.status)
+          ) {
+            Object.assign(r, data);
+            count++;
+          }
+        }
+        return { count };
+      },
+      findFirst: async ({ where, include }: any) => {
+        const found = Array.from(manualConfirmationRequests.values()).find(
+          (r) =>
+            (!where.id || r.id === where.id) &&
+            (!where.organizationId || r.organizationId === where.organizationId) &&
+            (!where.parentUserId || r.parentUserId === where.parentUserId),
+        );
+        if (!found) return null;
+        return {
+          ...found,
+          ...(include?.child ? { child: children.get(found.childId) ?? null } : {}),
+          ...(include?.driver ? { driver: drivers.get(found.driverId) ?? null } : {}),
+        };
+      },
+      findMany: async ({ where, include }: any) =>
+        Array.from(manualConfirmationRequests.values())
+          .filter(
+            (r) =>
+              (!where.organizationId || r.organizationId === where.organizationId) &&
+              (!where.rideId || r.rideId === where.rideId) &&
+              (!where.driverId || r.driverId === where.driverId) &&
+              (!where.parentUserId || r.parentUserId === where.parentUserId) &&
+              (!where.status || r.status === where.status),
+          )
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+          .map((r) => ({
+            ...r,
+            ...(include?.child ? { child: children.get(r.childId) ?? null } : {}),
+            ...(include?.driver ? { driver: drivers.get(r.driverId) ?? null } : {}),
+          })),
+      update: async ({ where, data }: any) => {
+        const rec = manualConfirmationRequests.get(where.id);
+        Object.assign(rec, data);
+        return rec;
+      },
+      count: async ({ where }: any) =>
+        Array.from(manualConfirmationRequests.values()).filter(
+          (r) =>
+            (!where?.organizationId || r.organizationId === where.organizationId) &&
+            (!where?.status || r.status === where.status),
+        ).length,
+    },
+    referral: {
+      create: async ({ data }: any) => {
+        const rec = {
+          id: randomUUID(),
+          status: 'WAITING_FOR_SUBSCRIPTION',
+          pointsAwarded: 0,
+          subscribedAt: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          ...data,
+        };
+        referrals.set(rec.id, rec);
+        return rec;
+      },
+      findFirst: async ({ where }: any) =>
+        Array.from(referrals.values()).find(
+          (r) =>
+            (!where.id || r.id === where.id) &&
+            (!where.organizationId || r.organizationId === where.organizationId) &&
+            (!where.referrerUserId || r.referrerUserId === where.referrerUserId),
+        ) ?? null,
+      findMany: async ({ where }: any) =>
+        Array.from(referrals.values())
+          .filter(
+            (r) =>
+              (!where?.organizationId || r.organizationId === where.organizationId) &&
+              (!where?.referrerUserId || r.referrerUserId === where.referrerUserId),
+          )
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
+      update: async ({ where, data }: any) => {
+        const rec = referrals.get(where.id);
+        Object.assign(rec, data, { updatedAt: new Date() });
+        return rec;
+      },
+    },
+    referralCode: {
+      upsert: async ({ where, create, update }: any) => {
+        const existing = Array.from(referralCodes.values()).find(
+          (c) => c.ownerUserId === where.ownerUserId,
+        );
+        if (existing) {
+          Object.assign(existing, update);
+          return existing;
+        }
+        const rec = { id: randomUUID(), createdAt: new Date(), ...create };
+        referralCodes.set(rec.id, rec);
+        return rec;
+      },
+    },
+    rewardPointsLedger: {
+      findMany: async ({ where }: any) =>
+        rewardPointsLedger.filter((e) => !where?.userId || e.userId === where.userId),
+      upsert: async ({ where, create }: any) => {
+        const existing = rewardPointsLedger.find(
+          (e) => e.idempotencyKey === where.idempotencyKey,
+        );
+        if (existing) return existing;
+        const rec = { id: randomUUID(), createdAt: new Date(), ...create };
+        rewardPointsLedger.push(rec);
+        return rec;
+      },
+    },
+    parentDriverLink: {
+      upsert: async ({ where, create, update }: any) => {
+        const k = where.parentUserId_driverId;
+        const existing = Array.from(parentDriverLinks.values()).find(
+          (l) => l.parentUserId === k.parentUserId && l.driverId === k.driverId,
+        );
+        if (existing) {
+          Object.assign(existing, update, { updatedAt: new Date() });
+          return existing;
+        }
+        const rec = { id: randomUUID(), requestedAt: new Date(), createdAt: new Date(), updatedAt: new Date(), ...create };
+        parentDriverLinks.set(rec.id, rec);
+        return rec;
+      },
+    },
+    driverChildAssignment: {
+      upsert: async ({ where, create, update }: any) => {
+        const k = where.driverId_childId;
+        const existing = Array.from(driverChildAssignments.values()).find(
+          (a) => a.driverId === k.driverId && a.childId === k.childId,
+        );
+        if (existing) {
+          Object.assign(existing, update, { updatedAt: new Date() });
+          return existing;
+        }
+        const rec = { id: randomUUID(), createdAt: new Date(), updatedAt: new Date(), ...create };
+        driverChildAssignments.set(rec.id, rec);
+        return rec;
+      },
+    },
+    childRouteAssignment: {
+      upsert: async ({ where, create, update }: any) => {
+        const k = where.driverChildAssignmentId_direction_validFrom;
+        const existing = Array.from(childRouteAssignments.values()).find(
+          (a) =>
+            a.driverChildAssignmentId === k.driverChildAssignmentId &&
+            a.direction === k.direction &&
+            a.validFrom?.getTime?.() === k.validFrom?.getTime?.(),
+        );
+        if (existing) {
+          Object.assign(existing, update, { updatedAt: new Date() });
+          return existing;
+        }
+        const rec = { id: randomUUID(), createdAt: new Date(), updatedAt: new Date(), ...create };
+        childRouteAssignments.set(rec.id, rec);
+        return rec;
+      },
+    },
+    directRide: {
+      create: async ({ data }: any) => {
+        const rec = {
+          id: randomUUID(),
+          status: 'REQUESTED',
+          driverId: null,
+          driverUserId: null,
+          driverName: null,
+          autoRegistration: null,
+          failedPickupAttempts: 0,
+          failedHandoverAttempts: 0,
+          pickupConfirmedAt: null,
+          handoverConfirmedAt: null,
+          completedAt: null,
+          declinedByDriverIds: [],
+          latestLatitude: null,
+          latestLongitude: null,
+          latestAccuracyMeters: null,
+          latestLocationAt: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          ...data,
+        };
+        directRides.set(rec.id, rec);
+        return rec;
+      },
+      findFirst: async ({ where }: any) =>
+        Array.from(directRides.values()).find(
+          (r) =>
+            (!where.id || r.id === where.id) &&
+            (!where.organizationId || r.organizationId === where.organizationId),
+        ) ?? null,
+      findMany: async ({ where }: any) =>
+        Array.from(directRides.values())
+          .filter((r) => {
+            if (where?.organizationId && r.organizationId !== where.organizationId) return false;
+            if (where?.parentUserId && r.parentUserId !== where.parentUserId) return false;
+            if (where?.status?.notIn && where.status.notIn.includes(r.status)) return false;
+            return true;
+          })
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
+      count: async ({ where }: any) =>
+        Array.from(directRides.values()).filter(
+          (r) =>
+            (!where?.organizationId || r.organizationId === where.organizationId) &&
+            (!where?.status?.notIn || !where.status.notIn.includes(r.status)),
+        ).length,
+      update: async ({ where, data }: any) => {
+        const rec = directRides.get(where.id);
+        Object.assign(rec, data, { updatedAt: new Date() });
+        return rec;
+      },
+    },
+    supportTicket: {
+      create: async ({ data }: any) => {
+        const rec = {
+          id: randomUUID(),
+          assignedToUserId: null,
+          journeyId: null,
+          priority: 'NORMAL',
+          status: 'OPEN',
+          resolvedAt: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          ...data,
+        };
+        supportTickets.set(rec.id, rec);
+        return rec;
+      },
+      findFirst: async ({ where }: any) => {
+        const t = Array.from(supportTickets.values()).find(
+          (x) =>
+            (!where?.id || x.id === where.id) &&
+            (!where?.organizationId || x.organizationId === where.organizationId),
+        );
+        if (!t) return null;
+        const creator = users.get(t.createdByUserId);
+        const creatorMemberships = Array.from(memberships.values()).filter(
+          (m) => m.userId === t.createdByUserId && m.organizationId === t.organizationId,
+        );
+        const assignee = t.assignedToUserId ? users.get(t.assignedToUserId) : null;
+        const journey = t.journeyId ? hydrateJourney(journeys.get(t.journeyId)) : null;
+        const msgs = Array.from(supportTicketMessages.values())
+          .filter((m) => m.ticketId === t.id)
+          .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+          .map((m) => {
+            const sender = users.get(m.senderUserId);
+            const senderMemberships = Array.from(memberships.values()).filter(
+              (mb) => mb.userId === m.senderUserId && mb.organizationId === t.organizationId,
+            );
+            return {
+              ...m,
+              sender: sender ? { ...sender, memberships: senderMemberships } : { id: m.senderUserId, displayName: 'User', memberships: [] },
+            };
+          });
+        return {
+          ...t,
+          createdBy: creator ? { ...creator, memberships: creatorMemberships } : { id: t.createdByUserId, displayName: 'User', memberships: [] },
+          assignedTo: assignee ? { id: assignee.id, displayName: assignee.displayName } : null,
+          journey,
+          messages: msgs,
+        };
+      },
+      findMany: async ({ where }: any) =>
+        Array.from(supportTickets.values())
+          .filter(
+            (t) =>
+              (!where?.organizationId || t.organizationId === where.organizationId) &&
+              (!where?.createdByUserId || t.createdByUserId === where.createdByUserId) &&
+              (!where?.status || t.status === where.status) &&
+              (!where?.priority || t.priority === where.priority) &&
+              (!where?.category || t.category === where.category) &&
+              (!where?.assignedToUserId || t.assignedToUserId === where.assignedToUserId),
+          )
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+          .map((t) => {
+            const creator = users.get(t.createdByUserId);
+            const creatorMemberships = Array.from(memberships.values()).filter(
+              (m) => m.userId === t.createdByUserId && m.organizationId === t.organizationId,
+            );
+            const assignee = t.assignedToUserId ? users.get(t.assignedToUserId) : null;
+            const journey = t.journeyId ? hydrateJourney(journeys.get(t.journeyId)) : null;
+            const msgCount = Array.from(supportTicketMessages.values()).filter(
+              (m) => m.ticketId === t.id,
+            ).length;
+            return {
+              ...t,
+              createdBy: creator ? { ...creator, memberships: creatorMemberships } : { id: t.createdByUserId, displayName: 'User', memberships: [] },
+              assignedTo: assignee ? { id: assignee.id, displayName: assignee.displayName } : null,
+              journey,
+              _count: { messages: msgCount },
+            };
+          }),
+      update: async ({ where, data }: any) => {
+        const t = supportTickets.get(where.id);
+        if (!t) return null;
+        Object.assign(t, data, { updatedAt: new Date() });
+        return t;
+      },
+    },
+    supportTicketMessage: {
+      create: async ({ data }: any) => {
+        const rec = { id: randomUUID(), attachmentObjectKey: null, createdAt: new Date(), ...data };
+        supportTicketMessages.set(rec.id, rec);
+        return rec;
+      },
+    },
+    organizationIntegration: {
+      findMany: async ({ where }: any) =>
+        Array.from(organizationIntegrations.values()).filter(
+          (i) => !where?.organizationId || i.organizationId === where.organizationId,
+        ),
+      findUnique: async ({ where }: any) => {
+        const k = where.organizationId_category;
+        if (k) {
+          return (
+            Array.from(organizationIntegrations.values()).find(
+              (i) => i.organizationId === k.organizationId && i.category === k.category,
+            ) ?? null
+          );
+        }
+        return organizationIntegrations.get(where.id) ?? null;
+      },
+      upsert: async ({ where, create, update }: any) => {
+        const k = where.organizationId_category;
+        const existing = Array.from(organizationIntegrations.values()).find(
+          (i) => i.organizationId === k.organizationId && i.category === k.category,
+        );
+        if (existing) {
+          Object.assign(existing, update, { updatedAt: new Date() });
+          return existing;
+        }
+        const rec = {
+          id: randomUUID(),
+          mode: 'SANDBOX',
+          isEnabled: false,
+          config: {},
+          secretsEncrypted: null,
+          updatedByUserId: null,
+          lastTestedAt: null,
+          lastTestStatus: null,
+          lastTestMessage: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          ...create,
+        };
+        organizationIntegrations.set(rec.id, rec);
+        return rec;
+      },
+      update: async ({ where, data }: any) => {
+        const existing = organizationIntegrations.get(where.id);
+        if (!existing) return null;
+        Object.assign(existing, data, { updatedAt: new Date() });
+        return existing;
+      },
+    },
+    $queryRaw: async () => [{ ok: 1 }],
   };
 }

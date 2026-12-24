@@ -692,7 +692,23 @@ export class OperationsService {
       where: { organizationId: principal.organizationId },
       orderBy: { serviceDate: 'desc' },
       include: {
-        route: { select: { id: true, code: true, name: true } },
+        route: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            stops: {
+              orderBy: { sequence: 'asc' },
+              select: {
+                id: true,
+                sequence: true,
+                name: true,
+                latitude: true,
+                longitude: true,
+              },
+            },
+          },
+        },
         driver: {
           select: {
             id: true,
@@ -702,8 +718,134 @@ export class OperationsService {
         },
         vehicle: { select: { id: true, registrationNumber: true, status: true } },
         passengers: { select: { childId: true } },
+        locationSamples: {
+          orderBy: { recordedAt: 'desc' },
+          take: 1,
+          select: {
+            latitude: true,
+            longitude: true,
+            speedKmh: true,
+            recordedAt: true,
+          },
+        },
       },
     });
+  }
+
+  async listReferrals(principal: AuthenticatedPrincipal) {
+    return this.prisma.referral.findMany({
+      where: { organizationId: principal.organizationId },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        referrer: {
+          select: { id: true, displayName: true },
+        },
+      },
+    });
+  }
+
+  async listLiveRides(principal: AuthenticatedPrincipal) {
+    const [journeys, recurringRides, directRides] = await Promise.all([
+      this.prisma.journey.findMany({
+        where: {
+          organizationId: principal.organizationId,
+          status: { in: [JourneyStatus.PLANNED, JourneyStatus.PUBLISHED, JourneyStatus.ACTIVE] },
+        },
+        orderBy: { serviceDate: 'desc' },
+        include: {
+          route: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+              stops: {
+                orderBy: { sequence: 'asc' },
+                select: {
+                  id: true,
+                  sequence: true,
+                  name: true,
+                  latitude: true,
+                  longitude: true,
+                },
+              },
+            },
+          },
+          driver: {
+            select: {
+              id: true,
+              user: { select: { displayName: true } },
+            },
+          },
+          vehicle: { select: { id: true, registrationNumber: true } },
+          passengers: { select: { childId: true } },
+          locationSamples: {
+            orderBy: { recordedAt: 'desc' },
+            take: 1,
+            select: {
+              latitude: true,
+              longitude: true,
+              speedKmh: true,
+              recordedAt: true,
+            },
+          },
+        },
+      }),
+      this.prisma.recurringRide.findMany({
+        where: {
+          organizationId: principal.organizationId,
+          status: 'ACTIVE',
+        },
+        orderBy: { startedAt: 'desc' },
+        include: {
+          route: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+              stops: {
+                orderBy: { sequence: 'asc' },
+                select: {
+                  id: true,
+                  sequence: true,
+                  name: true,
+                  latitude: true,
+                  longitude: true,
+                },
+              },
+            },
+          },
+          driver: {
+            select: {
+              id: true,
+              displayName: true,
+              user: { select: { displayName: true } },
+            },
+          },
+        },
+      }),
+      this.prisma.directRide.findMany({
+        where: {
+          organizationId: principal.organizationId,
+          status: { notIn: ['COMPLETED', 'CANCELLED'] },
+        },
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          childDisplayCode: true,
+          pickupAddress: true,
+          dropoffAddress: true,
+          status: true,
+          driverName: true,
+          autoRegistration: true,
+          latestLatitude: true,
+          latestLongitude: true,
+          latestLocationAt: true,
+          createdAt: true,
+        },
+      }),
+    ]);
+
+    return { journeys, recurringRides, directRides };
   }
 
   async publishJourney(

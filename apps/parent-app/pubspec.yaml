@@ -10,7 +10,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  google_maps_flutter: ^2.10.0
   http: ^1.2.2
+  shared_preferences: ^2.3.5
   kid_t_flutter_kit:
     path: ../../packages/shared/flutter_kit
 
@@ -20,3 +22,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/kid-t-icon.png
+    - assets/animations/

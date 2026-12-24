@@ -1,27 +1,37 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:kid_t_flutter_kit/kid_t_flutter_kit.dart';
 
 import 'data/parent_demo_repository.dart';
 import 'models/parent_demo_models.dart';
 import 'screens/book_ride_flow_screen.dart';
+import 'screens/child_timeline_tab.dart';
+import 'screens/confirmation_alert_dialog.dart';
 import 'screens/my_children_screen.dart';
+import 'screens/notifications_screen.dart';
+import 'screens/parent_onboarding_screen.dart';
 import 'screens/refer_and_earn_screen.dart';
 import 'screens/ride_history_screen.dart';
-import 'screens/saved_addresses_screen.dart';
 import 'screens/track_my_kid_tab.dart';
 import 'screens/welcome_auth_screen.dart';
+import 'services/attention_sound_service.dart';
+import 'services/mobile_push_notification_service.dart';
 import 'services/parent_referral_api.dart';
+import 'services/parent_session_storage.dart';
 import 'theme/parent_theme.dart';
+import 'widgets/stop_arrival_countdown_card.dart';
 
 void main() {
   const apiUrl = String.fromEnvironment(
     'KID_T_API_URL',
     defaultValue: 'http://localhost:4000/api/v1',
   );
+  debugPrint('Kid T Parent API URL: $apiUrl');
   runApp(ParentApp(apiClient: KidTApiClient(baseUrl: apiUrl)));
 }
 
-class ParentApp extends StatelessWidget {
+class ParentApp extends StatefulWidget {
   const ParentApp({
     super.key,
     required this.apiClient,
@@ -32,14 +42,49 @@ class ParentApp extends StatelessWidget {
   final LocationFreshnessService freshnessService;
 
   @override
+  State<ParentApp> createState() => _ParentAppState();
+}
+
+class _ParentAppState extends State<ParentApp> {
+  final KidTLanguageController _langController =
+      KidTLanguageController(KidTLang.en);
+  final ParentSessionStorage _storage = ParentSessionStorage();
+
+  @override
+  void initState() {
+    super.initState();
+    _langController.addListener(_persistLanguage);
+    _loadLanguage();
+  }
+
+  Future<void> _loadLanguage() async {
+    final code = await _storage.loadLanguageCode();
+    _langController.setLanguageByCode(code);
+  }
+
+  void _persistLanguage() {
+    _storage.saveLanguageCode(_langController.code);
+  }
+
+  @override
+  void dispose() {
+    _langController.removeListener(_persistLanguage);
+    _langController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Kid T — Parent App',
-      debugShowCheckedModeBanner: false,
-      theme: ParentTheme.buildTheme(),
-      home: ParentHomeScreen(
-        apiClient: apiClient,
-        freshnessService: freshnessService,
+    return KidTLanguageScope(
+      controller: _langController,
+      child: MaterialApp(
+        title: 'Kid T — Parent App',
+        debugShowCheckedModeBanner: false,
+        theme: ParentTheme.buildTheme(),
+        home: ParentHomeScreen(
+          apiClient: widget.apiClient,
+          freshnessService: widget.freshnessService,
+        ),
       ),
     );
   }
@@ -60,13 +105,31 @@ class ParentHomeScreen extends StatefulWidget {
 }
 
 class _ParentHomeScreenState extends State<ParentHomeScreen> {
+  final ParentSessionStorage _sessionStorage = ParentSessionStorage();
+
   // Live API state
   AuthSession? _session;
+  bool _restoringSession = true;
+  bool _onboardingComplete = false;
   List<ChildSummary> _liveChildren = const [];
   ChildSummary? _selectedLiveChild;
   ParentActiveJourneyView? _activeJourney;
   List<DirectRideView> _directRides = const [];
   List<NotificationItem> _liveNotifications = const [];
+  List<Map<String, dynamic>> _rosterLinks = const [];
+  String? _liveParentPhone;
+  String? _liveParentEmail;
+  List<Map<String, dynamic>> _pendingConfirmations = const [];
+  final Set<String> _alertedConfirmationIds = {};
+  final Set<String> _seenNotificationIds = {};
+  final Set<String> _alertedCountdownRideIds = {};
+  bool _initialNotifsSeeded = false;
+  ({String title, String body})? _foregroundPushBanner;
+  bool _confirmationDialogOpen = false;
+  Timer? _confirmationPollTimer;
+  Map<String, dynamic>? _liveRecurringTrack;
+  List<Map<String, dynamic>> _timelineEvents = const [];
+  bool _timelineLoading = false;
   String? _error;
   bool _loading = false;
 
@@ -75,14 +138,12 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
   String _demoParentPhone = ParentDemoRepository.demoParentPhone;
   List<ParentChildProfile> _demoChildren = const [];
   String? _selectedDemoChildId;
-  List<SavedAddress> _savedAddresses = const [];
   ParentRideRecord? _activeDemoRide;
   List<ParentRideRecord> _rideHistory = const [];
   List<ParentNotificationRecord> _demoNotifications = const [];
 
   // Navigation & UI state
   int _tabIndex = 0;
-  String _notifFilter = 'All';
 
   // Refer & Earn state (synced across Home pill, Profile row, and ReferAndEarnScreen)
   late final ParentReferralApi _referralApi;
@@ -97,6 +158,62 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
   void initState() {
     super.initState();
     _referralApi = ParentReferralApi(apiClient: widget.apiClient);
+    widget.apiClient.onSessionRefreshed = (refreshed) {
+      _sessionStorage.saveSession(refreshed);
+      if (mounted) setState(() => _session = refreshed);
+    };
+    widget.apiClient.onSessionRevoked = () {
+      _sessionStorage.clearSession();
+      if (mounted) {
+        setState(() {
+          _session = null;
+          _error = 'Session expired. Please sign in again.';
+        });
+      }
+    };
+    _restorePersistedSession();
+  }
+
+  @override
+  void dispose() {
+    _confirmationPollTimer?.cancel();
+    _confirmationPollTimer = null;
+    AttentionSoundService.stopAttentionAlert();
+    super.dispose();
+  }
+
+  Future<void> _restorePersistedSession() async {
+    try {
+      final results = await Future.wait([
+        _sessionStorage.loadSession(),
+        _sessionStorage.isOnboardingComplete(),
+      ]);
+      var saved = results[0] as AuthSession?;
+      final onboardingDone = results[1] as bool;
+      if (saved == null) {
+        saved = await widget.apiClient.restoreSession(role: 'GUARDIAN');
+        if (saved != null) {
+          await _sessionStorage.saveSession(saved);
+        }
+      }
+      if (!mounted) return;
+      if (saved != null) {
+        widget.apiClient.setSession(saved);
+        setState(() {
+          _session = saved;
+          _onboardingComplete = true;
+          _restoringSession = false;
+        });
+        await _applyLiveSession(saved);
+      } else {
+        setState(() {
+          _onboardingComplete = onboardingDone;
+          _restoringSession = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _restoringSession = false);
+    }
   }
 
   bool get _isSignedIn => _isDemoMode || _session != null;
@@ -124,61 +241,277 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
   String? get _selectedChildId =>
       _isDemoMode ? _selectedDemoChildId : _selectedLiveChild?.id;
 
-  void _enterDemoMode({String? phoneNumber}) {
-    final children = ParentDemoRepository.initialChildren();
-    final demoReferrals = ParentDemoRepository.initialReferrals();
-    final demoPoints = demoReferrals.fold<int>(
-      0,
-      (sum, r) => sum + r.pointsAwarded,
-    );
-    setState(() {
-      _isDemoMode = true;
-      _error = null;
-      _tabIndex = 0;
-      _demoParentPhone = (phoneNumber != null && phoneNumber.isNotEmpty)
-          ? '+91 $phoneNumber'
-          : ParentDemoRepository.demoParentPhone;
-      _demoChildren = children;
-      _selectedDemoChildId = children.first.id;
-      _savedAddresses = ParentDemoRepository.initialAddresses();
-      _activeDemoRide = ParentDemoRepository.initialActiveRide();
-      _rideHistory = ParentDemoRepository.initialRideHistory();
-      _demoNotifications = ParentDemoRepository.initialNotifications();
-      _referralSummary = ParentReferralSummary(
-        referralCode: ParentDemoRepository.demoReferralCode,
-        pointsBalance: demoPoints,
-        pointsPerSubscription: ParentDemoRepository.referralRewardPoints,
-        referrals: demoReferrals,
-      );
-    });
+  Map<String, dynamic>? get _selectedChildRosterLink {
+    final childId = _selectedChildId;
+    if (childId == null) {
+      return _rosterLinks.isNotEmpty ? _rosterLinks.first : null;
+    }
+    for (final link in _rosterLinks) {
+      if (link['childId'] == childId) return link;
+    }
+    return null;
   }
 
-  Future<void> _signInLive({
-    required String email,
-    required String password,
-    String? organizationSlug,
-  }) async {
-    setState(() => _error = null);
+  Future<bool> _trySilentTokenRefresh() async {
+    final current = _session;
+    if (current == null || current.refreshToken.isEmpty) return false;
     try {
-      final session = await widget.apiClient.login(
-        email: email,
-        password: password,
-        organizationSlug: organizationSlug,
-      );
-      final children = await widget.apiClient.listParentChildren();
-      setState(() {
-        _isDemoMode = false;
-        _session = session;
-        _liveChildren = children;
-        _selectedLiveChild = children.isNotEmpty ? children.first : null;
-        _savedAddresses = ParentDemoRepository.initialAddresses();
-      });
-      if (_selectedLiveChild != null) {
-        await _loadLiveChildJourney(_selectedLiveChild!);
+      final refreshed =
+          await widget.apiClient.refreshSession(current.refreshToken);
+      await _sessionStorage.saveSession(refreshed);
+      if (mounted) setState(() => _session = refreshed);
+      return true;
+    } on KidTApiException catch (e) {
+      if (e.statusCode == 401) {
+        await _sessionStorage.clearSession();
+        widget.apiClient.setSession(null);
+        if (mounted) {
+          setState(() {
+            _session = null;
+            _error = 'Session expired. Please sign in again.';
+          });
+        }
       }
-      await _loadLiveReferrals();
-    } catch (e) {
-      setState(() => _error = e.toString());
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _applyLiveSession(AuthSession session) async {
+    var activeSession = session;
+    widget.apiClient.setSession(activeSession);
+    await _sessionStorage.saveSession(activeSession);
+    List<ChildSummary> children = const [];
+    try {
+      children = await widget.apiClient.listParentChildren();
+    } on KidTApiException catch (e) {
+      if (e.statusCode == 401) {
+        final refreshed = await _trySilentTokenRefresh();
+        if (refreshed) {
+          activeSession = _session ?? activeSession;
+          try {
+            children = await widget.apiClient.listParentChildren();
+          } catch (_) {}
+        }
+      }
+    } catch (_) {
+      // Keep parent logged in even if children list call fails transiently
+    }
+    if (!mounted) return;
+    setState(() {
+      _isDemoMode = false;
+      _session = _session ?? activeSession;
+      _onboardingComplete = true;
+      _tabIndex = 0;
+      _liveChildren = children;
+      _selectedLiveChild = children.isNotEmpty ? children.first : null;
+    });
+    if (_selectedLiveChild != null) {
+      await _loadLiveChildJourney(_selectedLiveChild!);
+    }
+    await Future.wait([
+      _loadLiveReferrals(),
+      _loadLiveRoster(),
+      _loadLiveParentProfile(),
+      _pollPendingConfirmations(),
+      MobilePushNotificationService.requestPermission(),
+    ]);
+    _startConfirmationPolling();
+  }
+
+  Future<void> _loadLiveParentProfile() async {
+    try {
+      final profile = await widget.apiClient.fetchParentProfile();
+      if (!mounted) return;
+      final ph = (profile['phone'] ?? '').toString().trim();
+      final em = (profile['email'] ?? '').toString().trim();
+      setState(() {
+        if (ph.isNotEmpty && !ph.startsWith('v1:')) _liveParentPhone = ph;
+        if (em.isNotEmpty && !em.startsWith('v1:')) _liveParentEmail = em;
+      });
+    } catch (_) {}
+  }
+
+  void _startConfirmationPolling() {
+    _confirmationPollTimer?.cancel();
+    _confirmationPollTimer = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => _pollPendingConfirmations(),
+    );
+  }
+
+  Future<void> _handleIncomingPushAlerts(
+    List<NotificationItem> freshNotifs,
+    Map<String, dynamic>? liveTrack,
+  ) async {
+    if (!_initialNotifsSeeded) {
+      for (final n in freshNotifs) {
+        _seenNotificationIds.add(n.id);
+      }
+      _initialNotifsSeeded = true;
+    } else {
+      for (final n in freshNotifs) {
+        if (_seenNotificationIds.add(n.id)) {
+          await MobilePushNotificationService.showPushNotification(
+            id: n.id.hashCode & 0x7fffffff,
+            title: n.title,
+            body: n.body,
+          );
+          if (n.eventType == 'ARRIVING_SOON' && liveTrack?['rideId'] != null) {
+            _alertedCountdownRideIds.add(liveTrack!['rideId'].toString());
+          }
+          if (mounted) {
+            setState(() {
+              _foregroundPushBanner = (title: n.title, body: n.body);
+            });
+          }
+        }
+      }
+    }
+
+    if (liveTrack != null && liveTrack['status'] == 'ACTIVE') {
+      final rideId = (liveTrack['rideId'] ?? '').toString();
+      final etaSec = (liveTrack['etaSecondsToNextStop'] as num?)?.toInt();
+      final countdownActive = liveTrack['countdownActive'] == true ||
+          (etaSec != null && etaSec <= 120);
+      if (countdownActive &&
+          rideId.isNotEmpty &&
+          _alertedCountdownRideIds.add(rideId)) {
+        const title = 'Auto arriving in ~2 minutes!';
+        const body =
+            'Your fixed daily auto driver is approaching your stop. Please be ready!';
+        await MobilePushNotificationService.showPushNotification(
+          id: rideId.hashCode & 0x7fffffff,
+          title: title,
+          body: body,
+        );
+        if (mounted) {
+          setState(() {
+            _foregroundPushBanner = (title: title, body: body);
+          });
+        }
+      }
+    }
+  }
+
+  Future<void> _pollPendingConfirmations() async {
+    if (_isDemoMode || _session == null || !mounted) return;
+    try {
+      final child = _selectedLiveChild;
+      final results = await Future.wait<dynamic>([
+        widget.apiClient.listParentPendingConfirmations(),
+        widget.apiClient.listNotifications(),
+        if (child != null) _loadLiveTrackSafe(child.id),
+      ]);
+      final pending = results[0] as List<Map<String, dynamic>>;
+      final freshNotifs = results[1] as List<NotificationItem>;
+      final freshTrack =
+          child != null ? results[2] as Map<String, dynamic>? : _liveRecurringTrack;
+      if (!mounted) return;
+      setState(() {
+        _pendingConfirmations = pending;
+        _liveNotifications = freshNotifs;
+        if (child != null) {
+          _liveRecurringTrack = freshTrack;
+        }
+      });
+      await _handleIncomingPushAlerts(freshNotifs, freshTrack);
+      if (pending.isNotEmpty && !_confirmationDialogOpen) {
+        final nextReq = pending.firstWhere(
+          (r) => !_alertedConfirmationIds.contains((r['id'] ?? '').toString()),
+          orElse: () => const <String, dynamic>{},
+        );
+        final reqId = (nextReq['id'] ?? '').toString();
+        if (reqId.isNotEmpty) {
+          _alertedConfirmationIds.add(reqId);
+          _confirmationDialogOpen = true;
+          await MobilePushNotificationService.showPushNotification(
+            id: reqId.hashCode & 0x7fffffff,
+            title: 'Child Boarding Confirmation Needed',
+            body:
+                'Tap to confirm ${(nextReq['childName'] ?? 'your child').toString()} at ${(nextReq['stopName'] ?? 'the stop').toString()}.',
+          );
+          if (!mounted) return;
+          await showManualConfirmationDialog(
+            context: context,
+            request: nextReq,
+            onRespond: _respondManualConfirmation,
+          );
+          if (mounted) {
+            _confirmationDialogOpen = false;
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _respondManualConfirmation(
+    String requestId,
+    String status,
+  ) async {
+    await widget.apiClient.respondManualConfirmation(
+      requestId: requestId,
+      status: status,
+    );
+    if (!mounted) return;
+    setState(() {
+      _pendingConfirmations = _pendingConfirmations
+          .where((r) => (r['id'] ?? '').toString() != requestId)
+          .toList();
+    });
+    if (_selectedLiveChild != null) {
+      await _loadLiveChildJourney(_selectedLiveChild!);
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: status == 'CONFIRMED'
+            ? ParentTheme.vibrantMint
+            : const Color(0xFF991B1B),
+        content: Text(
+          status == 'CONFIRMED'
+              ? 'Confirmed! Updated child ride timeline & notified Auto Driver.'
+              : 'Declined confirmation & alerted Auto Driver immediately.',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _loadLiveRoster() async {
+    try {
+      final list = await widget.apiClient.listParentRoster();
+      if (mounted) setState(() => _rosterLinks = list);
+      if (_selectedLiveChild != null) {
+        final track = await _loadLiveTrackSafe(_selectedLiveChild!.id);
+        if (mounted) setState(() => _liveRecurringTrack = track);
+      }
+    } catch (_) {
+      // Keep current roster links
+    }
+  }
+
+  Future<Map<String, dynamic>?> _loadLiveTrackSafe(String childId) async {
+    try {
+      return await widget.apiClient.getParentLiveTrack(childId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _loadChildTimeline(ChildSummary child) async {
+    setState(() => _timelineLoading = true);
+    try {
+      final rows = await widget.apiClient.getChildTimeline(
+        childId: child.id,
+        days: 7,
+      );
+      if (mounted) setState(() => _timelineEvents = rows);
+    } catch (_) {
+      // Keep current timeline if transient error
+    } finally {
+      if (mounted) setState(() => _timelineLoading = false);
     }
   }
 
@@ -286,11 +619,15 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
         widget.apiClient.getChildActiveJourney(child.id),
         widget.apiClient.listNotifications(),
         widget.apiClient.listParentRides(),
+        widget.apiClient.getChildTimeline(childId: child.id, days: 7),
+        _loadLiveTrackSafe(child.id),
       ]);
       setState(() {
         _activeJourney = results[0] as ParentActiveJourneyView;
         _liveNotifications = results[1] as List<NotificationItem>;
         _directRides = results[2] as List<DirectRideView>;
+        _timelineEvents = results[3] as List<Map<String, dynamic>>;
+        _liveRecurringTrack = results[4] as Map<String, dynamic>?;
       });
     } catch (e) {
       setState(() => _error = e.toString());
@@ -300,91 +637,45 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
   }
 
   Future<void> _openBookRideFlow({ParentChildProfile? initialChild}) async {
-    final submission = await Navigator.of(context).push<BookRideSubmission>(
+    await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => BookRideFlowScreen(
           children: _activeChildren,
-          addresses: _savedAddresses,
-          drivers: ParentDemoRepository.verifiedDrivers(),
-          isDemoMode: _isDemoMode,
+          initialRoster: _rosterLinks,
           initialChild: initialChild,
+          onLinkDriver: ({
+            required String childId,
+            required String studentIdCardCode,
+            required String driverMobileNumber,
+          }) =>
+              widget.apiClient.linkDriverByMobile(
+            childId: childId,
+            studentIdCardCode: studentIdCardCode,
+            driverMobileNumber: driverMobileNumber,
+          ),
+          onRefreshRoster: () async {
+            final updated = await widget.apiClient.listParentRoster();
+            if (mounted) setState(() => _rosterLinks = updated);
+            return updated;
+          },
+          onAssignStops: ({
+            required String childId,
+            required String routeId,
+            required String pickupStopId,
+            required String dropStopId,
+          }) async {
+            await widget.apiClient.assignChildStops(
+              childId: childId,
+              routeId: routeId,
+              pickupStopId: pickupStopId,
+              dropStopId: dropStopId,
+            );
+            await _loadLiveRoster();
+          },
         ),
       ),
     );
-    if (submission == null || !mounted) return;
-
-    if (_isDemoMode) {
-      final now = DateTime.now();
-      final newRide = ParentRideRecord(
-        id: 'ride-demo-${now.millisecondsSinceEpoch}',
-        childId: submission.child.id,
-        childName: submission.child.fullName,
-        pickupLabel: submission.pickup.label,
-        pickupAddress: submission.pickup.addressLine,
-        dropoffLabel: submission.dropoff.label,
-        dropoffAddress: submission.dropoff.addressLine,
-        stage: RideStage.driverAssigned,
-        driver: submission.driver,
-        pickupOtp: '${1000 + (now.millisecond * 7) % 8999}',
-        handoverOtp: '${1000 + (now.second * 131 + 412) % 8999}',
-        scheduledTimeLabel: submission.scheduledTimeLabel,
-        fareInr: submission.driver.estimatedFareInr,
-        updatedAt: now,
-        instructions: submission.instructions,
-        isSimulated: true,
-      );
-
-      setState(() {
-        _selectedDemoChildId = submission.child.id;
-        _activeDemoRide = newRide;
-        _demoNotifications = [
-          ParentNotificationRecord(
-            id: 'notif-${now.millisecondsSinceEpoch}',
-            category: 'Alerts',
-            title: 'Auto Driver Linked & Stop Assigned (Simulated)',
-            body:
-                '${submission.driver.name} (${submission.driver.autoRegistration}) accepted ${submission.child.fullName}. Daily Morning & Return rides start automatically with Student ID Card Scan.',
-            createdAt: now,
-          ),
-          ..._demoNotifications,
-        ];
-        _tabIndex = 1;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Auto driver ${submission.driver.name} linked! Daily rides start automatically.',
-          ),
-        ),
-      );
-      return;
-    }
-
-    try {
-      await widget.apiClient.requestAutoRide(
-        childId: submission.child.id,
-        pickupAddress: submission.pickup.addressLine,
-        dropoffAddress: submission.dropoff.addressLine,
-        instructions: submission.instructions,
-      );
-      if (_selectedLiveChild != null) {
-        await _loadLiveChildJourney(_selectedLiveChild!);
-      }
-      if (mounted) {
-        setState(() => _tabIndex = 1);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Auto driver link & stop assignment submitted.'),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not request ride: $e')),
-        );
-      }
-    }
+    await _loadLiveRoster();
   }
 
   void _openMyChildren() {
@@ -393,35 +684,38 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
         builder: (_) => MyChildrenScreen(
           children: _activeChildren,
           isDemoMode: _isDemoMode,
-          onAddChild: (child) {
-            if (_isDemoMode) {
+          onCreateChildRemote: ({
+            required String fullName,
+            String? studentCode,
+            String? careNotes,
+            String relationship = 'Parent',
+          }) async {
+            final created = await widget.apiClient.createParentChild(
+              fullName: fullName,
+              studentIdCardCode: studentCode,
+              careNotes: careNotes,
+              relationship: relationship,
+            );
+            final updated = await widget.apiClient.listParentChildren();
+            if (mounted) {
               setState(() {
-                _demoChildren = [..._demoChildren, child];
-                _selectedDemoChildId ??= child.id;
+                _liveChildren = updated;
+                _selectedLiveChild ??=
+                    updated.isNotEmpty ? updated.first : created;
               });
             }
+            return ParentChildProfile(
+              id: created.id,
+              displayCode: created.displayCode,
+              fullName: created.fullName,
+              ageYears: 8,
+              careNotes: created.gradeOrGroup ??
+                  'Confirm boarding & drop-off via Student ID Card Scan.',
+              relationship: created.relationship,
+            );
           },
+          onAddChild: (_) {},
           onBookRideForChild: (child) => _openBookRideFlow(initialChild: child),
-        ),
-      ),
-    );
-  }
-
-  void _openSavedAddresses() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => SavedAddressesScreen(
-          addresses: _savedAddresses,
-          isDemoMode: _isDemoMode,
-          onAddAddress: (addr) {
-            setState(() => _savedAddresses = [..._savedAddresses, addr]);
-          },
-          onRemoveAddress: (id) {
-            setState(() {
-              _savedAddresses =
-                  _savedAddresses.where((a) => a.id != id).toList();
-            });
-          },
         ),
       ),
     );
@@ -451,8 +745,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
       pickupTimestamp: nextStage == RideStage.childPickupConfirmed
           ? now
           : current.pickupTimestamp,
-      dropoffTimestamp: nextStage == RideStage.childHandoverConfirmed ||
-              nextStage == RideStage.rideCompleted
+      dropoffTimestamp: nextStage == RideStage.rideCompleted
           ? (current.dropoffTimestamp ?? now)
           : current.dropoffTimestamp,
     );
@@ -462,8 +755,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
       _demoNotifications = [
         ParentNotificationRecord(
           id: 'notif-stage-${now.millisecondsSinceEpoch}',
-          category: nextStage == RideStage.arrivedAtPickup ||
-                  nextStage == RideStage.arrivedAtDropoff
+          category: nextStage == RideStage.arrivedAtPickup
               ? 'Alerts'
               : 'Updates',
           title: '${nextStage.label} (Simulated)',
@@ -524,6 +816,9 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
   }
 
   Future<void> _signOut() async {
+    _confirmationPollTimer?.cancel();
+    _confirmationPollTimer = null;
+    await AttentionSoundService.stopAttentionAlert();
     if (_isDemoMode) {
       setState(() {
         _isDemoMode = false;
@@ -533,13 +828,22 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
       return;
     }
     await widget.apiClient.logout();
+    await _sessionStorage.clearSession();
     setState(() {
       _session = null;
       _liveChildren = const [];
       _selectedLiveChild = null;
       _activeJourney = null;
       _liveNotifications = const [];
+      _pendingConfirmations = const [];
+      _alertedConfirmationIds.clear();
+      _seenNotificationIds.clear();
+      _alertedCountdownRideIds.clear();
+      _initialNotifsSeeded = false;
+      _foregroundPushBanner = null;
       _directRides = const [];
+      _rosterLinks = const [];
+      _liveRecurringTrack = null;
       _tabIndex = 0;
     });
   }
@@ -548,11 +852,28 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
     if (_isDemoMode) {
       return _demoNotifications.where((n) => !n.isRead).length;
     }
-    return _liveNotifications.length;
+    return _pendingConfirmations.isNotEmpty
+        ? _pendingConfirmations.length
+        : _liveNotifications.length;
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_restoringSession) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (!_isSignedIn && !_onboardingComplete) {
+      return ParentOnboardingScreen(
+        onFinished: () async {
+          await _sessionStorage.setOnboardingComplete();
+          if (mounted) setState(() => _onboardingComplete = true);
+        },
+      );
+    }
+
     final view = _activeJourney;
     final freshness = view == null
         ? LocationFreshness.unavailable
@@ -562,19 +883,111 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            if (!_isSignedIn)
-              const KidTBrandHeader(
-                title: 'Kid T — Parent',
-                subtitle: ParentTheme.brandTagline,
-              ),
             if (_isDemoMode) SimulatedDemoBanner(onExitDemo: _signOut),
+            if (_foregroundPushBanner != null && _isSignedIn)
+              Container(
+                key: const Key('banner_mobile_push_alert'),
+                margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [ParentTheme.deepPlum, ParentTheme.deepPlumSoft],
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: ParentTheme.cardShadow,
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.notifications_active_rounded,
+                      color: ParentTheme.vibrantMint,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _foregroundPushBanner!.title,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                          Text(
+                            _foregroundPushBanner!.body,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFFE9D5FF),
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () =>
+                          setState(() => _foregroundPushBanner = null),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: Colors.white70,
+                        size: 18,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Expanded(
               child: !_isSignedIn
                   ? WelcomeAuthScreen(
-                      onEmailSignIn: _signInLive,
-                      onEnterDemoMode: () => _enterDemoMode(),
-                      onMobileOtpVerified: (phone) =>
-                          _enterDemoMode(phoneNumber: phone),
+                      onSendOtp: (phone) async {
+                        setState(() => _error = null);
+                        try {
+                          final res = await widget.apiClient.sendOtp(
+                            phone: phone,
+                            role: 'GUARDIAN',
+                          );
+                          return res['isNewUser'] == true;
+                        } catch (e) {
+                          setState(() => _error = 'Could not send OTP: $e');
+                          rethrow;
+                        }
+                      },
+                      onVerifyOtp: (phone, otp) async {
+                        setState(() => _error = null);
+                        try {
+                          final session = await widget.apiClient.verifyOtp(
+                            phone: phone,
+                            otp: otp,
+                            role: 'GUARDIAN',
+                          );
+                          await _applyLiveSession(session);
+                        } catch (e) {
+                          setState(() => _error = e.toString());
+                        }
+                      },
+                      onGoogleSignIn: (email) async {
+                        setState(() => _error = null);
+                        try {
+                          final session =
+                              await widget.apiClient.loginWithGoogle(
+                            email: email,
+                            role: 'GUARDIAN',
+                          );
+                          await _applyLiveSession(session);
+                        } catch (e) {
+                          setState(() => _error = e.toString());
+                        }
+                      },
+                      onReplayIntro: () =>
+                          setState(() => _onboardingComplete = false),
                       errorMessage: _error,
                     )
                   : AnimatedSwitcher(
@@ -606,37 +1019,37 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
               ),
               child: NavigationBar(
                 selectedIndex: _tabIndex,
-                onDestinationSelected: (i) => setState(() => _tabIndex = i),
+                onDestinationSelected: (i) {
+                  setState(() => _tabIndex = i);
+                  if (i == 2 && _selectedLiveChild != null) {
+                    _loadChildTimeline(_selectedLiveChild!);
+                  }
+                },
                 destinations: [
-                  const NavigationDestination(
-                    icon: Icon(Icons.home_outlined),
-                    selectedIcon: Icon(Icons.home_rounded),
-                    label: 'Home',
-                  ),
-                  const NavigationDestination(
-                    icon: Icon(Icons.location_on_outlined),
-                    selectedIcon: Icon(Icons.location_on_rounded),
-                    label: 'Track',
+                  NavigationDestination(
+                    icon: const Icon(Icons.home_outlined),
+                    selectedIcon: const Icon(Icons.home_rounded),
+                    label: KidTLanguageScope.tr(context, 'home'),
                   ),
                   NavigationDestination(
-                    icon: Badge(
-                      isLabelVisible: _unreadNotifCount > 0,
-                      backgroundColor: const Color(0xFFDC2626),
-                      label: Text('$_unreadNotifCount'),
-                      child: const Icon(Icons.notifications_outlined),
-                    ),
-                    selectedIcon: Badge(
-                      isLabelVisible: _unreadNotifCount > 0,
-                      backgroundColor: const Color(0xFFDC2626),
-                      label: Text('$_unreadNotifCount'),
-                      child: const Icon(Icons.notifications_rounded),
-                    ),
-                    label: 'Notifications',
+                    icon: const Icon(Icons.location_on_outlined),
+                    selectedIcon: const Icon(Icons.location_on_rounded),
+                    label: KidTLanguageScope.tr(context, 'track'),
                   ),
-                  const NavigationDestination(
-                    icon: Icon(Icons.person_outline_rounded),
-                    selectedIcon: Icon(Icons.person_rounded),
-                    label: 'Profile',
+                  NavigationDestination(
+                    icon: const Icon(Icons.timeline_outlined),
+                    selectedIcon: const Icon(Icons.timeline_rounded),
+                    label: KidTLanguageScope.tr(context, 'timeline'),
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.card_giftcard_outlined),
+                    selectedIcon: const Icon(Icons.card_giftcard_rounded),
+                    label: KidTLanguageScope.tr(context, 'referral'),
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.person_outline_rounded),
+                    selectedIcon: const Icon(Icons.person_rounded),
+                    label: KidTLanguageScope.tr(context, 'profile'),
                   ),
                 ],
               ),
@@ -725,15 +1138,83 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                     : null,
                 onReportIssue: _reportIssue,
                 onBookRide: _openBookRideFlow,
+                linkedRoster: _selectedChildRosterLink,
+                liveRecurringTrack: _liveRecurringTrack,
               ),
             ),
           ],
         );
       case 2:
-        return _buildNotificationsTab();
+        return ChildTimelineTab(
+          children: _activeChildren,
+          selectedChildId: _selectedChildId,
+          onSelectChild: (id) {
+            final child = _liveChildren.firstWhere((c) => c.id == id);
+            _loadLiveChildJourney(child);
+          },
+          events: _timelineEvents,
+          loading: _timelineLoading,
+          onRefresh: () async {
+            if (_selectedLiveChild != null) {
+              await _loadChildTimeline(_selectedLiveChild!);
+            }
+          },
+        );
+      case 3:
+        return ReferAndEarnScreen(
+          isDemoMode: _isDemoMode,
+          initialSummary: _referralSummary,
+          onInviteParent: _handleInviteParent,
+          onActivateSubscription: _handleActivateSubscription,
+          showBackButton: false,
+        );
       default:
         return _buildProfileTab();
     }
+  }
+
+  Future<void> _openAlertsModal() async {
+    if (!_isDemoMode && _session != null) {
+      try {
+        final results = await Future.wait([
+          widget.apiClient.listNotifications(),
+          widget.apiClient.listParentPendingConfirmations(),
+        ]);
+        if (mounted) {
+          setState(() {
+            _liveNotifications = results[0] as List<NotificationItem>;
+            _pendingConfirmations = results[1] as List<Map<String, dynamic>>;
+          });
+        }
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ParentNotificationsScreen(
+          isDemoMode: _isDemoMode,
+          demoNotifications: _demoNotifications,
+          liveNotifications: _liveNotifications,
+          pendingConfirmations: _pendingConfirmations,
+          onRespondConfirmation: _respondManualConfirmation,
+          onRefreshLive: () async {
+            final fresh = await widget.apiClient.listNotifications();
+            if (mounted) {
+              setState(() => _liveNotifications = fresh);
+            }
+            return fresh;
+          },
+          onMarkAllDemoRead: () {
+            if (!mounted) return;
+            setState(() {
+              _demoNotifications = _demoNotifications
+                  .map((n) => n.copyWith(isRead: true))
+                  .toList();
+            });
+          },
+        ),
+      ),
+    );
   }
 
   Widget _buildCompactBlueHeader({
@@ -792,6 +1273,21 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
   ) {
     final children = _activeChildren;
     final firstName = _displayParentName.split(' ').first;
+    final selectedLink = _selectedChildRosterLink;
+    final hasAttachedDriver = selectedLink != null;
+    final recurringActive =
+        !_isDemoMode && _liveRecurringTrack?['status'] == 'ACTIVE';
+    final liveEtaSec =
+        (_liveRecurringTrack?['etaSecondsToNextStop'] as num?)?.toInt();
+    final showHomeCountdown =
+        (_isDemoMode && _activeDemoRide?.stage == RideStage.driverEnRoute) ||
+            (recurringActive &&
+                (_liveRecurringTrack?['countdownActive'] == true ||
+                    (liveEtaSec != null && liveEtaSec <= 120)));
+    final linkAccepted = selectedLink?['status'] == 'ACCEPTED';
+    final stopsAssigned = selectedLink?['routeId'] != null &&
+        selectedLink?['pickupStopId'] != null &&
+        selectedLink?['dropStopId'] != null;
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
@@ -846,8 +1342,8 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                     ),
                     const SizedBox(width: 4),
                     IconButton(
-                      onPressed: () => setState(() => _tabIndex = 2),
-                      tooltip: 'Notifications',
+                      onPressed: _openAlertsModal,
+                      tooltip: KidTLanguageScope.tr(context, 'notifications_title'),
                       icon: Badge(
                         isLabelVisible: _unreadNotifCount > 0,
                         backgroundColor: const Color(0xFFDC2626),
@@ -908,7 +1404,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Hello, $firstName!',
+                            '${KidTLanguageScope.tr(context, 'hello')}, $firstName!',
                             style: const TextStyle(
                               fontSize: 19,
                               fontWeight: FontWeight.w800,
@@ -917,9 +1413,9 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          const Text(
-                            "Your child's private auto ride safety is our priority.",
-                            style: TextStyle(
+                          Text(
+                            KidTLanguageScope.tr(context, 'safety_priority'),
+                            style: const TextStyle(
                               fontSize: 12.5,
                               color: ParentTheme.textSecondary,
                               height: 1.3,
@@ -940,18 +1436,186 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Urgent Confirmation Alerts (when driver tapped student in list without ID scan)
+              if (_pendingConfirmations.isNotEmpty) ...[
+                ..._pendingConfirmations.map((req) {
+                  final childName = (req['childName'] ?? 'Child').toString();
+                  final stopName = (req['stopName'] ?? 'Stop').toString();
+                  final eventType =
+                      (req['eventType'] ?? 'PICKUP').toString().toUpperCase();
+                  final isDrop = eventType == 'DROP';
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFEF2F2), Color(0xFFFFFBEB)],
+                      ),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: const Color(0xFFDC2626),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            const CircleAvatar(
+                              radius: 16,
+                              backgroundColor: Color(0xFFDC2626),
+                              child: Icon(
+                                Icons.notifications_active_rounded,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Your child ($childName) ${isDrop ? 'drop' : 'pickup'} — can you confirm?',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13.5,
+                                  color: Color(0xFF7F1D1D),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Requested at $stopName · Tap below to inspect location on map & confirm.',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF991B1B),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFFDC2626),
+                            foregroundColor: Colors.white,
+                            shape: const StadiumBorder(),
+                          ),
+                          onPressed: () async {
+                            await AttentionSoundService.playAttentionAlert();
+                            if (!mounted) return;
+                            await showManualConfirmationDialog(
+                              context: context,
+                              request: req,
+                              onRespond: _respondManualConfirmation,
+                            );
+                          },
+                          icon: const Icon(Icons.map_rounded, size: 18),
+                          label: const Text('Show Location on Map & Confirm'),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+
               // Today's Auto Ride Section
               SectionHeader(
-                title: "Today's Auto Ride",
+                title: KidTLanguageScope.tr(context, 'todays_auto_ride'),
                 trailing: StatusPill(
                   label: _isDemoMode
                       ? (_activeDemoRide != null ? 'On Time' : 'No Active Ride')
-                      : (view?.journey?.status ?? 'Scheduled'),
+                      : (recurringActive
+                          ? 'Active'
+                          : (view?.journey?.status ??
+                              (hasAttachedDriver
+                                  ? (linkAccepted
+                                      ? (stopsAssigned
+                                          ? 'Scheduled'
+                                          : 'Assign Stops')
+                                      : 'Pending')
+                                  : 'Scheduled'))),
                   backgroundColor: ParentTheme.softGreenBg,
                   textColor: ParentTheme.pillGreenText,
                 ),
               ),
               const SizedBox(height: 10),
+              if (showHomeCountdown) ...[
+                StopArrivalCountdownCard(
+                  pickupLabel: _isDemoMode
+                      ? (_activeDemoRide?.pickupLabel ??
+                          'Authorized Pickup Stop')
+                      : 'Authorized Pickup Stop',
+                  speedKmh: _isDemoMode
+                      ? (_activeDemoRide?.speedKmh ?? 32)
+                      : ((_liveRecurringTrack?['speedKmh'] as num?)?.round() ??
+                          0),
+                  isDemoMode: _isDemoMode,
+                  initialSeconds: _isDemoMode ? 118 : (liveEtaSec ?? 118),
+                  onTap: () => setState(() => _tabIndex = 1),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (_rosterLinks.isNotEmpty) ...[
+                ..._rosterLinks.map((link) {
+                  final accepted = link['status'] == 'ACCEPTED';
+                  final hasStops = link['routeId'] != null &&
+                      link['pickupStopId'] != null &&
+                      link['dropStopId'] != null;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: ParentSurfaceCard(
+                      color: accepted
+                          ? ParentTheme.softGreenBg
+                          : ParentTheme.softAmberBg,
+                      padding: const EdgeInsets.all(13),
+                      onTap: _openBookRideFlow,
+                      child: Row(
+                        children: [
+                          Icon(
+                            accepted
+                                ? Icons.check_circle_rounded
+                                : Icons.hourglass_top_rounded,
+                            color: accepted
+                                ? ParentTheme.pillGreenText
+                                : ParentTheme.amberText,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  accepted
+                                      ? KidTLanguageScope.tr(
+                                          context, 'driver_accepted')
+                                      : KidTLanguageScope.tr(
+                                          context, 'waiting_driver_accept'),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                    color: accepted
+                                        ? ParentTheme.pillGreenText
+                                        : ParentTheme.amberText,
+                                  ),
+                                ),
+                                Text(
+                                  '${link['childName'] ?? ''} · ${link['driverName'] ?? ''}'
+                                  '${(link['driverMobile'] ?? '').toString().isNotEmpty ? ' (${link['driverMobile']})' : ''}'
+                                  '${accepted ? (hasStops ? ' · Stops assigned' : ' · Tap to assign stops') : ''}',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: ParentTheme.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right_rounded),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              ],
               if (_isDemoMode && _activeDemoRide != null)
                 _buildDemoTodayRideCard(_activeDemoRide!)
               else if (!_isDemoMode && view?.journey != null)
@@ -960,32 +1624,78 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                   freshness: freshness,
                   lastLocationAt: view.location?.recordedAt,
                 )
-              else
+              else if (recurringActive)
+                _buildLiveRecurringRideCard(
+                  _liveRecurringTrack!,
+                  selectedLink,
+                )
+              else if (!_isDemoMode && hasAttachedDriver) ...[
+                if (linkAccepted && stopsAssigned)
+                  ParentSurfaceCard(
+                    padding: const EdgeInsets.all(14),
+                    onTap: () => setState(() => _tabIndex = 1),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: ParentTheme.softGreenBg,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.electric_rickshaw,
+                            color: ParentTheme.pillGreenText,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Daily Auto Ride Scheduled',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: ParentTheme.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Waiting for ${selectedLink['driverName'] ?? 'your Auto Driver'} to start today\'s ride.',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: ParentTheme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: ParentTheme.textMuted,
+                        ),
+                      ],
+                    ),
+                  ),
+              ] else
                 EmptyStateCard(
                   icon: Icons.electric_rickshaw,
                   title: 'No linked auto ride in progress',
                   message:
                       'Complete a one-time Auto Driver link to start automatic daily Morning & Return rides.',
-                  actionLabel: 'Link Auto Driver & Assign Stop',
-                  onAction: _openBookRideFlow,
+                  actionLabel: KidTLanguageScope.tr(context, 'link_driver_stop'),
+                  onAction:
+                      children.isEmpty ? _openMyChildren : _openBookRideFlow,
                 ),
-              const SizedBox(height: 14),
-
-              // Primary CTA: One-Time Link Auto Driver & Assign Stop
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: ParentTheme.primaryBlue,
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                ),
-                onPressed:
-                    children.isEmpty ? _openMyChildren : _openBookRideFlow,
-                icon: const Icon(Icons.link_rounded),
-                label: const Text('Link Auto Driver & Assign Stop'),
-              ),
               const SizedBox(height: 18),
 
               // Navi-style 3x2 Quick Action Cards with Soft Mint (#E6FBF0) icon circles
-              const SectionHeader(title: 'Quick Actions'),
+              SectionHeader(
+                title: KidTLanguageScope.tr(context, 'quick_actions'),
+              ),
               const SizedBox(height: 10),
               GridView.count(
                 crossAxisCount: 3,
@@ -997,31 +1707,36 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                 children: [
                   _quickTile(
                     icon: Icons.location_on_rounded,
-                    label: 'Track My Kid',
+                    label: KidTLanguageScope.tr(context, 'track_my_kid'),
                     badgeBg: ParentTheme.mintCircleBg,
                     iconColor: ParentTheme.vibrantMint,
                     onTap: () => setState(() => _tabIndex = 1),
                   ),
                   _quickTile(
                     icon: Icons.child_care_rounded,
-                    label: 'My Children',
+                    label: KidTLanguageScope.tr(context, 'my_children'),
                     badgeBg: ParentTheme.mintCircleBg,
                     iconColor: ParentTheme.deepPlum,
                     onTap: _openMyChildren,
                   ),
                   _quickTile(
-                    icon: Icons.card_giftcard_rounded,
-                    label: 'Refer & Earn',
+                    icon: Icons.timeline_rounded,
+                    label: KidTLanguageScope.tr(context, 'timeline'),
                     badgeBg: ParentTheme.softLavender,
                     iconColor: ParentTheme.deepPlum,
-                    onTap: _openReferAndEarn,
+                    onTap: () {
+                      setState(() => _tabIndex = 2);
+                      if (_selectedLiveChild != null) {
+                        _loadChildTimeline(_selectedLiveChild!);
+                      }
+                    },
                   ),
                   _quickTile(
-                    icon: Icons.place_rounded,
-                    label: 'Saved Addresses',
-                    badgeBg: ParentTheme.mintCircleBg,
-                    iconColor: ParentTheme.vibrantMint,
-                    onTap: _openSavedAddresses,
+                    icon: Icons.card_giftcard_rounded,
+                    label: KidTLanguageScope.tr(context, 'referral'),
+                    badgeBg: ParentTheme.softLavender,
+                    iconColor: ParentTheme.deepPlum,
+                    onTap: () => setState(() => _tabIndex = 3),
                   ),
                   _quickTile(
                     icon: Icons.history_rounded,
@@ -1032,11 +1747,11 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                   ),
                   _quickTile(
                     icon: Icons.notifications_active_rounded,
-                    label: 'Notifications',
+                    label: KidTLanguageScope.tr(context, 'alerts'),
                     badgeBg: ParentTheme.mintCircleBg,
                     iconColor: ParentTheme.vibrantMint,
                     badgeCount: _unreadNotifCount,
-                    onTap: () => setState(() => _tabIndex = 2),
+                    onTap: _openAlertsModal,
                   ),
                 ],
               ),
@@ -1274,6 +1989,69 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
     );
   }
 
+  Widget _buildLiveRecurringRideCard(
+    Map<String, dynamic> liveTrack,
+    Map<String, dynamic>? link,
+  ) {
+    final directionLabel = liveTrack['direction'] == 'TO_HOME'
+        ? 'Return Ride'
+        : 'Morning Ride';
+    final driverName = link?['driverName']?.toString() ?? 'Auto Driver';
+    final speedKmh = (liveTrack['speedKmh'] as num?)?.round();
+
+    return ParentSurfaceCard(
+      padding: const EdgeInsets.all(14),
+      onTap: () => setState(() => _tabIndex = 1),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: ParentTheme.softGreenBg,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.electric_rickshaw,
+              color: ParentTheme.pillGreenText,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$directionLabel in Progress',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: ParentTheme.primaryGreen,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  speedKmh != null
+                      ? '$driverName · $speedKmh km/h · Tap to track live'
+                      : '$driverName · Tap to track live',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: ParentTheme.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(
+            Icons.chevron_right_rounded,
+            color: ParentTheme.primaryGreen,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildDemoTodayRideCard(ParentRideRecord ride) {
     final isOnBoard = ride.stage.stepNumber >=
             RideStage.childPickupConfirmed.stepNumber &&
@@ -1450,254 +2228,6 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
     );
   }
 
-  Widget _buildNotificationsTab() {
-    final filteredDemo = _demoNotifications.where((n) {
-      if (_notifFilter == 'All') return true;
-      return n.category == _notifFilter;
-    }).toList();
-
-    final filteredLive = _liveNotifications.where((n) {
-      if (_notifFilter == 'All') return true;
-      final isAlert = n.eventType.toUpperCase().contains('ALERT') ||
-          n.eventType.toUpperCase().contains('DELAY') ||
-          n.eventType.toUpperCase().contains('INCIDENT');
-      return _notifFilter == 'Alerts' ? isAlert : !isAlert;
-    }).toList();
-
-    return Column(
-      children: [
-        _buildCompactBlueHeader(
-          title: 'Notifications',
-          subtitle: 'Ride updates & safety alerts',
-          trailing: _isDemoMode && _unreadNotifCount > 0
-              ? IconButton(
-                  onPressed: () {
-                    setState(() {
-                      _demoNotifications = _demoNotifications
-                          .map((n) => n.copyWith(isRead: true))
-                          .toList();
-                    });
-                  },
-                  icon: const Icon(
-                    Icons.done_all_rounded,
-                    color: Colors.white,
-                  ),
-                  tooltip: 'Mark all read',
-                )
-              : null,
-        ),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    children: ['All', 'Alerts', 'Updates']
-                        .map(
-                          (label) => ChoiceChip(
-                            label: Text(label),
-                            selected: _notifFilter == label,
-                            onSelected: (_) =>
-                                setState(() => _notifFilter = label),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                  if (_isDemoMode && _unreadNotifCount > 0)
-                    TextButton(
-                      onPressed: () {
-                        setState(() {
-                          _demoNotifications = _demoNotifications
-                              .map((n) => n.copyWith(isRead: true))
-                              .toList();
-                        });
-                      },
-                      child: const Text('Mark all read'),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: ParentTheme.softBlueBg,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFBFDBFE)),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(
-                      Icons.lock_outline_rounded,
-                      size: 16,
-                      color: ParentTheme.primaryBlue,
-                    ),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Lock-screen-safe alerts: sensitive child details and full addresses stay hidden until you open Kid T.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: ParentTheme.primaryBlue,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (_isDemoMode) ...[
-                if (filteredDemo.isEmpty)
-                  const EmptyStateCard(
-                    icon: Icons.notifications_none,
-                    title: 'No matching notifications',
-                    message: 'Try switching the filter chip to All.',
-                  )
-                else
-                  ...filteredDemo.map(
-                    (n) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: ParentSurfaceCard(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                color: n.category == 'Alerts'
-                                    ? ParentTheme.softAmberBg
-                                    : ParentTheme.softGreenBg,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                n.category == 'Alerts'
-                                    ? Icons.notifications_active_rounded
-                                    : Icons.check_circle_rounded,
-                                color: n.category == 'Alerts'
-                                    ? ParentTheme.amberText
-                                    : ParentTheme.pillGreenText,
-                                size: 20,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    n.title,
-                                    style: TextStyle(
-                                      fontWeight: n.isRead
-                                          ? FontWeight.w700
-                                          : FontWeight.w800,
-                                      fontSize: 14,
-                                      color: ParentTheme.textPrimary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    n.body,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: ParentTheme.textSecondary,
-                                      height: 1.35,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(
-                              Icons.chevron_right_rounded,
-                              color: ParentTheme.textMuted,
-                              size: 20,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-              ] else ...[
-                if (filteredLive.isEmpty)
-                  const EmptyStateCard(
-                    icon: Icons.notifications_none,
-                    title: 'No notifications yet',
-                    message: 'Ride updates and safety alerts will appear here.',
-                  )
-                else
-                  ...filteredLive.map(
-                    (n) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: ParentSurfaceCard(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              width: 38,
-                              height: 38,
-                              decoration: const BoxDecoration(
-                                color: ParentTheme.softGreenBg,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.check_circle_rounded,
-                                color: ParentTheme.pillGreenText,
-                                size: 20,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    n.title,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 14,
-                                      color: ParentTheme.textPrimary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    n.body,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: ParentTheme.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(
-                              Icons.chevron_right_rounded,
-                              color: ParentTheme.textMuted,
-                              size: 20,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildProfileTab() {
     final children = _activeChildren;
 
@@ -1810,7 +2340,17 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
           child: Text(
             _isDemoMode
                 ? '$_demoParentPhone · ${ParentDemoRepository.demoParentEmail}'
-                : 'Verified Parent Account (Live API)',
+                : [
+                    if ((_liveParentPhone ?? '').isNotEmpty) _liveParentPhone!,
+                    if ((_liveParentEmail ?? '').isNotEmpty) _liveParentEmail!,
+                  ].isNotEmpty
+                    ? [
+                        if ((_liveParentPhone ?? '').isNotEmpty)
+                          _liveParentPhone!,
+                        if ((_liveParentEmail ?? '').isNotEmpty)
+                          _liveParentEmail!,
+                      ].join(' · ')
+                    : 'Verified Parent Account (Live API)',
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 11.5,
@@ -1940,6 +2480,51 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
               ),
               const SizedBox(height: 12),
 
+              // 6-Language Selector Card (matches Driver App)
+              ParentSurfaceCard(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.translate_rounded,
+                          size: 18,
+                          color: ParentTheme.deepPlum,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          KidTLanguageScope.tr(context, 'select_language'),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: ParentTheme.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: KidTLocalizations.languageOptions.map((opt) {
+                        final code = opt['code']!;
+                        final currentCode =
+                            KidTLanguageScope.maybeOf(context)?.code ?? 'en';
+                        return ChoiceChip(
+                          label: Text(opt['native'] ?? code),
+                          selected: currentCode == code,
+                          onSelected: (_) => KidTLanguageScope.maybeOf(context)
+                              ?.setLanguageByCode(code),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+
               // Clean Settings Rows Card
               ParentSurfaceCard(
                 padding: EdgeInsets.zero,
@@ -1949,29 +2534,39 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                       icon: Icons.card_giftcard_rounded,
                       iconBg: ParentTheme.softLavender,
                       iconColor: ParentTheme.deepPlum,
-                      title: 'Refer & Earn',
+                      title: KidTLanguageScope.tr(context, 'referral'),
                       subtitle:
                           '${_referralSummary.pointsBalance} Gold Coin pts · +500 per subscription',
-                      onTap: _openReferAndEarn,
+                      onTap: () => setState(() => _tabIndex = 3),
                     ),
                     const Divider(height: 1, indent: 62),
                     _profileSettingsRow(
                       icon: Icons.child_care_rounded,
                       iconBg: ParentTheme.mintCircleBg,
                       iconColor: ParentTheme.vibrantMint,
-                      title: 'My Children',
+                      title: KidTLanguageScope.tr(context, 'my_children'),
                       subtitle: '${children.length} registered profiles',
                       onTap: _openMyChildren,
                     ),
                     const Divider(height: 1, indent: 62),
                     _profileSettingsRow(
-                      icon: Icons.place_rounded,
-                      iconBg: ParentTheme.softGreenBg,
-                      iconColor: ParentTheme.pillGreenText,
-                      title: 'Saved Addresses',
-                      subtitle:
-                          '${_savedAddresses.length} authorized locations',
-                      onTap: _openSavedAddresses,
+                      icon: Icons.timeline_rounded,
+                      iconBg: ParentTheme.softLavender,
+                      iconColor: ParentTheme.deepPlum,
+                      title: KidTLanguageScope.tr(
+                        context,
+                        'last_7_days_timeline',
+                      ),
+                      subtitle: KidTLanguageScope.tr(
+                        context,
+                        'timeline_subtitle',
+                      ),
+                      onTap: () {
+                        setState(() => _tabIndex = 2);
+                        if (_selectedLiveChild != null) {
+                          _loadChildTimeline(_selectedLiveChild!);
+                        }
+                      },
                     ),
                     const Divider(height: 1, indent: 62),
                     _profileSettingsRow(
@@ -1996,7 +2591,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
               ),
               const SizedBox(height: 14),
 
-              // Soft Tinted Log Out / Exit Button (matching parent.png)
+              // Soft Tinted Log Out Button
               FilledButton.tonalIcon(
                 style: FilledButton.styleFrom(
                   backgroundColor: ParentTheme.softBlueBg,
@@ -2008,7 +2603,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                 ),
                 onPressed: _signOut,
                 icon: const Icon(Icons.logout_rounded),
-                label: Text(_isDemoMode ? 'Exit Simulated Demo' : 'Log Out'),
+                label: Text(KidTLanguageScope.tr(context, 'sign_out')),
               ),
             ],
           ),

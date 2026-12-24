@@ -1,15 +1,20 @@
 /**
- * Kid T — Synthetic Seed Data (Development / Testing Only)
+ * Kid T — Minimal Seed Accounts (Development / Testing Only)
  *
- * Uses clearly synthetic Parent + Auto Driver network data.
- * Never use real child, parent, or driver records in seed scripts.
+ * Seeds strictly:
+ *  - 1 Organization (kid-t-auto-network)
+ *  - 1 Admin   (admin@kidt-auto.example   / +919000000001)
+ *  - 1 Support (support@kidt-auto.example / +919000000002)
+ *  - 1 Driver  (driver1@kidt-auto.example / +919876543210)
+ *  - 1 Parent  (parent1@kidt-auto.example / +919876500001) + 1 Child (KID-001)
+ *
+ * Common debug OTP for all mobile numbers in non-production: 130120
  */
 import {
   DriverVerificationStatus,
   GuardianLinkStatus,
   OrganizationRole,
   PrismaClient,
-  VehicleStatus,
 } from '@prisma/client';
 import { CryptoService } from '../src/common/crypto/crypto.service';
 
@@ -23,14 +28,15 @@ async function main() {
     update: {},
     create: {
       slug: 'kid-t-auto-network',
-      name: 'Kid T Auto Network (Synthetic)',
+      name: 'Kid T Auto Network',
       timezone: 'Asia/Kolkata',
     },
   });
 
-  const syntheticUsers: Array<{
-    key: string;
+  const seedUsers: Array<{
+    key: 'admin' | 'support' | 'driver' | 'guardian';
     email: string;
+    phone: string;
     displayName: string;
     role: OrganizationRole;
     password: string;
@@ -38,38 +44,33 @@ async function main() {
     {
       key: 'admin',
       email: 'admin@kidt-auto.example',
-      displayName: 'Kid T Ops Admin',
+      phone: '+919000000001',
+      displayName: 'Kid T Admin',
       role: OrganizationRole.ORG_ADMIN,
       password: process.env.SEED_ADMIN_PASSWORD || 'ChangeMe!SyntheticAdmin2026',
     },
     {
-      key: 'coordinator',
-      email: 'coordinator@kidt-auto.example',
-      displayName: 'Kid T Ride Coordinator',
-      role: OrganizationRole.TRANSPORT_COORDINATOR,
+      key: 'support',
+      email: 'support@kidt-auto.example',
+      phone: '+919000000002',
+      displayName: 'Kid T Support',
+      role: OrganizationRole.SUPPORT_AGENT,
       password:
-        process.env.SEED_COORDINATOR_PASSWORD || 'ChangeMe!SyntheticCoord2026',
-    },
-    {
-      key: 'safety',
-      email: 'safety@kidt-auto.example',
-      displayName: 'Kid T Safety Reviewer',
-      role: OrganizationRole.SAFETY_REVIEWER,
-      password:
-        process.env.SEED_SAFETY_PASSWORD || 'ChangeMe!SyntheticSafety2026',
+        process.env.SEED_SUPPORT_PASSWORD || 'ChangeMe!SyntheticSupport2026',
     },
     {
       key: 'driver',
       email: 'driver1@kidt-auto.example',
-      displayName: 'Ramesh Kumar (Auto Driver)',
+      phone: '+919876543210',
+      displayName: 'Ramesh Kumar',
       role: OrganizationRole.DRIVER,
-      password:
-        process.env.SEED_DRIVER_PASSWORD || 'ChangeMe!SyntheticDriver2026',
+      password: process.env.SEED_DRIVER_PASSWORD || 'ChangeMe!SyntheticDriver2026',
     },
     {
       key: 'guardian',
       email: 'parent1@kidt-auto.example',
-      displayName: 'Priya Sharma (Parent)',
+      phone: '+919876500001',
+      displayName: 'Priya Sharma',
       role: OrganizationRole.GUARDIAN,
       password:
         process.env.SEED_GUARDIAN_PASSWORD || 'ChangeMe!SyntheticGuardian2026',
@@ -77,18 +78,23 @@ async function main() {
   ];
 
   const usersByKey = new Map<string, string>();
-  for (const item of syntheticUsers) {
+  for (const item of seedUsers) {
     const emailBlindIndex = crypto.computeBlindIndex(item.email);
     const emailEncrypted = crypto.encryptField(item.email.trim().toLowerCase());
+    const phoneNormalized = item.phone.replace(/[\s-]/g, '').trim();
+    const phoneBlindIndex = crypto.computeBlindIndex(phoneNormalized);
+    const phoneEncrypted = crypto.encryptField(phoneNormalized);
     const passwordHash = await crypto.hashPassword(item.password);
 
     const user = await prisma.user.upsert({
       where: { emailBlindIndex },
-      update: {},
+      update: { phoneEncrypted, phoneBlindIndex },
       create: {
         displayName: item.displayName,
         emailEncrypted,
         emailBlindIndex,
+        phoneEncrypted,
+        phoneBlindIndex,
         passwordHash,
       },
     });
@@ -110,7 +116,39 @@ async function main() {
     });
   }
 
-  // Synthetic child + verified parent link
+  // Driver account profile
+  const driverPhone = '+919876543210';
+  await prisma.driver.upsert({
+    where: {
+      organizationId_userId: {
+        organizationId: org.id,
+        userId: usersByKey.get('driver')!,
+      },
+    },
+    update: {},
+    create: {
+      organizationId: org.id,
+      userId: usersByKey.get('driver')!,
+      displayName: 'Ramesh Kumar',
+      phoneEncrypted: crypto.encryptField(driverPhone),
+      phoneBlindIndex: crypto.computeBlindIndex(driverPhone),
+      licenseNumberEncrypted: crypto.encryptField('KA01-20190045128'),
+      verificationStatus: DriverVerificationStatus.APPROVED,
+    },
+  });
+
+  // Parent account profile + 1 child
+  await prisma.parentProfile.upsert({
+    where: { userId: usersByKey.get('guardian')! },
+    update: {},
+    create: {
+      organizationId: org.id,
+      userId: usersByKey.get('guardian')!,
+      fullNameEncrypted: crypto.encryptField('Priya Sharma'),
+      preferredLanguage: 'en',
+    },
+  });
+
   const child = await prisma.child.upsert({
     where: {
       organizationId_displayCode: {
@@ -122,8 +160,8 @@ async function main() {
     create: {
       organizationId: org.id,
       displayCode: 'KID-001',
-      fullNameEncrypted: crypto.encryptField('Aarav Sharma (Synthetic)'),
-      gradeOrGroup: 'North Zone Pickup',
+      fullNameEncrypted: crypto.encryptField('Aarav Sharma'),
+      studentCardStatus: 'NOT_ISSUED',
     },
   });
 
@@ -142,88 +180,13 @@ async function main() {
       childId: child.id,
       relationship: 'Parent',
       status: GuardianLinkStatus.VERIFIED,
-      proofReference: 'private://org/kid-t-auto-network/consent/syn-001.pdf',
       verifiedByUserId: usersByKey.get('admin')!,
       verifiedAt: new Date(),
     },
   });
 
-  // Synthetic approved auto driver + approved auto + route + stops
-  await prisma.driver.upsert({
-    where: {
-      organizationId_userId: {
-        organizationId: org.id,
-        userId: usersByKey.get('driver')!,
-      },
-    },
-    update: {},
-    create: {
-      organizationId: org.id,
-      userId: usersByKey.get('driver')!,
-      licenseNumberEncrypted: crypto.encryptField('SYN-DL-0001'),
-      verificationStatus: DriverVerificationStatus.APPROVED,
-    },
-  });
-
-  await prisma.vehicle.upsert({
-    where: {
-      organizationId_registrationNumber: {
-        organizationId: org.id,
-        registrationNumber: 'KA-01-AU-1234',
-      },
-    },
-    update: {},
-    create: {
-      organizationId: org.id,
-      registrationNumber: 'KA-01-AU-1234',
-      capacity: 4,
-      status: VehicleStatus.APPROVED,
-    },
-  });
-
-  const route = await prisma.route.upsert({
-    where: {
-      organizationId_code: {
-        organizationId: org.id,
-        code: 'RT-101',
-      },
-    },
-    update: {},
-    create: {
-      organizationId: org.id,
-      code: 'RT-101',
-      name: 'North Zone Morning Auto Ride (Synthetic)',
-    },
-  });
-
-  await prisma.routeStop.upsert({
-    where: { routeId_sequence: { routeId: route.id, sequence: 1 } },
-    update: {},
-    create: {
-      organizationId: org.id,
-      routeId: route.id,
-      sequence: 1,
-      name: 'Home Pickup — Green Park Gate',
-      latitude: 12.9716,
-      longitude: 77.5946,
-    },
-  });
-
-  await prisma.routeStop.upsert({
-    where: { routeId_sequence: { routeId: route.id, sequence: 2 } },
-    update: {},
-    create: {
-      organizationId: org.id,
-      routeId: route.id,
-      sequence: 2,
-      name: 'Drop Point — Main Road Junction',
-      latitude: 12.9816,
-      longitude: 77.6046,
-    },
-  });
-
   console.log(
-    `Seeded synthetic auto network "${org.slug}" with ${syntheticUsers.length} users, child, verified parent, auto driver, auto, and route.`,
+    'Seeded 1 org, 1 admin (+919000000001), 1 driver (+919876543210), 1 parent (+919876500001) with 1 child (KID-001).',
   );
 }
 

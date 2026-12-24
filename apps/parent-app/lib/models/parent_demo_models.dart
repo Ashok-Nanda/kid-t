@@ -1,15 +1,11 @@
-/// 10-stage ride progression from docs/product/parent-and-driver-screen-flows.md Section 10.
+/// Daily recurring trip progression for a fixed, one-time linked Auto Driver.
+/// Parents do not request each trip — the fixed driver picks up and drops off daily.
 enum RideStage {
-  requestCreated(1, 'Recurring Route Active', 'Daily morning & return route active'),
-  waitingForDriver(2, 'Driver Linked', 'Verified auto driver linked to stop'),
-  driverAssigned(3, 'Driver Assigned', 'Linked auto driver starting daily route'),
-  driverEnRoute(4, 'Driver En Route', 'Auto is heading to pickup stop'),
-  arrivedAtPickup(5, 'Arrived at Pickup', 'Auto has reached pickup stop'),
-  childPickupConfirmed(6, 'Pickup Confirmed', 'Child verified via Student ID Card Scan'),
-  inTransit(7, 'In Transit', 'Child is safely on the way'),
-  arrivedAtDropoff(8, 'Arrived at Drop-off', 'Auto reached drop-off stop'),
-  childHandoverConfirmed(9, 'Handover Confirmed', 'Drop-off verified via Student ID Card Scan'),
-  rideCompleted(10, 'Ride Completed', 'Journey completed safely');
+  driverEnRoute(1, 'Trip Started', 'Fixed auto driver is heading to your pickup stop'),
+  arrivedAtPickup(2, 'Arrived at Pickup', 'Auto has reached your pickup stop'),
+  childPickupConfirmed(3, 'Picked Up', 'Boarding verified via Student ID Card Scan'),
+  inTransit(4, 'On the Way', 'Child is safely on the way to drop stop'),
+  rideCompleted(5, 'Dropped Safely', 'Drop-off verified via Student ID Card Scan');
 
   const RideStage(this.stepNumber, this.label, this.description);
 
@@ -19,19 +15,6 @@ enum RideStage {
 
   static RideStage fromApiStatus(String raw) {
     switch (raw.toUpperCase()) {
-      case 'REQUEST_CREATED':
-      case 'REQUESTED':
-        return RideStage.requestCreated;
-      case 'MATCHING':
-      case 'WAITING_FOR_DRIVER':
-        return RideStage.waitingForDriver;
-      case 'DRIVER_ASSIGNED':
-      case 'ASSIGNED':
-      case 'ACCEPTED':
-        return RideStage.driverAssigned;
-      case 'DRIVER_EN_ROUTE':
-      case 'EN_ROUTE_TO_PICKUP':
-        return RideStage.driverEnRoute;
       case 'ARRIVED_AT_PICKUP':
         return RideStage.arrivedAtPickup;
       case 'CHILD_PICKUP_CONFIRMED':
@@ -39,17 +22,21 @@ enum RideStage {
         return RideStage.childPickupConfirmed;
       case 'IN_TRANSIT':
       case 'IN_PROGRESS':
-        return RideStage.inTransit;
       case 'ARRIVED_AT_DROPOFF':
-        return RideStage.arrivedAtDropoff;
-      case 'CHILD_HANDOVER_CONFIRMED':
-      case 'HANDED_OVER':
-        return RideStage.childHandoverConfirmed;
+        return RideStage.inTransit;
       case 'COMPLETED':
       case 'RIDE_COMPLETED':
+      case 'CHILD_HANDOVER_CONFIRMED':
+      case 'HANDED_OVER':
         return RideStage.rideCompleted;
+      case 'DRIVER_EN_ROUTE':
+      case 'EN_ROUTE_TO_PICKUP':
+      case 'DRIVER_ASSIGNED':
+      case 'ASSIGNED':
+      case 'ACCEPTED':
+      case 'ACTIVE':
       default:
-        return RideStage.driverAssigned;
+        return RideStage.driverEnRoute;
     }
   }
 

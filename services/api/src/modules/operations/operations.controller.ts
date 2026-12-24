@@ -235,4 +235,18 @@ export class OperationsController {
   ) {
     return this.ops.publishJourney(principal, journeyId, req.ip);
   }
+
+  @Get('live-rides')
+  @RequirePermissions(Permission.ORG_READ)
+  @ApiOperation({ summary: 'List active journeys, recurring rides, and direct rides with real GPS telemetry' })
+  listLiveRides(@CurrentPrincipal() principal: AuthenticatedPrincipal) {
+    return this.ops.listLiveRides(principal);
+  }
+
+  @Get('referrals')
+  @RequirePermissions(Permission.ORG_READ)
+  @ApiOperation({ summary: 'List parent referrals within caller organization scope' })
+  listReferrals(@CurrentPrincipal() principal: AuthenticatedPrincipal) {
+    return this.ops.listReferrals(principal);
+  }
 }

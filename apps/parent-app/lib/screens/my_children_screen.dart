@@ -9,12 +9,19 @@ class MyChildrenScreen extends StatefulWidget {
     required this.children,
     required this.isDemoMode,
     required this.onAddChild,
+    this.onCreateChildRemote,
     required this.onBookRideForChild,
   });
 
   final List<ParentChildProfile> children;
   final bool isDemoMode;
   final void Function(ParentChildProfile child) onAddChild;
+  final Future<ParentChildProfile> Function({
+    required String fullName,
+    String? studentCode,
+    String? careNotes,
+    String relationship,
+  })? onCreateChildRemote;
   final void Function(ParentChildProfile child) onBookRideForChild;
 
   @override
@@ -38,7 +45,10 @@ class _MyChildrenScreenState extends State<MyChildrenScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => _AddChildSheet(nextCodeNumber: 101 + _children.length),
+      builder: (_) => _AddChildSheet(
+        nextCodeNumber: 101 + _children.length,
+        onCreateChildRemote: widget.onCreateChildRemote,
+      ),
     );
 
     if (created != null) {
@@ -271,9 +281,18 @@ class _MyChildrenScreenState extends State<MyChildrenScreen> {
 }
 
 class _AddChildSheet extends StatefulWidget {
-  const _AddChildSheet({required this.nextCodeNumber});
+  const _AddChildSheet({
+    required this.nextCodeNumber,
+    this.onCreateChildRemote,
+  });
 
   final int nextCodeNumber;
+  final Future<ParentChildProfile> Function({
+    required String fullName,
+    String? studentCode,
+    String? careNotes,
+    String relationship,
+  })? onCreateChildRemote;
 
   @override
   State<_AddChildSheet> createState() => _AddChildSheetState();
@@ -285,6 +304,8 @@ class _AddChildSheetState extends State<_AddChildSheet> {
   final _ageCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
   String _relationship = 'Parent';
+  bool _saving = false;
+  String? _err;
 
   @override
   void dispose() {
@@ -294,8 +315,34 @@ class _AddChildSheetState extends State<_AddChildSheet> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+    if (widget.onCreateChildRemote != null) {
+      setState(() {
+        _saving = true;
+        _err = null;
+      });
+      try {
+        final created = await widget.onCreateChildRemote!(
+          fullName: _nameCtrl.text.trim(),
+          studentCode: 'KID-${widget.nextCodeNumber}',
+          careNotes: _notesCtrl.text.trim().isEmpty
+              ? null
+              : _notesCtrl.text.trim(),
+          relationship: _relationship,
+        );
+        if (mounted) Navigator.of(context).pop(created);
+      } catch (e) {
+        if (mounted) {
+          setState(() {
+            _saving = false;
+            _err = e.toString();
+          });
+        }
+      }
+      return;
+    }
+
     final profile = ParentChildProfile(
       id: 'child-${DateTime.now().millisecondsSinceEpoch}',
       displayCode: 'KT-CH-${widget.nextCodeNumber}',
@@ -404,12 +451,23 @@ class _AddChildSheetState extends State<_AddChildSheet> {
                   alignLabelWithHint: true,
                 ),
               ),
+              if (_err != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _err!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: ParentTheme.redText,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
               const SizedBox(height: 18),
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: _saving ? null : () => Navigator.of(context).pop(),
                       child: const Text('Cancel'),
                     ),
                   ),
@@ -419,8 +477,8 @@ class _AddChildSheetState extends State<_AddChildSheet> {
                       style: FilledButton.styleFrom(
                         backgroundColor: ParentTheme.primaryGreen,
                       ),
-                      onPressed: _save,
-                      child: const Text('Save Child'),
+                      onPressed: _saving ? null : _save,
+                      child: Text(_saving ? 'Saving...' : 'Save Child'),
                     ),
                   ),
                 ],

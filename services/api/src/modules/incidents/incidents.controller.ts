@@ -43,7 +43,7 @@ export class IncidentsController {
   }
 
   @Patch('admin/incidents/:incidentId')
-  @RequirePermissions(Permission.JOURNEY_MANAGE)
+  @RequirePermissions(Permission.INCIDENT_MANAGE)
   @ApiOperation({ summary: 'Acknowledge or resolve an incident' })
   updateIncident(
     @CurrentPrincipal() principal: AuthenticatedPrincipal,

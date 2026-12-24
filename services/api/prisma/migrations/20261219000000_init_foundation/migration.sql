@@ -1,7 +1,13 @@
 -- Kid T — Slot 2 Engineering Foundation Initial Migration
 -- Enables PostGIS extension and creates identity, organization RBAC, session, and audit tables.
 
-CREATE EXTENSION IF NOT EXISTS postgis;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'postgis') THEN
+    CREATE EXTENSION IF NOT EXISTS postgis;
+  END IF;
+END
+$$;
 
 CREATE TYPE "OrganizationStatus" AS ENUM ('ACTIVE', 'SUSPENDED');
 CREATE TYPE "OrganizationRole" AS ENUM (

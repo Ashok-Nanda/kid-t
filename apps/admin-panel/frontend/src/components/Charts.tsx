@@ -1,48 +1,26 @@
 'use client';
 
 import React, { useState } from 'react';
-
-interface RidePoint {
-  day: string;
-  completed: number;
-  onTime: number;
-}
+import type { AnalyticsDayPoint } from '@/lib/api-client';
 
 export function AutoRideOverviewChart({
-  totalJourneys,
-  activeRides,
+  series,
+  range,
+  onRangeChange,
 }: {
-  totalJourneys: number;
-  activeRides: number;
+  series: AnalyticsDayPoint[];
+  range: '7d' | '30d' | '90d';
+  onRangeChange: (next: '7d' | '30d' | '90d') => void;
 }) {
-  const [range, setRange] = useState<'week' | 'last'>('week');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  // Scale gracefully around live operational counts while keeping the chart crisp
-  const scale = Math.max(1, Math.round((totalJourneys + activeRides * 2) / 4));
-  const data: RidePoint[] =
-    range === 'week'
-      ? [
-          { day: 'Mon', completed: 48 * scale, onTime: 44 * scale },
-          { day: 'Tue', completed: 52 * scale, onTime: 49 * scale },
-          { day: 'Wed', completed: 46 * scale, onTime: 43 * scale },
-          { day: 'Thu', completed: 49 * scale, onTime: 45 * scale },
-          { day: 'Fri', completed: 58 * scale, onTime: 55 * scale },
-          { day: 'Sat', completed: 54 * scale, onTime: 51 * scale },
-          { day: 'Sun', completed: 42 * scale, onTime: 40 * scale },
-        ]
-      : [
-          { day: 'Mon', completed: 44 * scale, onTime: 41 * scale },
-          { day: 'Tue', completed: 47 * scale, onTime: 44 * scale },
-          { day: 'Wed', completed: 51 * scale, onTime: 48 * scale },
-          { day: 'Thu', completed: 45 * scale, onTime: 42 * scale },
-          { day: 'Fri', completed: 53 * scale, onTime: 49 * scale },
-          { day: 'Sat', completed: 48 * scale, onTime: 46 * scale },
-          { day: 'Sun', completed: 38 * scale, onTime: 36 * scale },
-        ];
-
-  const maxVal = Math.max(...data.map((d) => d.completed), 60);
-  const niceMax = Math.ceil(maxVal / 25) * 25;
+  const visibleData =
+    series.length > 14 ? series.slice(series.length - 14) : series;
+  const hasAnyActivity = visibleData.some(
+    (d) => d.totalRides > 0 || d.completedRides > 0,
+  );
+  const maxVal = Math.max(...visibleData.map((d) => d.totalRides), 4);
+  const niceMax = Math.ceil(maxVal / 4) * 4;
 
   const width = 560;
   const height = 215;
@@ -53,20 +31,28 @@ export function AutoRideOverviewChart({
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
 
-  const getX = (i: number) => padL + (i / (data.length - 1)) * plotW;
+  const count = Math.max(visibleData.length, 2);
+  const getX = (i: number) =>
+    visibleData.length <= 1 ? padL + plotW / 2 : padL + (i / (count - 1)) * plotW;
   const getY = (val: number) => padT + plotH - (val / niceMax) * plotH;
 
-  const completedLine = data
-    .map((d, i) => `${i === 0 ? 'M' : 'L'} ${getX(i).toFixed(1)} ${getY(d.completed).toFixed(1)}`)
+  const totalLine = visibleData
+    .map((d, i) => `${i === 0 ? 'M' : 'L'} ${getX(i).toFixed(1)} ${getY(d.totalRides).toFixed(1)}`)
     .join(' ');
-  const completedArea = `${completedLine} L ${getX(data.length - 1).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${getX(0).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+  const totalArea =
+    visibleData.length > 0
+      ? `${totalLine} L ${getX(visibleData.length - 1).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${getX(0).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
+      : '';
 
-  const onTimeLine = data
-    .map((d, i) => `${i === 0 ? 'M' : 'L'} ${getX(i).toFixed(1)} ${getY(d.onTime).toFixed(1)}`)
+  const completedLine = visibleData
+    .map((d, i) => `${i === 0 ? 'M' : 'L'} ${getX(i).toFixed(1)} ${getY(d.completedRides).toFixed(1)}`)
     .join(' ');
-  const onTimeArea = `${onTimeLine} L ${getX(data.length - 1).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${getX(0).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+  const completedArea =
+    visibleData.length > 0
+      ? `${completedLine} L ${getX(visibleData.length - 1).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${getX(0).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
+      : '';
 
-  const yTicks = [0, 0.33, 0.66, 1].map((t) => Math.round(niceMax * t));
+  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => Math.round(niceMax * t));
 
   return (
     <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-card">
@@ -74,169 +60,194 @@ export function AutoRideOverviewChart({
         <div>
           <h2 className="text-sm font-bold text-[#26043A]">Auto Ride Overview</h2>
           <p className="text-[11px] text-slate-400">
-            Daily completed auto rides vs on-time pickups
+            Live database count of scheduled/active vs completed auto rides
           </p>
         </div>
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-[#26043A]" />
-              Completed
+              Total Rides
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-[#00C853]" />
-              On Time
+              Completed
             </span>
           </div>
           <select
             aria-label="Timeframe"
             value={range}
-            onChange={(e) => setRange(e.target.value as 'week' | 'last')}
+            onChange={(e) => onRangeChange(e.target.value as '7d' | '30d' | '90d')}
             className="rounded-full border border-[#E5E7EB] bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-700 focus:border-[#26043A] focus:outline-none"
           >
-            <option value="week">This Week</option>
-            <option value="last">Last Week</option>
+            <option value="7d">Last 7 Days</option>
+            <option value="30d">Last 30 Days</option>
+            <option value="90d">Last 90 Days</option>
           </select>
         </div>
       </div>
 
       <div className="relative w-full overflow-hidden">
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          className="h-[215px] w-full select-none"
-          role="img"
-          aria-label="Auto Ride Overview weekly area chart"
-        >
-          <defs>
-            <linearGradient id="completedGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#26043A" stopOpacity="0.20" />
-              <stop offset="100%" stopColor="#26043A" stopOpacity="0.01" />
-            </linearGradient>
-            <linearGradient id="onTimeGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#00C853" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#00C853" stopOpacity="0.01" />
-            </linearGradient>
-          </defs>
+        {visibleData.length === 0 ? (
+          <div className="flex h-[215px] items-center justify-center rounded-xl border border-dashed border-slate-200 text-xs text-slate-400">
+            Waiting for analytics response...
+          </div>
+        ) : (
+          <svg
+            viewBox={`0 0 ${width} ${height}`}
+            className="h-[215px] w-full select-none"
+            role="img"
+            aria-label="Auto Ride Overview live chart"
+          >
+            <defs>
+              <linearGradient id="totalGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#26043A" stopOpacity="0.18" />
+                <stop offset="100%" stopColor="#26043A" stopOpacity="0.01" />
+              </linearGradient>
+              <linearGradient id="completedGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#00C853" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="#00C853" stopOpacity="0.01" />
+              </linearGradient>
+            </defs>
 
-          {/* Horizontal Grid Lines */}
-          {yTicks.map((tick) => {
-            const y = getY(tick);
-            return (
-              <g key={tick}>
-                <line
-                  x1={padL}
-                  y1={y}
-                  x2={width - padR}
-                  y2={y}
-                  stroke="#E8EEF5"
-                  strokeWidth="1"
-                  strokeDasharray={tick === 0 ? undefined : '3 3'}
-                />
-                <text
-                  x={padL - 8}
-                  y={y + 3.5}
-                  textAnchor="end"
-                  className="fill-slate-400 text-[10px]"
-                >
-                  {tick}
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Areas */}
-          <path d={completedArea} fill="url(#completedGrad)" />
-          <path d={onTimeArea} fill="url(#onTimeGrad)" />
-
-          {/* Lines */}
-          <path
-            d={completedLine}
-            fill="none"
-            stroke="#26043A"
-            strokeWidth="2.3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path
-            d={onTimeLine}
-            fill="none"
-            stroke="#00C853"
-            strokeWidth="2.3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {/* Interactive Hover Column + Dots */}
-          {data.map((d, i) => {
-            const cx = getX(i);
-            const cyComp = getY(d.completed);
-            const cyOn = getY(d.onTime);
-            const isHovered = hoveredIdx === i;
-
-            return (
-              <g
-                key={d.day}
-                onMouseEnter={() => setHoveredIdx(i)}
-                onMouseLeave={() => setHoveredIdx(null)}
-                className="cursor-pointer"
-              >
-                <rect
-                  x={cx - 24}
-                  y={padT}
-                  width={48}
-                  height={plotH}
-                  fill="transparent"
-                />
-                {isHovered && (
+            {yTicks.map((tick) => {
+              const y = getY(tick);
+              return (
+                <g key={tick}>
                   <line
-                    x1={cx}
-                    y1={padT}
-                    x2={cx}
-                    y2={padT + plotH}
-                    stroke="#CBD5E1"
+                    x1={padL}
+                    y1={y}
+                    x2={width - padR}
+                    y2={y}
+                    stroke="#E8EEF5"
                     strokeWidth="1"
-                    strokeDasharray="3 3"
+                    strokeDasharray={tick === 0 ? undefined : '3 3'}
                   />
-                )}
-                <circle
-                  cx={cx}
-                  cy={cyComp}
-                  r={isHovered ? 4.5 : 3}
-                  fill="#FFFFFF"
-                  stroke="#26043A"
-                  strokeWidth="2.2"
-                />
-                <circle
-                  cx={cx}
-                  cy={cyOn}
-                  r={isHovered ? 4.5 : 3}
-                  fill="#FFFFFF"
-                  stroke="#00C853"
-                  strokeWidth="2.2"
-                />
-                <text
-                  x={cx}
-                  y={height - 8}
-                  textAnchor="middle"
-                  className={`text-[10.5px] font-medium ${
-                    isHovered ? 'fill-slate-900 font-semibold' : 'fill-slate-400'
-                  }`}
-                >
-                  {d.day}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
+                  <text
+                    x={padL - 8}
+                    y={y + 3.5}
+                    textAnchor="end"
+                    className="fill-slate-400 text-[10px]"
+                  >
+                    {tick}
+                  </text>
+                </g>
+              );
+            })}
 
-        {hoveredIdx !== null && (
+            {totalArea && <path d={totalArea} fill="url(#totalGrad)" />}
+            {completedArea && <path d={completedArea} fill="url(#completedGrad)" />}
+
+            {totalLine && (
+              <path
+                d={totalLine}
+                fill="none"
+                stroke="#26043A"
+                strokeWidth="2.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
+            {completedLine && (
+              <path
+                d={completedLine}
+                fill="none"
+                stroke="#00C853"
+                strokeWidth="2.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
+
+            {visibleData.map((d, i) => {
+              const cx = getX(i);
+              const cyTotal = getY(d.totalRides);
+              const cyComp = getY(d.completedRides);
+              const isHovered = hoveredIdx === i;
+              const showLabel =
+                visibleData.length <= 7 ||
+                i === 0 ||
+                i === Math.floor(visibleData.length / 2) ||
+                i === visibleData.length - 1;
+
+              return (
+                <g
+                  key={d.date}
+                  onMouseEnter={() => setHoveredIdx(i)}
+                  onMouseLeave={() => setHoveredIdx(null)}
+                  className="cursor-pointer"
+                >
+                  <rect
+                    x={cx - 18}
+                    y={padT}
+                    width={36}
+                    height={plotH}
+                    fill="transparent"
+                  />
+                  {isHovered && (
+                    <line
+                      x1={cx}
+                      y1={padT}
+                      x2={cx}
+                      y2={padT + plotH}
+                      stroke="#CBD5E1"
+                      strokeWidth="1"
+                      strokeDasharray="3 3"
+                    />
+                  )}
+                  <circle
+                    cx={cx}
+                    cy={cyTotal}
+                    r={isHovered ? 4.5 : 3}
+                    fill="#FFFFFF"
+                    stroke="#26043A"
+                    strokeWidth="2.2"
+                  />
+                  <circle
+                    cx={cx}
+                    cy={cyComp}
+                    r={isHovered ? 4.5 : 3}
+                    fill="#FFFFFF"
+                    stroke="#00C853"
+                    strokeWidth="2.2"
+                  />
+                  {showLabel && (
+                    <text
+                      x={cx}
+                      y={height - 8}
+                      textAnchor="middle"
+                      className={`text-[10px] font-medium ${
+                        isHovered ? 'fill-slate-900 font-semibold' : 'fill-slate-400'
+                      }`}
+                    >
+                      {d.label}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+        )}
+
+        {!hasAnyActivity && visibleData.length > 0 && (
+          <div className="pointer-events-none absolute inset-x-10 top-6 flex justify-center">
+            <span className="rounded-full border border-slate-200 bg-white/90 px-3 py-1 text-[11px] font-medium text-slate-500 shadow-sm">
+              0 rides recorded in this window (live database metric)
+            </span>
+          </div>
+        )}
+
+        {hoveredIdx !== null && visibleData[hoveredIdx] && (
           <div className="pointer-events-none absolute right-4 top-2 rounded-xl border border-[#E5E7EB] bg-white/95 px-3 py-1.5 text-[11px] shadow-md backdrop-blur">
-            <p className="font-bold text-[#26043A]">{data[hoveredIdx].day}</p>
+            <p className="font-bold text-[#26043A]">{visibleData[hoveredIdx].date}</p>
             <p className="text-[#26043A]">
-              Completed: <strong>{data[hoveredIdx].completed}</strong>
+              Total Rides: <strong>{visibleData[hoveredIdx].totalRides}</strong>
             </p>
             <p className="text-[#00A844]">
-              On Time: <strong>{data[hoveredIdx].onTime}</strong>
+              Completed: <strong>{visibleData[hoveredIdx].completedRides}</strong>
+            </p>
+            <p className="text-amber-600">
+              Incidents: <strong>{visibleData[hoveredIdx].incidentCount}</strong>
             </p>
           </div>
         )}
@@ -245,21 +256,17 @@ export function AutoRideOverviewChart({
   );
 }
 
-export function PerformanceTrendBarChart() {
-  const bars = [
-    { label: 'Dec 1', onTime: 84, delayed: 4 },
-    { label: 'Dec 2', onTime: 88, delayed: 3 },
-    { label: 'Dec 3', onTime: 91, delayed: 2 },
-    { label: 'Dec 4', onTime: 86, delayed: 5 },
-    { label: 'Dec 5', onTime: 90, delayed: 3 },
-    { label: 'Dec 6', onTime: 82, delayed: 4 },
-    { label: 'Dec 8', onTime: 93, delayed: 2 },
-    { label: 'Dec 9', onTime: 89, delayed: 3 },
-    { label: 'Dec 10', onTime: 95, delayed: 2 },
-    { label: 'Dec 11', onTime: 92, delayed: 4 },
-    { label: 'Dec 13', onTime: 87, delayed: 3 },
-    { label: 'Dec 15', onTime: 94, delayed: 2 },
-  ];
+export function PerformanceTrendBarChart({
+  series,
+}: {
+  series: AnalyticsDayPoint[];
+}) {
+  const bars = series.length > 14 ? series.slice(series.length - 14) : series;
+  const maxVal = Math.max(
+    ...bars.map((b) => Math.max(b.totalRides, b.completedRides, b.incidentCount)),
+    4,
+  );
+  const niceMax = Math.ceil(maxVal / 4) * 4;
 
   const width = 500;
   const height = 210;
@@ -269,111 +276,130 @@ export function PerformanceTrendBarChart() {
   const padB = 28;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
-  const groupW = plotW / bars.length;
+  const groupW = bars.length > 0 ? plotW / bars.length : plotW;
 
-  const yTicks = [0, 25, 50, 75, 100];
+  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => Math.round(niceMax * t));
 
   return (
     <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-card">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-bold text-[#26043A]">Performance Trend</h3>
+          <h3 className="text-sm font-bold text-[#26043A]">Ride &amp; Incident Trend</h3>
           <p className="text-[11px] text-slate-400">
-            Daily on-time vs delayed auto rides (%)
+            Daily rides vs reported incidents from live database
           </p>
         </div>
         <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-[#26043A]" />
-            On Time
+            Rides
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-[#F59E0B]" />
-            Delayed
+            Incidents
           </span>
         </div>
       </div>
 
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        className="h-[210px] w-full select-none"
-        role="img"
-        aria-label="Performance Trend bar chart"
-      >
-        {yTicks.map((t) => {
-          const y = padT + plotH - (t / 100) * plotH;
-          return (
-            <g key={t}>
-              <line
-                x1={padL}
-                y1={y}
-                x2={width - padR}
-                y2={y}
-                stroke="#E8EEF5"
-                strokeWidth="1"
-              />
-              <text
-                x={padL - 8}
-                y={y + 3.5}
-                textAnchor="end"
-                className="fill-slate-400 text-[10px]"
-              >
-                {t}
-              </text>
-            </g>
-          );
-        })}
-
-        {bars.map((b, i) => {
-          const xBase = padL + i * groupW + groupW * 0.2;
-          const barW = Math.min(13, groupW * 0.36);
-          const onTimeH = (b.onTime / 100) * plotH;
-          const delayedH = Math.max(4, (b.delayed / 100) * plotH * 2.2);
-          const showLabel = i === 0 || i === 6 || i === bars.length - 1;
-
-          return (
-            <g key={b.label}>
-              <rect
-                x={xBase}
-                y={padT + plotH - onTimeH}
-                width={barW}
-                height={onTimeH}
-                rx="3"
-                fill="#26043A"
-              />
-              <rect
-                x={xBase + barW + 2.5}
-                y={padT + plotH - delayedH}
-                width={Math.max(5, barW * 0.55)}
-                height={delayedH}
-                rx="2.5"
-                fill="#F59E0B"
-              />
-              {showLabel && (
+      {bars.length === 0 ? (
+        <div className="flex h-[210px] items-center justify-center rounded-xl border border-dashed border-slate-200 text-xs text-slate-400">
+          No trend data loaded yet.
+        </div>
+      ) : (
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="h-[210px] w-full select-none"
+          role="img"
+          aria-label="Ride and Incident Trend bar chart"
+        >
+          {yTicks.map((t) => {
+            const y = padT + plotH - (t / niceMax) * plotH;
+            return (
+              <g key={t}>
+                <line
+                  x1={padL}
+                  y1={y}
+                  x2={width - padR}
+                  y2={y}
+                  stroke="#E8EEF5"
+                  strokeWidth="1"
+                />
                 <text
-                  x={xBase + barW}
-                  y={height - 8}
-                  textAnchor="middle"
-                  className="fill-slate-500 text-[10px] font-medium"
+                  x={padL - 8}
+                  y={y + 3.5}
+                  textAnchor="end"
+                  className="fill-slate-400 text-[10px]"
                 >
-                  {b.label}
+                  {t}
                 </text>
-              )}
-            </g>
-          );
-        })}
-      </svg>
+              </g>
+            );
+          })}
+
+          {bars.map((b, i) => {
+            const xBase = padL + i * groupW + groupW * 0.2;
+            const barW = Math.min(13, groupW * 0.36);
+            const rideH = b.totalRides > 0 ? Math.max(4, (b.totalRides / niceMax) * plotH) : 0;
+            const incH = b.incidentCount > 0 ? Math.max(4, (b.incidentCount / niceMax) * plotH) : 0;
+            const showLabel =
+              bars.length <= 7 ||
+              i === 0 ||
+              i === Math.floor(bars.length / 2) ||
+              i === bars.length - 1;
+
+            return (
+              <g key={b.date}>
+                {rideH > 0 && (
+                  <rect
+                    x={xBase}
+                    y={padT + plotH - rideH}
+                    width={barW}
+                    height={rideH}
+                    rx="3"
+                    fill="#26043A"
+                  />
+                )}
+                {incH > 0 && (
+                  <rect
+                    x={xBase + barW + 2.5}
+                    y={padT + plotH - incH}
+                    width={Math.max(5, barW * 0.6)}
+                    height={incH}
+                    rx="2.5"
+                    fill="#F59E0B"
+                  />
+                )}
+                {showLabel && (
+                  <text
+                    x={xBase + barW}
+                    y={height - 8}
+                    textAnchor="middle"
+                    className="fill-slate-500 text-[10px] font-medium"
+                  >
+                    {b.label}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      )}
     </div>
   );
 }
 
 export function OnTimeDonutGauge({
-  onTimePercent = 98.2,
+  completionRatePercent,
+  completedCount,
+  totalCount,
 }: {
-  onTimePercent?: number;
+  completionRatePercent: number | null;
+  completedCount: number;
+  totalCount: number;
 }) {
-  const clamped = Math.max(0, Math.min(100, onTimePercent));
-  const delayed = Number((100 - clamped).toFixed(1));
+  const effective = completionRatePercent ?? 0;
+  const clamped = Math.max(0, Math.min(100, effective));
+  const incomplete = totalCount > 0 ? Number((100 - clamped).toFixed(1)) : 0;
   const radius = 58;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - clamped / 100);
@@ -381,9 +407,9 @@ export function OnTimeDonutGauge({
   return (
     <div className="flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-card">
       <div>
-        <h3 className="text-sm font-bold text-[#26043A]">Route Performance</h3>
+        <h3 className="text-sm font-bold text-[#26043A]">Ride Completion</h3>
         <p className="text-[11px] text-slate-400">
-          Verified auto-ride punctuality ratio
+          Live ratio of completed vs active/planned rides
         </p>
       </div>
 
@@ -393,34 +419,42 @@ export function OnTimeDonutGauge({
             viewBox="0 0 150 150"
             className="h-full w-full -rotate-90"
             role="img"
-            aria-label={`On-time performance ${clamped}%`}
+            aria-label={
+              completionRatePercent !== null
+                ? `Ride completion ${clamped}%`
+                : 'No rides recorded yet'
+            }
           >
             <circle
               cx="75"
               cy="75"
               r={radius}
               fill="none"
-              stroke="#FEF3C7"
+              stroke={totalCount > 0 ? '#FEF3C7' : '#F1F5F9'}
               strokeWidth="16"
             />
-            <circle
-              cx="75"
-              cy="75"
-              r={radius}
-              fill="none"
-              stroke="#00C853"
-              strokeWidth="16"
-              strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={dashOffset}
-            />
+            {totalCount > 0 && (
+              <circle
+                cx="75"
+                cy="75"
+                r={radius}
+                fill="none"
+                stroke="#00C853"
+                strokeWidth="16"
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                strokeDashoffset={dashOffset}
+              />
+            )}
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
             <span className="text-2xl font-extrabold tracking-tight text-[#26043A]">
-              {clamped.toFixed(1)}%
+              {completionRatePercent !== null ? `${clamped.toFixed(1)}%` : '—'}
             </span>
             <span className="text-[11px] font-medium text-slate-400">
-              On Time
+              {totalCount > 0
+                ? `${completedCount}/${totalCount} rides`
+                : 'No rides yet'}
             </span>
           </div>
         </div>
@@ -430,13 +464,17 @@ export function OnTimeDonutGauge({
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-sm bg-[#00C853]" />
           <span className="text-slate-600">
-            On Time <strong className="text-[#26043A]">{clamped.toFixed(1)}%</strong>
+            Completed{' '}
+            <strong className="text-[#26043A]">
+              {totalCount > 0 ? `${clamped.toFixed(1)}%` : '0%'}
+            </strong>
           </span>
         </div>
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-sm bg-[#F59E0B]" />
           <span className="text-slate-600">
-            Delayed <strong className="text-[#26043A]">{delayed}%</strong>
+            In Progress/Planned{' '}
+            <strong className="text-[#26043A]">{incomplete}%</strong>
           </span>
         </div>
       </div>

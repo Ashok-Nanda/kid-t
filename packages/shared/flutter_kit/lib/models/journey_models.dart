@@ -46,6 +46,17 @@ class AuthSession {
       displayName: user['displayName'] as String? ?? '',
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'accessToken': accessToken,
+        'refreshToken': refreshToken,
+        'user': {
+          'id': userId,
+          'organizationId': organizationId,
+          'role': role,
+          'displayName': displayName,
+        },
+      };
 }
 
 class ChildSummary {

@@ -111,6 +111,7 @@ export default function LandingPage() {
   const [driverKidsCount, setDriverKidsCount] = useState<number>(10);
   const [copiedCode, setCopiedCode] = useState(false);
   const [activePolicy, setActivePolicy] = useState<PolicyKey | null>(null);
+  const [showPromoBanner, setShowPromoBanner] = useState(true);
 
   const t = LANDING_TRANSLATIONS[lang];
   const activeSteps =
@@ -228,6 +229,126 @@ export default function LandingPage() {
           ))}
         </div>
       </div>
+
+      {/* Dedicated Parent Value Section: Less Than ₹1 a Day + Parent App Services & Features */}
+      <section
+        id="parent-safety-services"
+        className="relative overflow-hidden bg-gradient-to-b from-[#FAF7FD] via-white to-[#F8F9FB] py-16 sm:py-24"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-28 top-12 h-72 w-72 rounded-full bg-[#E6FBF0] opacity-70 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-28 bottom-12 h-72 w-72 rounded-full bg-[#F3E8FF] opacity-70 blur-3xl"
+        />
+
+        <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <ScrollReveal>
+            <div className="relative overflow-hidden rounded-3xl border-2 border-[#00C853]/35 bg-gradient-to-br from-[#26043A] via-[#340950] to-[#1D032D] p-7 text-center text-white shadow-plum sm:p-12">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-20 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-[#00C853]/20 blur-3xl"
+              />
+              <span className="relative inline-flex items-center gap-2 rounded-full border border-[#00C853]/50 bg-[#00C853]/20 px-4 py-1.5 text-xs font-extrabold tracking-wide text-[#6EE7B7]">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-[#00C853]" />
+                PARENT SAFETY PROMISE · ₹29 / MONTH
+              </span>
+              <h2 className="relative mx-auto mt-5 max-w-3xl text-3xl font-black tracking-tight sm:text-5xl sm:leading-[1.12]">
+                <span className="text-[#FACC15]">Less than ₹1 a day</span> to monitor your child’s safety.
+              </h2>
+              <p className="relative mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-purple-100 sm:text-base">
+                Just ₹29/month per child (₹0.97/day) — peace of mind on every morning pickup and afternoon drop with your trusted regular Auto Driver.
+              </p>
+              <div className="relative mt-7 flex flex-wrap items-center justify-center gap-3">
+                <a
+                  href="http://127.0.0.1:8081"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#00C853] px-7 py-3 text-xs font-extrabold text-white shadow-mint transition hover:-translate-y-0.5 hover:bg-[#10B981] sm:text-sm"
+                >
+                  Open Parent App →
+                </a>
+                <a
+                  href="#pricing"
+                  className="inline-flex min-h-[46px] items-center justify-center rounded-full border border-white/25 bg-white/10 px-6 py-3 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20 sm:text-sm"
+                >
+                  See Pricing (₹29/mo)
+                </a>
+              </div>
+            </div>
+          </ScrollReveal>
+
+          <ScrollReveal delayMs={90}>
+            <div className="mt-12 text-center">
+              <span className="inline-flex rounded-full bg-[#F3E8FF] px-3.5 py-1 text-xs font-extrabold text-[#26043A]">
+                Parent App Services &amp; Features
+              </span>
+              <h3 className="mt-3 text-2xl font-extrabold tracking-tight text-[#26043A] sm:text-3xl">
+                Everything Parents Get in One Simple App
+              </h3>
+            </div>
+          </ScrollReveal>
+
+          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              {
+                badge: 'LIVE TRACKING',
+                title: 'Live Auto Tracking & Speed',
+                body: 'Track your child’s auto on Google Maps in real time along with live driving speed (km/h) strictly during active rides.',
+                accent: 'bg-[#E6FBF0] text-[#059669]',
+              },
+              {
+                badge: '2-MIN ALERT',
+                title: '2-Minute Arrival Countdown',
+                body: 'Get an automatic 02:00 → 00:00 countdown before the auto reaches your stop so your child never waits outside alone.',
+                accent: 'bg-amber-50 text-amber-700',
+              },
+              {
+                badge: 'ID VERIFIED',
+                title: 'Student ID Card Scan Proof',
+                body: 'Instant alert with exact timestamp and GPS location every time your child’s Student ID Card is scanned at pickup or drop.',
+                accent: 'bg-[#F3E8FF] text-[#26043A]',
+              },
+              {
+                badge: 'ZERO BOOKING',
+                title: 'One-Time Trusted Driver Link',
+                body: 'Link once using your regular Auto Driver’s mobile number and pick your stop. Never book daily rides again.',
+                accent: 'bg-[#E6FBF0] text-[#059669]',
+              },
+              {
+                badge: 'INSTANT PUSH',
+                title: 'Trip Start, Pickup & Drop Alerts',
+                body: 'Receive clear, privacy-safe notifications the moment the ride starts, approaches your stop, boards, and drops off safely.',
+                accent: 'bg-[#F3E8FF] text-[#26043A]',
+              },
+              {
+                badge: 'REWARDS',
+                title: 'Refer & Earn Free Months',
+                body: 'Invite up to 6 fellow parents. Every subscribed referral gives you 1 full month free on your child’s safety plan.',
+                accent: 'bg-amber-50 text-amber-700',
+              },
+            ].map((item, idx) => (
+              <ScrollReveal key={item.title} delayMs={idx * 65}>
+                <div className="h-full rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:border-[#26043A]/20 hover:shadow-card-hover">
+                  <span
+                    className={`inline-flex rounded-full px-3 py-1 text-[10px] font-extrabold tracking-wider ${item.accent}`}
+                  >
+                    {item.badge}
+                  </span>
+                  <h4 className="mt-4 text-base font-extrabold text-[#26043A]">
+                    {item.title}
+                  </h4>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-[13px]">
+                    {item.body}
+                  </p>
+                </div>
+              </ScrollReveal>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* Section 1: Interactive Setup Guide Inside Mobile Phone Preview */}
       <section
@@ -882,8 +1003,13 @@ export default function LandingPage() {
                   </a>
                 </li>
                 <li>
-                  <Link href="/panel" className="transition hover:text-white">
-                    {t.nav.opsPanel}
+                  <Link href="/panel/admin" className="transition hover:text-white">
+                    Admin Panel
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/panel/support" className="transition hover:text-white">
+                    Support Panel
                   </Link>
                 </li>
                 <li>
@@ -952,6 +1078,53 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
+
+      {/* App-Style Opening Bottom Popup Banner */}
+      {showPromoBanner && !activePolicy && (
+        <div
+          role="region"
+          aria-label="Less than 1 rupee a day safety banner"
+          className="fixed inset-x-0 bottom-4 z-[90] flex justify-center px-3 sm:bottom-6 sm:px-6"
+        >
+          <div className="relative flex w-full max-w-2xl flex-col gap-3 rounded-3xl border-2 border-[#00C853]/50 bg-[#26043A] p-4 text-white shadow-2xl sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <button
+              type="button"
+              aria-label="Close banner"
+              onClick={() => setShowPromoBanner(false)}
+              className="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-xs font-bold text-white transition hover:bg-white/25 sm:static sm:order-3 sm:h-8 sm:w-8 sm:shrink-0"
+            >
+              ✕
+            </button>
+
+            <div className="flex items-start gap-3 pr-8 sm:items-center sm:pr-0">
+              <img
+                src="/kid-t-icon.png"
+                alt="Kid T"
+                className="h-11 w-11 shrink-0 rounded-2xl bg-white/10 object-contain p-1"
+              />
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00C853] px-2.5 py-0.5 text-[10px] font-black tracking-wide text-white">
+                  LESS THAN ₹1 / DAY
+                </span>
+                <p className="mt-1 text-sm font-extrabold leading-snug text-white sm:text-[15px]">
+                  Less than ₹1 a day to monitor your child’s safety.
+                </p>
+                <p className="mt-0.5 text-[11px] text-purple-200">
+                  ₹29/month per child · Live GPS, 2-min countdown &amp; Student ID scan alerts.
+                </p>
+              </div>
+            </div>
+
+            <a
+              href="#parent-safety-services"
+              onClick={() => setShowPromoBanner(false)}
+              className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-full bg-[#FACC15] px-5 py-2 text-xs font-extrabold text-[#26043A] shadow-sm transition hover:bg-[#FDE047] sm:order-2"
+            >
+              View Features →
+            </a>
+          </div>
+        </div>
+      )}
 
       {/* Clean Interactive Policy Modal */}
       {activePolicy && (

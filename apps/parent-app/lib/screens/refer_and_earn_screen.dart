@@ -11,6 +11,7 @@ class ReferAndEarnScreen extends StatefulWidget {
     required this.initialSummary,
     required this.onInviteParent,
     required this.onActivateSubscription,
+    this.showBackButton = true,
   });
 
   final bool isDemoMode;
@@ -19,6 +20,7 @@ class ReferAndEarnScreen extends StatefulWidget {
       onInviteParent;
   final Future<ParentReferralSummary> Function(String referralId)
       onActivateSubscription;
+  final bool showBackButton;
 
   @override
   State<ReferAndEarnScreen> createState() => _ReferAndEarnScreenState();
@@ -181,11 +183,15 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
         children: [
           Row(
             children: [
-              IconButton(
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-                tooltip: 'Back',
-              ),
+              if (widget.showBackButton)
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon:
+                      const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                  tooltip: 'Back',
+                )
+              else
+                const SizedBox(width: 12),
               const Expanded(
                 child: Text(
                   'Refer & Earn',

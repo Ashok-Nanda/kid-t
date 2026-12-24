@@ -47,11 +47,11 @@ class _OtpVerificationDialogState extends State<OtpVerificationDialog> {
       backgroundColor: DriverTheme.cardWhite,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
-        side: const BorderSide(color: DriverTheme.cardBorder),
+        side: BorderSide(color: DriverTheme.cardBorder),
       ),
       title: Row(
         children: [
-          const CircleAvatar(
+          CircleAvatar(
             radius: 18,
             backgroundColor: DriverTheme.softMint,
             child: Icon(
@@ -64,7 +64,7 @@ class _OtpVerificationDialogState extends State<OtpVerificationDialog> {
           Expanded(
             child: Text(
               widget.title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
                 color: DriverTheme.inkDark,
@@ -79,7 +79,7 @@ class _OtpVerificationDialogState extends State<OtpVerificationDialog> {
         children: [
           Text(
             widget.subtitle,
-            style: const TextStyle(fontSize: 13, color: DriverTheme.inkBody),
+            style: TextStyle(fontSize: 13, color: DriverTheme.inkBody),
           ),
           if (widget.demoOtpHint != null) ...[
             const SizedBox(height: 10),
@@ -92,7 +92,7 @@ class _OtpVerificationDialogState extends State<OtpVerificationDialog> {
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.science_outlined,
                     size: 16,
                     color: DriverTheme.demoAmberText,
@@ -101,7 +101,7 @@ class _OtpVerificationDialogState extends State<OtpVerificationDialog> {
                   Expanded(
                     child: Text(
                       'Simulated Demo OTP: ${widget.demoOtpHint}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: DriverTheme.demoAmberText,
@@ -119,7 +119,7 @@ class _OtpVerificationDialogState extends State<OtpVerificationDialog> {
             keyboardType: TextInputType.number,
             maxLength: 4,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w800,
               letterSpacing: 10,
@@ -132,11 +132,11 @@ class _OtpVerificationDialogState extends State<OtpVerificationDialog> {
               errorText: _validationError,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: DriverTheme.cardBorder),
+                borderSide: BorderSide(color: DriverTheme.cardBorder),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(
+                borderSide: BorderSide(
                   color: DriverTheme.deepPlum,
                   width: 1.8,
                 ),
@@ -150,7 +150,7 @@ class _OtpVerificationDialogState extends State<OtpVerificationDialog> {
             onSubmitted: (_) => _submit(),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Safety check: Never confirm pickup or handover without verifying this code.',
             style: TextStyle(fontSize: 11, color: DriverTheme.inkMuted),
           ),

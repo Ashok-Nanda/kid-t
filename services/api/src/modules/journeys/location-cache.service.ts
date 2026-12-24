@@ -1,4 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
+import { RedisCacheService } from '../../common/redis/redis-cache.service';
 
 export interface CachedLocationSample {
   latitude: number;
@@ -9,16 +10,19 @@ export interface CachedLocationSample {
 }
 
 /**
- * Ephemeral latest-location store with explicit TTL.
- * Enforces the safety invariant that ended/cancelled journeys purge cached
- * coordinates immediately and expired entries are never returned as live.
+ * Ephemeral latest-location store with explicit TTL backed by Redis (when
+ * available) plus in-process fallback so tests work without Redis.
+ * Ended/cancelled journeys purge cached coordinates immediately.
  */
 @Injectable()
 export class LocationCacheService {
   private readonly store = new Map<string, CachedLocationSample>();
   private readonly defaultTtlMs: number;
 
-  constructor(@Optional() defaultTtlMs = 120_000) {
+  constructor(
+    @Optional() defaultTtlMs = 120_000,
+    @Optional() private readonly redis?: RedisCacheService,
+  ) {
     this.defaultTtlMs = defaultTtlMs;
   }
 
@@ -28,10 +32,19 @@ export class LocationCacheService {
     ttlMs = this.defaultTtlMs,
     nowMs = Date.now(),
   ): void {
-    this.store.set(journeyId, {
+    const entry: CachedLocationSample = {
       ...sample,
       expiresAtMs: nowMs + ttlMs,
-    });
+    };
+    this.store.set(journeyId, entry);
+    void this.redis?.setJson(
+      `loc:${journeyId}`,
+      Math.max(1, Math.ceil(ttlMs / 1000)),
+      {
+        ...entry,
+        recordedAt: entry.recordedAt.toISOString(),
+      },
+    );
   }
 
   get(journeyId: string, nowMs = Date.now()): CachedLocationSample | null {
@@ -39,6 +52,7 @@ export class LocationCacheService {
     if (!entry) return null;
     if (entry.expiresAtMs <= nowMs) {
       this.store.delete(journeyId);
+      void this.redis?.del(`loc:${journeyId}`);
       return null;
     }
     return entry;
@@ -46,5 +60,6 @@ export class LocationCacheService {
 
   clear(journeyId: string): void {
     this.store.delete(journeyId);
+    void this.redis?.del(`loc:${journeyId}`);
   }
 }

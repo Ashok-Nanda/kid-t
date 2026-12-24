@@ -196,3 +196,69 @@ export function ExternalLinkIcon({ className = 'h-4 w-4' }: IconProps) {
     </svg>
   );
 }
+
+export function SupportIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 11v-1a6 6 0 1 1 12 0v1" />
+      <rect x="2.5" y="10.5" width="3" height="4.5" rx="1.2" />
+      <rect x="14.5" y="10.5" width="3" height="4.5" rx="1.2" />
+      <path strokeLinecap="round" d="M14.5 15c0 1.4-1.6 2.2-4.5 2.2" />
+    </svg>
+  );
+}
+
+export function TicketIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 0 0 3v2a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-2a1.5 1.5 0 0 0 0-3v-2z" />
+      <path strokeLinecap="round" d="M8.5 8.5h4M8.5 11.5h3" />
+    </svg>
+  );
+}
+
+export function UsersIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8}>
+      <circle cx="8" cy="6.5" r="2.6" />
+      <path strokeLinecap="round" d="M3 16c0-2.6 2.2-4.4 5-4.4s5 1.8 5 4.4" />
+      <path strokeLinecap="round" d="M14 5.5a2.2 2.2 0 0 1 0 4.2M17 16c0-1.9-1.1-3.4-2.8-4" />
+    </svg>
+  );
+}
+
+export function GiftIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8}>
+      <rect x="3.5" y="8" width="13" height="3" rx="0.8" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 11v5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-5M10 8v9" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M10 8c-1.5 0-3-.8-3-2.2A1.8 1.8 0 0 1 10 5.5 1.8 1.8 0 0 1 13 5.8C13 7.2 11.5 8 10 8z" />
+    </svg>
+  );
+}
+
+export function CodeIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M7 6 3 10l4 4M13 6l4 4-4 4M11 4.5 9 15.5" />
+    </svg>
+  );
+}
+
+export function BotIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8}>
+      <rect x="3.5" y="6" width="13" height="10" rx="2.5" />
+      <path strokeLinecap="round" d="M10 3v3M7.5 10.5h.01M12.5 10.5h.01M7.5 13.2h5" />
+    </svg>
+  );
+}
+
+export function UserIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8}>
+      <circle cx="10" cy="6.5" r="3" />
+      <path strokeLinecap="round" d="M4.5 16.5c0-2.8 2.5-4.8 5.5-4.8s5.5 2 5.5 4.8" />
+    </svg>
+  );
+}

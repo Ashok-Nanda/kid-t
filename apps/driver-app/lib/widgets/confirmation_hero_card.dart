@@ -89,7 +89,7 @@ class ConfirmationHeroCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const CircleAvatar(
+                CircleAvatar(
                   radius: 14,
                   backgroundColor: DriverTheme.vibrantMint,
                   child: Icon(Icons.check, color: Colors.white, size: 17),
@@ -101,7 +101,7 @@ class ConfirmationHeroCard extends StatelessWidget {
                     children: [
                       Text(
                         topBannerTitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                           color: DriverTheme.mintDark,
@@ -109,7 +109,7 @@ class ConfirmationHeroCard extends StatelessWidget {
                       ),
                       Text(
                         topBannerSubtitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           color: DriverTheme.mintDark,
                         ),
@@ -142,7 +142,7 @@ class ConfirmationHeroCard extends StatelessWidget {
                     child: Container(
                       width: 92,
                       height: 92,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: LinearGradient(
                           colors: [
@@ -163,7 +163,7 @@ class ConfirmationHeroCard extends StatelessWidget {
                           ),
                           Text(
                             childCode,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
                               color: DriverTheme.deepPlumAccent,
@@ -208,7 +208,7 @@ class ConfirmationHeroCard extends StatelessWidget {
           Text(
             childName,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
               color: DriverTheme.inkDark,
@@ -218,7 +218,7 @@ class ConfirmationHeroCard extends StatelessWidget {
           Text(
             'Guardian: $parentName · Code $childCode',
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,
               color: DriverTheme.inkMuted,
@@ -248,7 +248,7 @@ class ConfirmationHeroCard extends StatelessWidget {
                     children: [
                       Text(
                         statusPillTitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                           color: DriverTheme.mintDark,
@@ -257,7 +257,7 @@ class ConfirmationHeroCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         statusPillSubtitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           color: DriverTheme.mintDark,
                         ),
@@ -277,7 +277,7 @@ class ConfirmationHeroCard extends StatelessWidget {
                 color: DriverTheme.softLavender,
                 borderRadius: BorderRadius.circular(999),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
@@ -329,7 +329,7 @@ class ConfirmationHeroCard extends StatelessWidget {
             OutlinedButton(
               style: OutlinedButton.styleFrom(
                 foregroundColor: DriverTheme.deepPlum,
-                side: const BorderSide(color: DriverTheme.cardBorder),
+                side: BorderSide(color: DriverTheme.cardBorder),
                 minimumSize: const Size.fromHeight(48),
                 shape: DriverTheme.pillShape,
               ),

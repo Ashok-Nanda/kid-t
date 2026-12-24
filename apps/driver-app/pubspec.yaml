@@ -10,6 +10,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  geolocator: ^13.0.2
+  google_maps_flutter: ^2.10.0
+  image_picker: ^1.1.2
+  mobile_scanner: ^6.0.6
+  shared_preferences: ^2.3.5
   kid_t_flutter_kit:
     path: ../../packages/shared/flutter_kit
 

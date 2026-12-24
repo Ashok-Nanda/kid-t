@@ -14,6 +14,7 @@ describe('AuthService', () => {
     const prismaMock: any = {
       user: {
         findUnique: jest.fn(),
+        update: jest.fn(async () => ({})),
       },
       organizationMembership: {
         findUnique: jest.fn(),
@@ -21,9 +22,53 @@ describe('AuthService', () => {
       session: {
         create: jest.fn(async ({ data }: any) => {
           const id = `sess-${sessionSeq++}`;
-          const rec = { id, revokedAt: null, replacedBySessionId: null, ...data };
+          const rec = {
+            id,
+            revokedAt: null,
+            replacedBySessionId: null,
+            createdAt: new Date(Date.now() + sessionSeq),
+            ...data,
+          };
           sessions.set(id, rec);
           return rec;
+        }),
+        findFirst: jest.fn(async ({ where }: any) => {
+          const matches = Array.from(sessions.values())
+            .filter((rec) => {
+              if (where?.userId && rec.userId !== where.userId) return false;
+              if (
+                where?.organizationId &&
+                rec.organizationId !== where.organizationId
+              ) {
+                return false;
+              }
+              if (where?.revokedAt === null && rec.revokedAt !== null) {
+                return false;
+              }
+              if (where?.expiresAt?.gt && rec.expiresAt <= where.expiresAt.gt) {
+                return false;
+              }
+              return true;
+            })
+            .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+          const rec = matches[0];
+          if (!rec) return null;
+          return {
+            ...rec,
+            user: {
+              id: rec.userId,
+              displayName: 'Synthetic Driver',
+              isActive: true,
+              memberships: [
+                {
+                  organizationId: rec.organizationId,
+                  userId: rec.userId,
+                  role: where?.user?.memberships?.some?.role ?? OrganizationRole.DRIVER,
+                  status: 'ACTIVE',
+                },
+              ],
+            },
+          };
         }),
         findUnique: jest.fn(async ({ where, include }: any) => {
           for (const rec of sessions.values()) {
@@ -162,5 +207,49 @@ describe('AuthService', () => {
           e.action === AuditAction.AUTH_LOGIN_FAILURE && e.outcome === 'FAILURE',
       ),
     ).toBe(true);
+  });
+
+  it('restores active local loopback session across rebuilds and stops restoring after logout', async () => {
+    const { service, prismaMock } = buildHarness();
+    const passwordHash = await crypto.hashPassword('SyntheticPass!2026');
+
+    prismaMock.user.findUnique.mockResolvedValue({
+      id: 'drv-1',
+      displayName: 'Ramesh Kumar',
+      passwordHash,
+      isActive: true,
+      memberships: [
+        {
+          organizationId: 'org-1',
+          role: OrganizationRole.DRIVER,
+          status: 'ACTIVE',
+          organization: { id: 'org-1', slug: 'kid-t', status: 'ACTIVE' },
+        },
+      ],
+    });
+
+    await service.login('driver@kidt.example', 'SyntheticPass!2026', undefined, {
+      ipAddress: '127.0.0.1',
+    });
+
+    // Rejects non-loopback callers
+    await expect(
+      service.restoreLocalSession('DRIVER', { ipAddress: '203.0.113.5' }),
+    ).rejects.toThrow(UnauthorizedException);
+
+    // Restores seamlessly on loopback across app rebuilds
+    const restored = await service.restoreLocalSession('DRIVER', {
+      ipAddress: '127.0.0.1',
+    });
+    expect(restored.accessToken).toBeTruthy();
+    expect(restored.user.id).toBe('drv-1');
+
+    // Explicit logout revokes session -> restore must now fail until next login
+    const principal = await service.verifyAccessToken(restored.accessToken);
+    await service.logout(principal);
+
+    await expect(
+      service.restoreLocalSession('DRIVER', { ipAddress: '127.0.0.1' }),
+    ).rejects.toThrow(UnauthorizedException);
   });
 });

@@ -1,10 +1,13 @@
-import 'dart:async';
-import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import '../config/maps_availability.dart';
+import '../config/maps_config.dart';
 import 'package:kid_t_flutter_kit/kid_t_flutter_kit.dart';
 
 import '../models/parent_demo_models.dart';
 import '../theme/parent_theme.dart';
+import '../widgets/stop_arrival_countdown_card.dart';
 
 class TrackMyKidTab extends StatelessWidget {
   const TrackMyKidTab({
@@ -23,6 +26,8 @@ class TrackMyKidTab extends StatelessWidget {
     required this.onRateCompletedRide,
     required this.onReportIssue,
     required this.onBookRide,
+    this.linkedRoster,
+    this.liveRecurringTrack,
   });
 
   final bool isDemoMode;
@@ -39,24 +44,56 @@ class TrackMyKidTab extends StatelessWidget {
   final void Function(int stars)? onRateCompletedRide;
   final VoidCallback onReportIssue;
   final VoidCallback onBookRide;
+  final Map<String, dynamic>? linkedRoster;
+  final Map<String, dynamic>? liveRecurringTrack;
+
+  RideStage _resolveRecurringStage() {
+    final events =
+        (liveRecurringTrack?['events'] as List<dynamic>? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
+    if (events.any((e) => e['eventType'] == 'DROP')) {
+      return RideStage.rideCompleted;
+    }
+    if (events.any((e) => e['eventType'] == 'PICKUP')) {
+      return RideStage.inTransit;
+    }
+    return RideStage.driverEnRoute;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final recurringActive =
+        !isDemoMode && liveRecurringTrack?['status'] == 'ACTIVE';
     final currentStage = isDemoMode
         ? (activeDemoRide?.stage ?? RideStage.driverEnRoute)
         : (liveDirectRide != null
             ? RideStage.fromApiStatus(liveDirectRide!.status)
-            : RideStage.fromApiStatus(
-                liveJourneyView?.journey?.status ?? 'DRIVER_ASSIGNED',
-              ));
+            : (recurringActive
+                ? _resolveRecurringStage()
+                : RideStage.fromApiStatus(
+                    liveJourneyView?.journey?.status ?? 'DRIVER_EN_ROUTE',
+                  )));
 
     final hasActiveRide = isDemoMode
         ? activeDemoRide != null
-        : (liveDirectRide != null || liveJourneyView?.journey != null);
+        : (liveDirectRide != null ||
+            liveJourneyView?.journey != null ||
+            recurringActive);
 
     final speedKmh = isDemoMode
         ? (activeDemoRide?.speedKmh ?? 32)
-        : 32;
+        : (recurringActive
+            ? ((liveRecurringTrack?['speedKmh'] as num?)?.round() ?? 0)
+            : 32);
+
+    final liveEtaSec =
+        (liveRecurringTrack?['etaSecondsToNextStop'] as num?)?.toInt();
+    final showCountdown = currentStage == RideStage.driverEnRoute &&
+        (isDemoMode ||
+            !recurringActive ||
+            liveRecurringTrack?['countdownActive'] == true ||
+            (liveEtaSec != null && liveEtaSec <= 120));
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
@@ -82,30 +119,43 @@ class TrackMyKidTab extends StatelessWidget {
             padding: EdgeInsets.symmetric(vertical: 40),
             child: Center(child: CircularProgressIndicator()),
           )
+        else if (!hasActiveRide && !isDemoMode && linkedRoster != null)
+          EmptyStateCard(
+            icon: Icons.electric_rickshaw,
+            title: linkedRoster!['status'] == 'ACCEPTED'
+                ? 'Fixed Driver Linked · Daily Auto Active'
+                : 'Waiting for Auto Driver Acceptance',
+            message: linkedRoster!['status'] == 'ACCEPTED'
+                ? '${linkedRoster!['driverName'] ?? 'Your Auto Driver'} picks up and drops off daily — no daily request needed. Live GPS & Student ID scan updates appear here once the trip starts.'
+                : 'Link request sent to ${linkedRoster!['driverName'] ?? 'your Auto Driver'}. Once accepted, your fixed daily pickup & drop tracking starts automatically.',
+            actionLabel: 'Refresh Live',
+            onAction: onRefresh,
+          )
         else if (!hasActiveRide)
           EmptyStateCard(
             icon: Icons.electric_rickshaw,
-            title: 'No linked auto ride right now',
+            title: 'No fixed auto driver linked yet',
             message:
-                'Complete the one-time Auto Driver link to track daily Morning & Return rides with live speed and Student ID Card Scan confirmations.',
+                'Link your neighborhood Auto Driver once to get automatic daily Morning & Return tracking with live speed and Student ID Card scans — no daily booking needed.',
             actionLabel: 'Link Auto Driver & Assign Stop',
             onAction: onBookRide,
           )
         else ...[
           // 2-Minute Stop Arrival Countdown + Live Speed badge when driver is en route to pickup
-          if (currentStage == RideStage.driverEnRoute) ...[
-            _StopArrivalCountdownCard(
+          if (showCountdown) ...[
+            StopArrivalCountdownCard(
               pickupLabel: isDemoMode
                   ? (activeDemoRide?.pickupLabel ?? 'Authorized Pickup Stop')
                   : 'Authorized Pickup Stop',
               speedKmh: speedKmh,
               isDemoMode: isDemoMode,
+              initialSeconds: isDemoMode ? 118 : (liveEtaSec ?? 118),
             ),
             const SizedBox(height: 14),
           ],
 
-          // Styled Vector Route Map Canvas (explicitly distinguishes Simulated vs Live/Stale/Unavailable)
-          _buildStyledRouteMapCard(currentStage, speedKmh),
+          // Styled Route Map Card
+          _buildStyledRouteMapCard(context, currentStage, speedKmh),
           const SizedBox(height: 14),
 
           // Student ID Card Scan Pickup & Drop-off Confirmation Status
@@ -116,7 +166,7 @@ class TrackMyKidTab extends StatelessWidget {
           _buildDriverAutoCard(),
           const SizedBox(height: 14),
 
-          // Vertical Journey Progress Stepper (10-Stage Auto Ride Progress)
+          // Vertical Journey Progress Stepper (Daily Fixed-Driver Trip Progress)
           _buildVerticalJourneyStepper(currentStage),
           const SizedBox(height: 14),
 
@@ -157,31 +207,110 @@ class TrackMyKidTab extends StatelessWidget {
     );
   }
 
-  Widget _buildStyledRouteMapCard(RideStage stage, int speedKmh) {
+  ({LatLng pickup, LatLng dropoff, String pickupName, String dropoffName})
+      _resolveRouteEndpoints() {
+    var pickup = const LatLng(12.9718, 77.5948);
+    var dropoff = const LatLng(12.9854, 77.6078);
+    var pickupName =
+        isDemoMode ? (activeDemoRide?.pickupLabel ?? 'Authorized Pickup') : 'Pickup Stop';
+    var dropoffName =
+        isDemoMode ? (activeDemoRide?.dropoffLabel ?? 'Authorized Drop-off') : 'Drop Stop';
+
+    final routes = (linkedRoster?['driverRoutes'] as List<dynamic>? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+    final routeId = linkedRoster?['routeId']?.toString();
+    final pickupStopId = linkedRoster?['pickupStopId']?.toString();
+    final dropStopId = linkedRoster?['dropStopId']?.toString();
+
+    if (routes.isNotEmpty) {
+      final route = routes.firstWhere(
+        (r) => r['id']?.toString() == routeId,
+        orElse: () => routes.first,
+      );
+      final stops = (route['stops'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      if (stops.isNotEmpty) {
+        final pStop = stops.firstWhere(
+          (s) => s['id']?.toString() == pickupStopId,
+          orElse: () => stops.first,
+        );
+        final dStop = stops.firstWhere(
+          (s) => s['id']?.toString() == dropStopId,
+          orElse: () => stops.last,
+        );
+        final pLat = (pStop['latitude'] as num?)?.toDouble();
+        final pLng = (pStop['longitude'] as num?)?.toDouble();
+        final dLat = (dStop['latitude'] as num?)?.toDouble();
+        final dLng = (dStop['longitude'] as num?)?.toDouble();
+        if (pLat != null && pLng != null) pickup = LatLng(pLat, pLng);
+        if (dLat != null && dLng != null) dropoff = LatLng(dLat, dLng);
+        if (pStop['name'] != null) pickupName = pStop['name'].toString();
+        if (dStop['name'] != null) dropoffName = dStop['name'].toString();
+      }
+    }
+    return (
+      pickup: pickup,
+      dropoff: dropoff,
+      pickupName: pickupName,
+      dropoffName: dropoffName,
+    );
+  }
+
+  Widget _buildStyledRouteMapCard(
+    BuildContext context,
+    RideStage stage,
+    int speedKmh,
+  ) {
+    final recurringLoc = liveRecurringTrack?['location'] as Map<String, dynamic>?;
+    final recurringLat = (recurringLoc?['latitude'] as num?)?.toDouble();
+    final recurringLng = (recurringLoc?['longitude'] as num?)?.toDouble();
+    final recurringRecordedAt = recurringLoc?['recordedAt'] != null
+        ? DateTime.tryParse(recurringLoc!['recordedAt'].toString())
+        : null;
     final location = liveJourneyView?.location ?? liveDirectRide?.location;
-    final pickupLabel = isDemoMode
-        ? (activeDemoRide?.pickupLabel ?? 'Authorized Pickup')
-        : 'Pickup Point';
-    final dropoffLabel = isDemoMode
-        ? (activeDemoRide?.dropoffLabel ?? 'Authorized Drop-off')
-        : 'Drop-off Point';
+    final effectiveFreshness = !isDemoMode && liveRecurringTrack?['freshness'] != null
+        ? LocationFreshness.fromApi(liveRecurringTrack!['freshness'].toString())
+        : liveFreshness;
+    final endpoints = _resolveRouteEndpoints();
+    final pickupLabel = endpoints.pickupName;
+    final dropoffLabel = endpoints.dropoffName;
     final progress = (stage.stepNumber - 1) / (RideStage.values.length - 1);
+    final driverLatLng = LatLng(
+      recurringLat ??
+          location?.latitude ??
+          (endpoints.pickup.latitude +
+              (endpoints.dropoff.latitude - endpoints.pickup.latitude) * progress),
+      recurringLng ??
+          location?.longitude ??
+          (endpoints.pickup.longitude +
+              (endpoints.dropoff.longitude - endpoints.pickup.longitude) * progress),
+    );
+    final mapHeight =
+        (MediaQuery.of(context).size.height * 0.44).clamp(320.0, 440.0);
 
     return ParentSurfaceCard(
       padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Styled Map Canvas with floating status overlays
+          // Expanded Live Map Canvas with floating status overlays
           ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(17)),
             child: SizedBox(
-              height: 192,
+              height: mapHeight,
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: CustomPaint(
-                      painter: _AutoRouteMapPainter(progress: progress),
+                    child: _LiveRouteGoogleMap(
+                      driverLatLng: driverLatLng,
+                      pickupLatLng: endpoints.pickup,
+                      dropoffLatLng: endpoints.dropoff,
+                      pickupLabel: pickupLabel,
+                      dropoffLabel: dropoffLabel,
+                      speedKmh: speedKmh,
+                      onRefresh: onRefresh,
                     ),
                   ),
 
@@ -252,8 +381,9 @@ class TrackMyKidTab extends StatelessWidget {
                                       )
                                     else
                                       LocationFreshnessBadge(
-                                        freshness: liveFreshness,
-                                        recordedAt: location?.recordedAt,
+                                        freshness: effectiveFreshness,
+                                        recordedAt:
+                                            recurringRecordedAt ?? location?.recordedAt,
                                       ),
                                     StatusPill(
                                       label: '$speedKmh km/h',
@@ -262,7 +392,8 @@ class TrackMyKidTab extends StatelessWidget {
                                       icon: Icons.speed_rounded,
                                     ),
                                     StatusPill(
-                                      label: 'Stage ${stage.stepNumber}/10',
+                                      label:
+                                          'Step ${stage.stepNumber}/${RideStage.values.length}',
                                       backgroundColor: ParentTheme.softBlueBg,
                                       textColor: ParentTheme.primaryBlue,
                                     ),
@@ -374,9 +505,11 @@ class TrackMyKidTab extends StatelessWidget {
                 Text(
                   isDemoMode
                       ? 'Simulated route preview (synthetic demo): $pickupLabel → $dropoffLabel'
-                      : (location != null
-                          ? 'Last reported coordinates: ${location.latitude.toStringAsFixed(4)}, ${location.longitude.toStringAsFixed(4)}'
-                          : 'Location updates appear only while an authorized auto ride is active.'),
+                      : (recurringLat != null && recurringLng != null
+                          ? 'Live auto coordinates: ${recurringLat.toStringAsFixed(4)}, ${recurringLng.toStringAsFixed(4)}'
+                          : (location != null
+                              ? 'Last reported coordinates: ${location.latitude.toStringAsFixed(4)}, ${location.longitude.toStringAsFixed(4)}'
+                              : 'Live GPS updates appear while your fixed auto driver is on this trip.')),
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
@@ -463,7 +596,7 @@ class TrackMyKidTab extends StatelessWidget {
     final pickupScanned =
         currentStage.stepNumber >= RideStage.childPickupConfirmed.stepNumber;
     final dropoffScanned =
-        currentStage.stepNumber >= RideStage.childHandoverConfirmed.stepNumber;
+        currentStage.stepNumber >= RideStage.rideCompleted.stepNumber;
 
     final pickupTimeLabel = pickupScanned
         ? _formatScanTime(
@@ -689,15 +822,17 @@ class TrackMyKidTab extends StatelessWidget {
   Widget _buildDriverAutoCard() {
     final driverName = isDemoMode
         ? activeDemoRide?.driver.name ?? 'Ramesh Kumar'
-        : (liveDirectRide?.driverName ?? 'Assigned Auto Driver');
+        : (liveDirectRide?.driverName ??
+            linkedRoster?['driverName']?.toString() ??
+            'Assigned Auto Driver');
     final autoReg = isDemoMode
         ? activeDemoRide?.driver.autoRegistration ?? 'TS 09 UA 4821'
         : (liveDirectRide?.autoRegistration ??
             liveJourneyView?.journey?.vehicleRegistration ??
             'Pending');
     final model = isDemoMode
-        ? activeDemoRide?.driver.vehicleModel ?? 'Verified Auto-Rickshaw'
-        : 'Verified Private Auto-Rickshaw';
+        ? activeDemoRide?.driver.vehicleModel ?? 'Fixed Daily Auto Driver'
+        : 'Fixed Daily Auto Driver';
 
     return ParentSurfaceCard(
       padding: const EdgeInsets.all(14),
@@ -760,9 +895,9 @@ class TrackMyKidTab extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionHeader(
-            title: '10-Stage Auto Ride Progress',
+            title: 'Daily Trip Progress',
             trailing: StatusPill(
-              label: '${currentIndex + 1}/10',
+              label: '${currentIndex + 1}/${RideStage.values.length}',
               backgroundColor: ParentTheme.softGreenBg,
               textColor: ParentTheme.pillGreenText,
             ),
@@ -938,364 +1073,149 @@ class TrackMyKidTab extends StatelessWidget {
   }
 }
 
-/// Vector-styled route map canvas inspired by parent.png:
-/// soft street grid, park patches, Cobalt Blue polyline, pickup & destination pins,
-/// and a highlighted auto-rickshaw marker positioned along the route.
-class _AutoRouteMapPainter extends CustomPainter {
-  const _AutoRouteMapPainter({required this.progress});
-
-  final double progress;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // 1. Calm map land base
-    final bgPaint = Paint()..color = const Color(0xFFEEF4F9);
-    canvas.drawRect(Offset.zero & size, bgPaint);
-
-    // 2. Soft park / green neighborhood blocks
-    final parkPaint = Paint()..color = const Color(0xFFDDF1DC);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width * 0.04, size.height * 0.28, size.width * 0.24,
-            size.height * 0.34),
-        const Radius.circular(14),
-      ),
-      parkPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width * 0.66, size.height * 0.14, size.width * 0.28,
-            size.height * 0.28),
-        const Radius.circular(14),
-      ),
-      parkPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width * 0.16, size.height * 0.72, size.width * 0.32,
-            size.height * 0.22),
-        const Radius.circular(12),
-      ),
-      Paint()..color = const Color(0xFFE6F4E5),
-    );
-
-    // 3. Styled street grid (minor & major roads)
-    final minorRoad = Paint()
-      ..color = const Color(0xFFFDFEFF)
-      ..strokeWidth = 3.5
-      ..strokeCap = StrokeCap.round;
-
-    final majorRoadBorder = Paint()
-      ..color = const Color(0xFFD9E3EE)
-      ..strokeWidth = 9.5
-      ..strokeCap = StrokeCap.round;
-
-    final majorRoadFill = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 7.0
-      ..strokeCap = StrokeCap.round;
-
-    // Horizontal & angled minor streets
-    for (final yFrac in [0.24, 0.48, 0.70, 0.88]) {
-      canvas.drawLine(
-        Offset(0, size.height * yFrac),
-        Offset(size.width, size.height * (yFrac - 0.04)),
-        minorRoad,
-      );
-    }
-    for (final xFrac in [0.18, 0.42, 0.68, 0.86]) {
-      canvas.drawLine(
-        Offset(size.width * xFrac, 0),
-        Offset(size.width * (xFrac + 0.05), size.height),
-        minorRoad,
-      );
-    }
-
-    // Major diagonal avenues
-    final avenue1Start = Offset(0, size.height * 0.62);
-    final avenue1End = Offset(size.width, size.height * 0.32);
-    canvas.drawLine(avenue1Start, avenue1End, majorRoadBorder);
-    canvas.drawLine(avenue1Start, avenue1End, majorRoadFill);
-
-    final avenue2Start = Offset(size.width * 0.28, 0);
-    final avenue2End = Offset(size.width * 0.56, size.height);
-    canvas.drawLine(avenue2Start, avenue2End, majorRoadBorder);
-    canvas.drawLine(avenue2Start, avenue2End, majorRoadFill);
-
-    // 4. Route polyline waypoints (Pickup -> intermediate turns -> Destination)
-    final waypoints = <Offset>[
-      Offset(size.width * 0.16, size.height * 0.72),
-      Offset(size.width * 0.30, size.height * 0.55),
-      Offset(size.width * 0.50, size.height * 0.50),
-      Offset(size.width * 0.64, size.height * 0.66),
-      Offset(size.width * 0.80, size.height * 0.80),
-    ];
-
-    final routePath = Path()..moveTo(waypoints.first.dx, waypoints.first.dy);
-    for (int i = 1; i < waypoints.length; i++) {
-      routePath.lineTo(waypoints[i].dx, waypoints[i].dy);
-    }
-
-    // Soft outer route glow
-    canvas.drawPath(
-      routePath,
-      Paint()
-        ..color = ParentTheme.primaryBlue.withValues(alpha: 0.20)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 10
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-
-    // Crisp Cobalt Blue route line
-    canvas.drawPath(
-      routePath,
-      Paint()
-        ..color = ParentTheme.primaryBlue
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 4.2
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-
-    // Small white waypoint dots at intermediate turns
-    for (int i = 1; i < waypoints.length - 1; i++) {
-      canvas.drawCircle(
-        waypoints[i],
-        4.5,
-        Paint()..color = ParentTheme.primaryBlue,
-      );
-      canvas.drawCircle(
-        waypoints[i],
-        2.3,
-        Paint()..color = Colors.white,
-      );
-    }
-
-    // 5. Pickup Pin (Start)
-    _drawPin(
-      canvas,
-      waypoints.first,
-      outerColor: ParentTheme.primaryBlue,
-      innerColor: Colors.white,
-    );
-
-    // 6. Destination Pin (End)
-    _drawPin(
-      canvas,
-      waypoints.last,
-      outerColor: ParentTheme.primaryGreen,
-      innerColor: Colors.white,
-    );
-
-    // 7. Highlighted Auto-Rickshaw Marker positioned along the polyline
-    final autoPos = _interpolateAlong(waypoints, progress.clamp(0.08, 0.94));
-
-    // Soft halo
-    canvas.drawCircle(
-      autoPos,
-      20,
-      Paint()..color = const Color(0xFFF59E0B).withValues(alpha: 0.24),
-    );
-    // White ring
-    canvas.drawCircle(
-      autoPos,
-      14,
-      Paint()..color = Colors.white,
-    );
-    // Amber-gold auto marker core
-    canvas.drawCircle(
-      autoPos,
-      11.5,
-      Paint()..color = const Color(0xFFF59E0B),
-    );
-    // Crisp dark auto-rickshaw silhouette roof + cabin inside marker
-    final autoCab = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: autoPos, width: 12, height: 8),
-      const Radius.circular(3),
-    );
-    canvas.drawRRect(autoCab, Paint()..color = const Color(0xFF0F172A));
-    canvas.drawRect(
-      Rect.fromCenter(
-        center: autoPos + const Offset(2.5, -0.5),
-        width: 4,
-        height: 4,
-      ),
-      Paint()..color = const Color(0xFFFEF08A),
-    );
-  }
-
-  void _drawPin(
-    Canvas canvas,
-    Offset center, {
-    required Color outerColor,
-    required Color innerColor,
-  }) {
-    canvas.drawCircle(
-      center,
-      11,
-      Paint()..color = outerColor.withValues(alpha: 0.22),
-    );
-    canvas.drawCircle(center, 7.5, Paint()..color = outerColor);
-    canvas.drawCircle(center, 3.2, Paint()..color = innerColor);
-  }
-
-  Offset _interpolateAlong(List<Offset> points, double t) {
-    if (points.length < 2) return points.first;
-    final segLengths = <double>[];
-    double total = 0;
-    for (int i = 0; i < points.length - 1; i++) {
-      final len = (points[i + 1] - points[i]).distance;
-      segLengths.add(len);
-      total += len;
-    }
-    double target = total * t;
-    for (int i = 0; i < segLengths.length; i++) {
-      if (target <= segLengths[i] || i == segLengths.length - 1) {
-        final localT =
-            segLengths[i] == 0 ? 0.0 : (target / segLengths[i]).clamp(0.0, 1.0);
-        return Offset.lerp(points[i], points[i + 1], localT)!;
-      }
-      target -= segLengths[i];
-    }
-    return points.last;
-  }
-
-  @override
-  bool shouldRepaint(covariant _AutoRouteMapPainter oldDelegate) {
-    return (oldDelegate.progress - progress).abs() > math.pow(10, -4);
-  }
-}
-
-/// 2-Minute Stop Arrival Countdown banner shown when the auto driver is en route
-/// to the authorized pickup stop (`RideStage.driverEnRoute`).
-class _StopArrivalCountdownCard extends StatefulWidget {
-  const _StopArrivalCountdownCard({
+/// Live Google Map canvas with safe Web SDK check, EagerGestureRecognizer,
+/// smooth camera updates when driver GPS moves, and graceful fallback when offline.
+class _LiveRouteGoogleMap extends StatefulWidget {
+  const _LiveRouteGoogleMap({
+    required this.driverLatLng,
+    required this.pickupLatLng,
+    required this.dropoffLatLng,
     required this.pickupLabel,
+    required this.dropoffLabel,
     required this.speedKmh,
-    required this.isDemoMode,
+    required this.onRefresh,
   });
 
+  final LatLng driverLatLng;
+  final LatLng pickupLatLng;
+  final LatLng dropoffLatLng;
   final String pickupLabel;
+  final String dropoffLabel;
   final int speedKmh;
-  final bool isDemoMode;
+  final VoidCallback onRefresh;
 
   @override
-  State<_StopArrivalCountdownCard> createState() =>
-      _StopArrivalCountdownCardState();
+  State<_LiveRouteGoogleMap> createState() => _LiveRouteGoogleMapState();
 }
 
-class _StopArrivalCountdownCardState extends State<_StopArrivalCountdownCard> {
-  static const int _initialSeconds = 118; // 01:58
-  late int _remainingSeconds;
-  Timer? _timer;
+class _LiveRouteGoogleMapState extends State<_LiveRouteGoogleMap> {
+  GoogleMapController? _controller;
 
   @override
-  void initState() {
-    super.initState();
-    _remainingSeconds = _initialSeconds;
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      if (_remainingSeconds <= 0) {
-        timer.cancel();
-        return;
-      }
-      setState(() => _remainingSeconds -= 1);
-    });
+  void didUpdateWidget(covariant _LiveRouteGoogleMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.driverLatLng != widget.driverLatLng) {
+      _controller?.animateCamera(
+        CameraUpdate.newLatLng(widget.driverLatLng),
+      );
+    }
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _controller?.dispose();
     super.dispose();
-  }
-
-  String get _formattedCountdown {
-    final mins = (_remainingSeconds ~/ 60).toString().padLeft(2, '0');
-    final secs = (_remainingSeconds % 60).toString().padLeft(2, '0');
-    return '$mins:$secs';
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [ParentTheme.deepPlum, ParentTheme.deepPlumSoft],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+    final canRenderGoogleMap = !kIsWeb || isGoogleMapsWebSdkReady;
+    if (!canRenderGoogleMap) {
+      return Container(
+        key: const Key('parent_google_route_map'),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFFE8F4FD), Color(0xFFE6FBF0)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
         ),
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: ParentTheme.cardShadow,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: ParentTheme.mintCircleBg,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(
-              Icons.timer_rounded,
-              color: ParentTheme.vibrantMint,
-              size: 26,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Auto arriving at your stop in ~$_formattedCountdown — Be ready!',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    height: 1.25,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  widget.isDemoMode
-                      ? 'Pickup stop: ${widget.pickupLabel} · Driving Speed: ${widget.speedKmh} km/h (Simulated)'
-                      : 'Pickup stop: ${widget.pickupLabel} · Driving Speed: ${widget.speedKmh} km/h',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFFE9D5FF),
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: ParentTheme.vibrantMint,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              _formattedCountdown,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 13,
-                fontWeight: FontWeight.w900,
-                fontFeatures: [FontFeature.tabularFigures()],
+        padding: const EdgeInsets.all(20),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.electric_rickshaw_rounded,
+                size: 40,
+                color: ParentTheme.primaryGreen,
               ),
-            ),
+              const SizedBox(height: 8),
+              Text(
+                '${widget.pickupLabel} → ${widget.dropoffLabel}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13.5,
+                  color: ParentTheme.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Live GPS: ${widget.driverLatLng.latitude.toStringAsFixed(4)}, ${widget.driverLatLng.longitude.toStringAsFixed(4)} · ${widget.speedKmh} km/h',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: ParentTheme.textSecondary,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
+      );
+    }
+
+    return GoogleMap(
+      key: const Key('parent_google_route_map'),
+      initialCameraPosition: CameraPosition(
+        target: widget.driverLatLng,
+        zoom: ParentMapsConfig.defaultZoom,
       ),
+      onMapCreated: (ctrl) => _controller = ctrl,
+      myLocationEnabled: false,
+      myLocationButtonEnabled: false,
+      zoomControlsEnabled: true,
+      mapToolbarEnabled: true,
+      markers: {
+        Marker(
+          markerId: const MarkerId('pickup_stop'),
+          position: widget.pickupLatLng,
+          infoWindow: InfoWindow(title: widget.pickupLabel),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueViolet,
+          ),
+        ),
+        Marker(
+          markerId: const MarkerId('dropoff_stop'),
+          position: widget.dropoffLatLng,
+          infoWindow: InfoWindow(title: widget.dropoffLabel),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueGreen,
+          ),
+        ),
+        Marker(
+          markerId: const MarkerId('auto_live'),
+          position: widget.driverLatLng,
+          infoWindow: InfoWindow(
+            title: 'Auto Driver',
+            snippet: '${widget.speedKmh} km/h',
+          ),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueYellow,
+          ),
+        ),
+      },
+      polylines: {
+        Polyline(
+          polylineId: const PolylineId('parent_auto_route'),
+          points: [
+            widget.pickupLatLng,
+            widget.driverLatLng,
+            widget.dropoffLatLng,
+          ],
+          color: ParentTheme.primaryGreen,
+          width: 5,
+        ),
+      },
     );
   }
 }

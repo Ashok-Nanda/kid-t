@@ -1,5 +1,6 @@
 library kid_t_flutter_kit;
 
+export 'i18n/app_localizations.dart';
 export 'models/journey_models.dart';
 export 'services/kid_t_api_client.dart';
 export 'services/location_freshness_service.dart';

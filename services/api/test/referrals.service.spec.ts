@@ -3,6 +3,8 @@ import {
   OrganizationRole,
   ROLE_PERMISSIONS,
 } from '@kid-t/shared';
+import { CryptoService } from '../src/common/crypto/crypto.service';
+import { createInMemoryDemoStore } from '../src/common/prisma/in-memory-demo.store';
 import {
   ReferralsService,
   SUBSCRIPTION_REWARD_POINTS,
@@ -18,8 +20,9 @@ describe('ReferralsService (Wait for Subscription -> Credit Points)', () => {
   };
 
   it('awards 0 points while waiting for subscription and credits +500 idempotently upon subscription', async () => {
+    const prisma: any = await createInMemoryDemoStore(new CryptoService());
     const auditMock: any = { record: jest.fn().mockResolvedValue(undefined) };
-    const service = new ReferralsService(auditMock);
+    const service = new ReferralsService(prisma, auditMock);
 
     const invite = await service.createInvite(parent, {
       referredName: 'Meena Reddy',

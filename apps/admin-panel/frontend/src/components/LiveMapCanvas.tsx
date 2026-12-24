@@ -1,26 +1,80 @@
 'use client';
 
-import React from 'react';
-import type { JourneyRecord } from '@/lib/api-client';
+import React, { useState } from 'react';
+import type { ClientMapConfig, JourneyRecord } from '@/lib/api-client';
+import { requestCameraPermission } from '@/lib/mediaPermissions';
 import { AutoRickshawIcon } from './Icons';
+
+export interface LiveTelemetryTarget {
+  label: string;
+  subtitle: string;
+  status: string;
+  latitude: number | null;
+  longitude: number | null;
+  speedKmh: number | null;
+  recordedAt: string | null;
+  freshness?: 'LIVE' | 'STALE' | 'UNAVAILABLE';
+}
 
 export function LiveMapCanvas({
   selectedJourney,
+  telemetryOverride,
+  mapConfig,
   activeRidesCount,
 }: {
   selectedJourney: JourneyRecord | null;
+  telemetryOverride?: LiveTelemetryTarget | null;
+  mapConfig?: ClientMapConfig | null;
   activeRidesCount: number;
 }) {
-  const isLive = selectedJourney?.status === 'ACTIVE';
-  const autoReg = selectedJourney?.vehicle.registrationNumber ?? 'KA-01-AU-1024';
-  const routeCode = selectedJourney?.route.code ?? 'R-101';
-  const routeName = selectedJourney?.route.name ?? 'Indiranagar Pickup Loop';
-  const driverName = selectedJourney?.driver.user.displayName ?? 'Verified Auto Driver';
+  const [cameraStatus, setCameraStatus] = useState<'idle' | 'granted' | 'denied'>('idle');
+
+  const latestSample = selectedJourney?.locationSamples?.[0] ?? null;
+  const firstStop = selectedJourney?.route?.stops?.[0] ?? null;
+
+  const target: LiveTelemetryTarget | null = telemetryOverride
+    ? telemetryOverride
+    : selectedJourney
+      ? {
+          label: `Auto ${selectedJourney.vehicle?.registrationNumber ?? 'Unassigned'}`,
+          subtitle: `${selectedJourney.route?.code ?? 'Route'} · ${selectedJourney.driver?.user?.displayName ?? 'Driver'}`,
+          status: selectedJourney.status,
+          latitude: latestSample?.latitude ?? firstStop?.latitude ?? null,
+          longitude: latestSample?.longitude ?? firstStop?.longitude ?? null,
+          speedKmh: latestSample?.speedKmh ?? null,
+          recordedAt: latestSample?.recordedAt ?? null,
+          freshness: latestSample ? 'LIVE' : 'UNAVAILABLE',
+        }
+      : null;
+
+  const hasCoords =
+    target !== null &&
+    target.latitude !== null &&
+    target.longitude !== null;
+
+  const mapsKey =
+    mapConfig?.browserMapsKey || process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  const activeMapProvider = mapConfig?.provider ?? 'GOOGLE_MAPS';
+  const embedUrl =
+    hasCoords && target
+      ? activeMapProvider === 'OPENSTREETMAP'
+        ? `https://www.openstreetmap.org/export/embed.html?bbox=${target.longitude! - 0.01},${target.latitude! - 0.01},${target.longitude! + 0.01},${target.latitude! + 0.01}&layer=mapnik&marker=${target.latitude},${target.longitude}`
+        : mapsKey && mapsKey !== 'YOUR_GOOGLE_MAPS_API_KEY'
+          ? `https://www.google.com/maps/embed/v1/view?key=${encodeURIComponent(mapsKey)}&center=${target.latitude},${target.longitude}&zoom=14&maptype=roadmap`
+          : `https://maps.google.com/maps?q=${target.latitude},${target.longitude}&z=14&output=embed`
+      : null;
+
+  const isLive = target?.status === 'ACTIVE';
+
+  async function handleCheckCameraPermission() {
+    const res = await requestCameraPermission();
+    setCameraStatus(res.granted ? 'granted' : 'denied');
+  }
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#EEF7F1]">
       {/* Top-left floating live indicator */}
-      <div className="absolute left-3.5 top-3.5 z-10 flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#26043A] shadow-sm backdrop-blur">
+      <div className="pointer-events-none absolute left-3.5 top-3.5 z-10 flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#26043A] shadow-sm backdrop-blur">
         <span
           className={`h-2 w-2 rounded-full ${
             activeRidesCount > 0 ? 'animate-pulse bg-[#00C853]' : 'bg-amber-400'
@@ -34,157 +88,104 @@ export function LiveMapCanvas({
       </div>
 
       {/* Floating Auto Callout Card */}
-      <div className="absolute right-4 top-4 z-10 w-60 rounded-2xl border border-[#E5E7EB] bg-white/95 p-3 shadow-lg backdrop-blur">
-        <div className="flex items-start gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E6FBF0] text-[#059669]">
-            <AutoRickshawIcon className="h-4 w-4" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-1">
-              <p className="truncate font-mono text-xs font-bold text-[#26043A]">
-                Auto {autoReg}
-              </p>
-              <span
-                className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${
-                  isLive
-                    ? 'bg-[#E6FBF0] text-[#059669]'
-                    : 'bg-[#F3E8FF] text-[#26043A]'
-                }`}
-              >
-                {isLive ? 'Live' : 'Active-Only'}
-              </span>
+      {target && (
+        <div className="absolute right-4 top-4 z-10 w-64 rounded-2xl border border-[#E5E7EB] bg-white/95 p-3 shadow-lg backdrop-blur">
+          <div className="flex items-start gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E6FBF0] text-[#059669]">
+              <AutoRickshawIcon className="h-4 w-4" />
             </div>
-            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">
-              {routeCode} · {driverName}
-            </p>
-            <div className="mt-1.5 flex items-center gap-3 text-[10px] text-slate-500">
-              <span>
-                Speed:{' '}
-                <strong className="text-slate-800">
-                  {isLive ? '28 km/h' : '0 km/h'}
-                </strong>
-              </span>
-              <span>
-                ETA:{' '}
-                <strong className="text-slate-800">
-                  {isLive ? '4 min' : 'Scheduled'}
-                </strong>
-              </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-1">
+                <p className="truncate font-mono text-xs font-bold text-[#26043A]">
+                  {target.label}
+                </p>
+                <span
+                  className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                    isLive
+                      ? 'bg-[#E6FBF0] text-[#059669]'
+                      : 'bg-[#F3E8FF] text-[#26043A]'
+                  }`}
+                >
+                  {target.freshness ?? target.status}
+                </span>
+              </div>
+              <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">
+                {target.subtitle}
+              </p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-500">
+                <span>
+                  Speed:{' '}
+                  <strong className="text-slate-800">
+                    {target.speedKmh !== null
+                      ? `${Math.round(target.speedKmh)} km/h`
+                      : 'N/A'}
+                  </strong>
+                </span>
+                <span>
+                  Last Ping:{' '}
+                  <strong className="text-slate-800">
+                    {target.recordedAt
+                      ? new Date(target.recordedAt).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : 'No GPS yet'}
+                  </strong>
+                </span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Rich SVG Street Map */}
-      <svg
-        viewBox="0 0 680 340"
-        className="h-[320px] w-full select-none object-cover"
-        role="img"
-        aria-label="Live Auto Ride Map Canvas"
-      >
-        {/* Map base */}
-        <rect width="680" height="340" fill="#EFF5F0" />
-
-        {/* Urban blocks / parks */}
-        <polygon points="0,0 190,0 165,120 0,105" fill="#DFF0E2" />
-        <polygon points="470,0 680,0 680,145 505,115" fill="#E3F2E6" />
-        <polygon points="40,180 215,170 235,310 25,320" fill="#D9EEDC" />
-        <polygon points="430,210 640,200 660,340 420,340" fill="#E5EFE7" />
-
-        {/* Subtle water channel */}
-        <path
-          d="M -10 295 Q 115 245 205 268 T 410 325 T 690 275 L 690 340 L -10 340 Z"
-          fill="#CBE6FB"
-          opacity="0.7"
+      {embedUrl ? (
+        <iframe
+          title="Kid T Live Google Map"
+          src={embedUrl}
+          loading="lazy"
+          allow="geolocation; camera"
+          referrerPolicy="no-referrer-when-downgrade"
+          className="h-[340px] w-full border-0"
         />
+      ) : (
+        <div className="flex h-[340px] flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#F3E8FF]/40 via-[#EEF7F1] to-white px-6 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#26043A] shadow-sm">
+            <AutoRickshawIcon className="h-6 w-6" />
+          </div>
+          <p className="text-sm font-bold text-[#26043A]">
+            No GPS Coordinates Available Yet
+          </p>
+          <p className="max-w-sm text-xs text-slate-500">
+            Coordinates appear automatically when an active auto ride streams GPS telemetry or when a selected route has stops configured.
+          </p>
+        </div>
+      )}
 
-        {/* Secondary street grid */}
-        <g stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" opacity="0.9">
-          <line x1="0" y1="68" x2="680" y2="92" />
-          <line x1="0" y1="145" x2="680" y2="165" />
-          <line x1="0" y1="228" x2="680" y2="210" />
-          <line x1="95" y1="0" x2="72" y2="340" />
-          <line x1="215" y1="0" x2="238" y2="340" />
-          <line x1="355" y1="0" x2="340" y2="340" />
-          <line x1="495" y1="0" x2="525" y2="340" />
-          <line x1="600" y1="0" x2="585" y2="340" />
-        </g>
-
-        {/* Major arterial roads (with subtle casing) */}
-        <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M -10 315 L 185 215 L 395 162 L 690 45" stroke="#D5E0EA" strokeWidth="14" />
-          <path d="M -10 315 L 185 215 L 395 162 L 690 45" stroke="#FFFFFF" strokeWidth="10" />
-
-          <path d="M 140 -10 L 265 135 L 435 190 L 560 350" stroke="#D5E0EA" strokeWidth="12" />
-          <path d="M 140 -10 L 265 135 L 435 190 L 560 350" stroke="#FFFFFF" strokeWidth="8.5" />
-        </g>
-
-        {/* Active Auto Route Polyline (Navi Vibrant Mint Glow) */}
-        <path
-          d="M 88 265 L 185 215 L 265 135 L 395 162 L 488 124"
-          fill="none"
-          stroke="#00C853"
-          strokeWidth="5.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M 88 265 L 185 215 L 265 135 L 395 162 L 488 124"
-          fill="none"
-          stroke="#86EFAC"
-          strokeWidth="2"
-          strokeDasharray="6 6"
-          strokeLinecap="round"
-        />
-
-        {/* Pickup Stop Pin (Start) */}
-        <g transform="translate(88, 265)">
-          <circle r="10" fill="#00C853" opacity="0.22" />
-          <circle r="5.5" fill="#00C853" stroke="#FFFFFF" strokeWidth="2" />
-        </g>
-        <g transform="translate(36, 286)">
-          <rect x="0" y="-11" width="112" height="19" rx="9.5" fill="#FFFFFF" opacity="0.92" />
-          <text x="56" y="2" textAnchor="middle" className="fill-slate-700 text-[9.5px] font-semibold">
-            Parent Pickup Stop
-          </text>
-        </g>
-
-        {/* Intermediate Neighborhood Hub Pin */}
-        <g transform="translate(265, 135)">
-          <circle r="13" fill="#A855F7" opacity="0.22" />
-          <circle r="7" fill="#A855F7" stroke="#FFFFFF" strokeWidth="2" />
-        </g>
-        <g transform="translate(185, 160)">
-          <rect x="0" y="-11" width="154" height="20" rx="10" fill="#FFFFFF" opacity="0.94" />
-          <text x="77" y="2.5" textAnchor="middle" className="fill-[#26043A] text-[10px] font-bold">
-            {routeName.length > 22 ? `${routeName.slice(0, 22)}…` : routeName}
-          </text>
-        </g>
-
-        {/* Live Auto Marker Pin (with pulse ring) */}
-        <g transform="translate(488, 124)">
-          <circle r="22" fill="#26043A" opacity="0.16" />
-          <circle r="13" fill="#26043A" stroke="#FFFFFF" strokeWidth="3" />
-          <circle r="4" fill="#00C853" />
-        </g>
-
-        {/* Map Street Labels */}
-        <text x="315" y="76" className="fill-slate-400 text-[9px] font-semibold tracking-wider uppercase">
-          12th Main Corridor
-        </text>
-        <text x="485" y="252" className="fill-slate-400 text-[9px] font-semibold tracking-wider uppercase">
-          East Auto Hub
-        </text>
-      </svg>
-
-      {/* Bottom privacy/telemetry bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DCE6F0] bg-white/95 px-4 py-2 text-[11px] text-slate-500">
         <span>
-          Privacy Guard: <strong className="text-slate-700">Location streams only during active auto rides</strong>
+          Privacy Guard:{' '}
+          <strong className="text-slate-700">
+            Location streams only during active auto rides
+          </strong>
         </span>
-        <span className="font-mono text-[10px] text-slate-400">
-          Driver App Sync · 127.0.0.1:8082
-        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCheckCameraPermission}
+            className="rounded-full border border-[#E5E7EB] bg-[#FAF7FD] px-2.5 py-0.5 text-[10px] font-bold text-[#26043A] transition hover:bg-[#F3E8FF]"
+          >
+            {cameraStatus === 'granted'
+              ? 'Camera Ready ✓'
+              : cameraStatus === 'denied'
+                ? 'Camera Blocked'
+                : 'Allow Camera'}
+          </button>
+          <span className="font-mono text-[10px] text-slate-400">
+            {hasCoords && target
+              ? `${target.latitude!.toFixed(4)}, ${target.longitude!.toFixed(4)}`
+              : 'Awaiting telemetry'}
+          </span>
+        </div>
       </div>
     </div>
   );

@@ -60,7 +60,12 @@ export class NotificationsService {
     organizationId: string;
     userId: string;
     journeyId: string;
-    eventType: 'JOURNEY_STARTED' | 'PICKUP' | 'DROP' | 'JOURNEY_COMPLETED';
+    eventType:
+      | 'JOURNEY_STARTED'
+      | 'ARRIVING_SOON'
+      | 'PICKUP'
+      | 'DROP'
+      | 'JOURNEY_COMPLETED';
   }) {
     const copy: Record<
       typeof input.eventType,
@@ -69,6 +74,10 @@ export class NotificationsService {
       JOURNEY_STARTED: {
         title: 'Transport journey started',
         body: 'An authorized transport journey is now active. Open Kid T to view status.',
+      },
+      ARRIVING_SOON: {
+        title: 'Auto arriving in ~2 minutes',
+        body: 'Your fixed daily auto driver is approaching your stop. Please be ready!',
       },
       PICKUP: {
         title: 'Pickup update recorded',

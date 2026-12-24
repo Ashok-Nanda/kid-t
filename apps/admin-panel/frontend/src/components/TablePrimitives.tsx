@@ -61,14 +61,22 @@ export function StatusBadge({ value }: { value: string }) {
     upper === 'ON ROUTE' ||
     upper === 'PUBLISHED' ||
     upper === 'RESOLVED' ||
+    upper === 'SUBSCRIBED' ||
+    upper === 'LIVE' ||
     upper === 'SUCCESS';
-  const isCompleted = upper === 'COMPLETED';
+  const isCompleted = upper === 'COMPLETED' || upper === 'CLOSED';
   const isWarning =
     upper === 'PENDING' ||
     upper === 'PLANNED' ||
     upper === 'ARRIVING SOON' ||
     upper === 'MAINTENANCE' ||
-    upper === 'ACKNOWLEDGED';
+    upper === 'ACKNOWLEDGED' ||
+    upper === 'IN_PROGRESS' ||
+    upper === 'WAITING_ON_USER' ||
+    upper === 'WAITING_FOR_SUBSCRIPTION' ||
+    upper === 'STALE' ||
+    upper === 'HIGH';
+  const isNeutral = upper === 'NORMAL' || upper === 'LOW' || upper === 'UNAVAILABLE';
 
   const cls = isPositive
     ? 'bg-[#E6FBF0] text-[#059669] border-[#00C853]/30'
@@ -76,7 +84,9 @@ export function StatusBadge({ value }: { value: string }) {
       ? 'bg-[#F3E8FF] text-[#26043A] border-[#A855F7]/30'
       : isWarning
         ? 'bg-amber-50 text-amber-700 border-amber-200/80'
-        : 'bg-rose-50 text-rose-700 border-rose-200/80';
+        : isNeutral
+          ? 'bg-slate-100 text-slate-700 border-slate-200'
+          : 'bg-rose-50 text-rose-700 border-rose-200/80';
 
   const formatted = value
     .toLowerCase()
