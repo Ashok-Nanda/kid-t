@@ -1,0 +1,51 @@
+# Kid T — Full-Stack Production Blueprint for ashoknanda.online (Option B)
+# One-click deploy on Render: https://render.com/deploy?repo=https://github.com/Ashok-Nanda/kid-t
+
+databases:
+  - name: kid-t-postgres
+    plan: free
+    databaseName: kid_t
+    user: kid_t_user
+
+services:
+  # 1. NestJS Core + Admin API -> https://api.kidt.ashoknanda.online
+  - type: web
+    name: kid-t-api
+    runtime: docker
+    dockerfilePath: ./infrastructure/docker/api.Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/v1/health
+    domains:
+      - api.kidt.ashoknanda.online
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4000"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: kid-t-postgres
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PII_ENCRYPTION_KEY
+        generateValue: true
+      - key: CORS_ORIGIN
+        value: https://kidt.ashoknanda.online,https://parent.kidt.ashoknanda.online,https://driver.kidt.ashoknanda.online,https://ashok-nanda.github.io
+
+  # 2. Landing Website, Play Store Legal Pages & Admin Panel -> https://kidt.ashoknanda.online
+  - type: web
+    name: kid-t-web
+    runtime: docker
+    dockerfilePath: ./infrastructure/docker/admin-panel.Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /
+    domains:
+      - kidt.ashoknanda.online
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_API_URL
+        value: https://api.kidt.ashoknanda.online/api/v1

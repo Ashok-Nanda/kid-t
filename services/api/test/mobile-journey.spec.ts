@@ -13,7 +13,7 @@ import { CryptoService } from '../src/common/crypto/crypto.service';
 import {
   classifyLocationFreshness,
   MobileJourneyService,
-} from '../src/modules/journeys/mobile-journey.service';
+} from '../src/modules/mobile-journeys';
 
 describe('MobileJourneyService (Slot 4 Active Journey, GPS & Pickup/Drop)', () => {
   const crypto = new CryptoService();

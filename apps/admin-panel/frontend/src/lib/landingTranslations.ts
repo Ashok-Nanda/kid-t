@@ -98,7 +98,7 @@ export const LANDING_TRANSLATIONS: Record<LandingLang, LandingCopy> = {
     tagline: 'Trust. Track. Transparency.',
     nav: {
       rideStory: '3D Ride Story',
-      setup: 'Setup Guide',
+      setup: 'How to Use',
       pricing: 'Pricing (₹29/mo)',
       refer: 'Refer & Earn',
       policies: 'Policies',
@@ -117,13 +117,13 @@ export const LANDING_TRANSLATIONS: Record<LandingLang, LandingCopy> = {
       'Multi-Language Support',
     ],
     setup: {
-      badge: 'One-Time Setup · Zero Daily Booking',
-      headingPrefix: 'See How Setup Works Inside the App for ',
+      badge: 'How to Use · One-Time Setup',
+      headingPrefix: 'How to Use Kid T for ',
       headingParent: 'Parents',
       headingAnd: ' & ',
-      headingDriver: 'Auto Drivers',
+      headingDriver: 'Drivers',
       subtext:
-        'Tap any step below to preview the exact mobile screen. Parents never book daily rides, and Auto Drivers never accept daily requests.',
+        'Tap any step below to preview the screen. Set up once — track daily rides automatically.',
       tabParent: 'For Parents',
       tabDriver: 'For Auto Drivers',
       parentSteps: [
@@ -309,8 +309,8 @@ export const LANDING_TRANSLATIONS: Record<LandingLang, LandingCopy> = {
       'பல மொழி ஆதரவு',
     ],
     setup: {
-      badge: 'ஒருமுறை அமைப்பு · தினசரி முன்பதிவு இல்லை',
-      headingPrefix: 'மொபைல் செயலியில் அமைப்பு முறையைப் பாருங்கள் — ',
+      badge: 'பயன்படுத்தும் முறை · ஒருமுறை அமைப்பு',
+      headingPrefix: 'பயன்படுத்தும் முறை — ',
       headingParent: 'பெற்றோர்',
       headingAnd: ' & ',
       headingDriver: 'ஆட்டோ ஓட்டுநர்கள்',
@@ -489,8 +489,8 @@ export const LANDING_TRANSLATIONS: Record<LandingLang, LandingCopy> = {
       'బహుళ భాషా మద్దతు',
     ],
     setup: {
-      badge: 'ఒక్కసారి సెటప్ · రోజువారీ బుకింగ్ లేదు',
-      headingPrefix: 'మొబైల్ యాప్‌లో సెటప్ ప్రక్రియ చూడండి — ',
+      badge: 'ఎలా ఉపయోగించాలి · ఒక్కసారి సెటప్',
+      headingPrefix: 'ఎలా ఉపయోగించాలి — ',
       headingParent: 'తల్లిదండ్రులు',
       headingAnd: ' & ',
       headingDriver: 'ఆటో డ్రైవర్లు',
@@ -669,8 +669,8 @@ export const LANDING_TRANSLATIONS: Record<LandingLang, LandingCopy> = {
       'ಬಹು ಭಾಷಾ ಬೆಂಬಲ',
     ],
     setup: {
-      badge: 'ಒಮ್ಮೆ ಸೆಟಪ್ · ದೈನಂದಿನ ಬುಕಿಂಗ್ ಇಲ್ಲ',
-      headingPrefix: 'ಮೊಬೈಲ್ ಆ್ಯಪ್‌ನಲ್ಲಿ ಸೆಟಪ್ ಪ್ರಕ್ರಿಯೆ ನೋಡಿ — ',
+      badge: 'ಬಳಸುವ ವಿಧಾನ · ಒಮ್ಮೆ ಸೆಟಪ್',
+      headingPrefix: 'ಬಳಸುವ ವಿಧಾನ — ',
       headingParent: 'ಪೋಷಕರು',
       headingAnd: ' & ',
       headingDriver: 'ಆಟೋ ಚಾಲಕರು',
@@ -849,8 +849,8 @@ export const LANDING_TRANSLATIONS: Record<LandingLang, LandingCopy> = {
       'मल्टी-लैंग्वेज सपोर्ट',
     ],
     setup: {
-      badge: 'एक बार सेटअप · रोज़ाना बुकिंग नहीं',
-      headingPrefix: 'मोबाइल ऐप में सेटअप प्रक्रिया देखें — ',
+      badge: 'कैसे उपयोग करें · एक बार सेटअप',
+      headingPrefix: 'कैसे उपयोग करें — ',
       headingParent: 'माता-पिता',
       headingAnd: ' और ',
       headingDriver: 'ऑटो ड्राइवर',
@@ -1026,8 +1026,8 @@ export const LANDING_TRANSLATIONS: Record<LandingLang, LandingCopy> = {
       'സ്റ്റുഡന്റ് ഐഡി സ്കാൻ',
     ],
     setup: {
-      badge: 'ലളിതമായ സജ്ജീകരണം',
-      headingPrefix: 'എങ്ങനെ പ്രവർത്തിക്കുന്നു — ',
+      badge: 'ഉപയോഗിക്കേണ്ട വിധം · ഒരു തവണ സജ്ജീകരണം',
+      headingPrefix: 'ഉപയോഗിക്കേണ്ട വിധം — ',
       headingParent: 'മാതാപിതാക്കൾക്കും',
       headingAnd: ' ',
       headingDriver: 'ഓട്ടോ ഡ്രൈവർക്കും',

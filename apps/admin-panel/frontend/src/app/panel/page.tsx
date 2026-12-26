@@ -1,5 +1,1 @@
-import { OperationsPanelWorkspace } from '@/components/panel/OperationsPanelWorkspace';
-
-export default function PanelEntryPage() {
-  return <OperationsPanelWorkspace />;
-}
+export { default } from './admin/command-center/page';

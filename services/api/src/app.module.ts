@@ -1,22 +1,23 @@
 import { Module } from '@nestjs/common';
-import { CryptoModule } from './common/crypto/crypto.module';
-import { DevLoggerModule } from './common/logger/dev-logger.module';
-import { PrismaModule } from './common/prisma/prisma.module';
-import { RedisModule } from './common/redis/redis.module';
-import { AdminModule } from './modules/admin/admin.module';
-import { AssistantModule } from './modules/assistant/assistant.module';
-import { AuditModule } from './modules/audit/audit.module';
-import { AuthModule } from './modules/auth/auth.module';
-import { DeveloperModule } from './modules/developer/developer.module';
-import { HealthModule } from './modules/health/health.module';
-import { IncidentsModule } from './modules/incidents/incidents.module';
-import { MobileJourneyModule } from './modules/journeys/mobile-journey.module';
-import { NotificationsModule } from './modules/notifications/notifications.module';
-import { OperationsModule } from './modules/operations/operations.module';
-import { RecurringRidesModule } from './modules/recurring/recurring-rides.module';
-import { ReferralsModule } from './modules/referrals/referrals.module';
-import { DirectRidesModule } from './modules/rides/direct-rides.module';
-import { SupportModule } from './modules/support/support.module';
+import { CryptoModule } from './common/crypto';
+import { DevLoggerModule } from './common/logger';
+import { PrismaModule } from './common/prisma';
+import { RedisModule } from './common/redis';
+import { AdminModule } from './modules/admin';
+import { AssistantModule } from './modules/assistant';
+import { AuditModule } from './modules/audit';
+import { AuthModule } from './modules/auth';
+import { DeveloperModule } from './modules/developer';
+import { DirectRidesModule } from './modules/direct-rides';
+import { HealthModule } from './modules/health';
+import { IncidentsModule } from './modules/incidents';
+import { MobileJourneyModule } from './modules/mobile-journeys';
+import { NotificationsModule } from './modules/notifications';
+import { OperationsModule } from './modules/operations';
+import { RecurringRidesModule } from './modules/recurring-rides';
+import { ReferralsModule } from './modules/referrals';
+import { SubscriptionsModule } from './modules/subscriptions';
+import { SupportModule } from './modules/support';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { SupportModule } from './modules/support/support.module';
     DirectRidesModule,
     ReferralsModule,
     RecurringRidesModule,
+    SubscriptionsModule,
     SupportModule,
   ],
 })

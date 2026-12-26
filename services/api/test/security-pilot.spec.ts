@@ -8,7 +8,7 @@ import {
   ROLE_PERMISSIONS,
 } from '@kid-t/shared';
 import { IncidentsService } from '../src/modules/incidents/incidents.service';
-import { LocationCacheService } from '../src/modules/journeys/location-cache.service';
+import { LocationCacheService } from '../src/modules/mobile-journeys';
 
 describe('Slot 5 Quality, Safety & Pilot Readiness Gates', () => {
   const orgAdmin: AuthenticatedPrincipal = {

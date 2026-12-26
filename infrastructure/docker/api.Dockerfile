@@ -34,7 +34,7 @@ COPY --from=builder /app/services/api/prisma ./services/api/prisma
 USER node
 EXPOSE 4000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:4000/api/v1/health || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:${PORT:-4000}/api/v1/health || exit 1
 
-CMD ["node", "services/api/dist/main.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy --schema services/api/prisma/schema.prisma && node services/api/dist/main.js"]

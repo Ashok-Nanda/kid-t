@@ -5,21 +5,51 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kid T — Parent App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <script src="maps-config.js" onerror="void 0"></script>
   <script>
-    (function () {
-      var key = window.KID_T_GOOGLE_MAPS_API_KEY;
-      if (key && key.indexOf('YOUR_') !== 0) {
-        document.write(
-          '<script src="https://maps.googleapis.com/maps/api/js?key=' +
-            encodeURIComponent(key) +
-            '"><\/script>'
-        );
-      }
-    })();
+    window.__KID_T_MAPS_AUTH_FAILED = false;
+    window.gm_authFailure = function () {
+      window.__KID_T_MAPS_AUTH_FAILED = true;
+    };
   </script>
 </head>
 <body>
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    (function () {
+      var booted = false;
+      function bootFlutter() {
+        if (booted) return;
+        booted = true;
+        var s = document.createElement('script');
+        s.src = 'flutter_bootstrap.js';
+        s.async = true;
+        document.body.appendChild(s);
+      }
+
+      var key = window.KID_T_GOOGLE_MAPS_API_KEY;
+      if (key && key.indexOf('YOUR_') !== 0) {
+        var timer = setTimeout(bootFlutter, 3500);
+        var mapsScript = document.createElement('script');
+        mapsScript.src =
+          'https://maps.googleapis.com/maps/api/js?key=' +
+          encodeURIComponent(key);
+        mapsScript.async = true;
+        mapsScript.onload = function () {
+          clearTimeout(timer);
+          bootFlutter();
+        };
+        mapsScript.onerror = function () {
+          clearTimeout(timer);
+          bootFlutter();
+        };
+        document.head.appendChild(mapsScript);
+      } else {
+        bootFlutter();
+      }
+    })();
+  </script>
 </body>
 </html>

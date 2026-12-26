@@ -262,3 +262,89 @@ export function UserIcon({ className = 'h-4 w-4' }: IconProps) {
     </svg>
   );
 }
+
+export function CreditCardIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8}>
+      <rect x="2.5" y="4.5" width="15" height="11" rx="2" />
+      <path strokeLinecap="round" d="M2.5 8.5h15" />
+    </svg>
+  );
+}
+
+export function ChevronRightIcon({ className = 'h-3.5 w-3.5' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="m7.5 4.5 5 5.5-5 5.5" />
+    </svg>
+  );
+}
+
+export function ChevronDownIcon({ className = 'h-3.5 w-3.5' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="m5 7.5 5 5 5-5" />
+    </svg>
+  );
+}
+
+export function XIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8}>
+      <path strokeLinecap="round" d="M5.5 5.5 14.5 14.5M14.5 5.5 5.5 14.5" />
+    </svg>
+  );
+}
+
+export function HomeIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.75}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3.5 9.2 10 3.8l6.5 5.4V16a1 1 0 0 1-1 1h-3.8v-4.2H8.3V17H4.5a1 1 0 0 1-1-1V9.2z" />
+    </svg>
+  );
+}
+
+export function PanelLeftIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.75}>
+      <rect x="3" y="4" width="14" height="12" rx="2" />
+      <path strokeLinecap="round" d="M7.5 4v12" />
+    </svg>
+  );
+}
+
+export function CommandIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.75}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 7.5V5.3a1.8 1.8 0 1 0-1.8 1.8h8.6a1.8 1.8 0 1 0-1.8-1.8v9.4a1.8 1.8 0 1 0 1.8-1.8H5.7a1.8 1.8 0 1 0 1.8 1.8V7.5z" />
+    </svg>
+  );
+}
+
+export function SlidersIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.75}>
+      <path strokeLinecap="round" d="M4 6h12M4 10h12M4 14h12" />
+      <circle cx="7.5" cy="6" r="1.4" fill="currentColor" />
+      <circle cx="12.5" cy="10" r="1.4" fill="currentColor" />
+      <circle cx="9" cy="14" r="1.4" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function ArrowUpDownIcon({ className = 'h-3.5 w-3.5' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.75}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M7 15V5m0 0L4.5 7.5M7 5l2.5 2.5M13 5v10m0 0-2.5-2.5M13 15l2.5-2.5" />
+    </svg>
+  );
+}
+
+export function ColumnsIcon({ className = 'h-3.5 w-3.5' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.75}>
+      <rect x="3" y="4" width="14" height="12" rx="2" />
+      <path strokeLinecap="round" d="M8.5 4v12M13 4v12" />
+    </svg>
+  );
+}

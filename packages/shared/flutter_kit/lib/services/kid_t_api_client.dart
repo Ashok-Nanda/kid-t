@@ -30,6 +30,7 @@ class KidTApiClient {
 
   String? get accessToken => _accessToken;
   String? get refreshToken => _refreshToken;
+  http.Client get httpClient => _http;
 
   void setAccessToken(String? token) {
     _accessToken = token;
@@ -593,6 +594,30 @@ class KidTApiClient {
     return ChildSummary.fromJson(data);
   }
 
+  Future<ChildSummary> updateParentChild({
+    required String childId,
+    required String fullName,
+    String? studentIdCardCode,
+    String? careNotes,
+    String relationship = 'Parent',
+  }) async {
+    final res = await _sendAuthed(
+      () => _http.put(
+        Uri.parse('$baseUrl/parent/children/$childId'),
+        headers: _headers(),
+        body: jsonEncode({
+          'fullName': fullName.trim(),
+          if (studentIdCardCode != null && studentIdCardCode.trim().isNotEmpty)
+            'studentIdCardCode': studentIdCardCode.trim(),
+          if (careNotes != null) 'careNotes': careNotes.trim(),
+          'relationship': relationship,
+        }),
+      ),
+    );
+    final data = await _decode(res) as Map<String, dynamic>;
+    return ChildSummary.fromJson(data);
+  }
+
   Future<List<Map<String, dynamic>>> listParentRoster() async {
     final res = await _sendAuthed(
       () => _http.get(Uri.parse('$baseUrl/parent/roster'), headers: _headers()),
@@ -799,6 +824,18 @@ class KidTApiClient {
     return data.cast<Map<String, dynamic>>();
   }
 
+  /// Fetches dynamic hero advertisement & campaign slides for the Driver Home screen.
+  Future<List<Map<String, dynamic>>> fetchDriverPromotions() async {
+    final res = await _sendAuthed(
+      () => _http.get(
+        Uri.parse('$baseUrl/driver/promotions'),
+        headers: _headers(),
+      ),
+    );
+    final data = await _decode(res) as List<dynamic>;
+    return data.cast<Map<String, dynamic>>();
+  }
+
   /// Driver clicks student in list (no ID scan) -> sends confirmation alert + GPS to Parent.
   Future<Map<String, dynamic>> requestManualConfirmation({
     required String rideId,
@@ -882,6 +919,36 @@ class KidTApiClient {
     return await _decode(res) as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> updateParentProfile({
+    String? displayName,
+    String? phone,
+  }) async {
+    final res = await _sendAuthed(
+      () => _http.put(
+        Uri.parse('$baseUrl/parent/profile'),
+        headers: _headers(),
+        body: jsonEncode({
+          if (displayName != null && displayName.trim().isNotEmpty)
+            'displayName': displayName.trim(),
+          if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+        }),
+      ),
+    );
+    return await _decode(res) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> lookupDriverByMobile(String mobile) async {
+    final res = await _sendAuthed(
+      () => _http.get(
+        Uri.parse(
+          '$baseUrl/parent/drivers/lookup?mobile=${Uri.encodeQueryComponent(mobile)}',
+        ),
+        headers: _headers(),
+      ),
+    );
+    return await _decode(res) as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> updateDriverProfile({
     String? displayName,
     String? phone,
@@ -921,6 +988,67 @@ class KidTApiClient {
           if (panNumber != null) 'panNumber': panNumber,
           if (licenseExpiry != null) 'licenseExpiry': licenseExpiry,
         }),
+      ),
+    );
+    return await _decode(res) as Map<String, dynamic>;
+  }
+
+  // --- Parent ₹29/mo Subscriptions, Razorpay & Referral Free Months ---
+
+  Future<Map<String, dynamic>> getParentSubscriptions() async {
+    final res = await _sendAuthed(
+      () => _http.get(
+        Uri.parse('$baseUrl/parent/subscriptions'),
+        headers: _headers(),
+      ),
+    );
+    return await _decode(res) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> createSubscriptionOrder({
+    required String childId,
+    int months = 1,
+  }) async {
+    final res = await _sendAuthed(
+      () => _http.post(
+        Uri.parse('$baseUrl/parent/subscriptions/orders'),
+        headers: _headers(),
+        body: jsonEncode({
+          'childId': childId,
+          'months': months,
+        }),
+      ),
+    );
+    return await _decode(res) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> verifySubscriptionPayment({
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    final res = await _sendAuthed(
+      () => _http.post(
+        Uri.parse('$baseUrl/parent/subscriptions/verify'),
+        headers: _headers(),
+        body: jsonEncode({
+          'razorpayOrderId': razorpayOrderId,
+          'razorpayPaymentId': razorpayPaymentId,
+          'razorpaySignature': razorpaySignature,
+        }),
+      ),
+    );
+    return await _decode(res) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> redeemReferralSubscription({
+    required String childId,
+  }) async {
+    final res = await _sendAuthed(
+      () => _http.post(
+        Uri.parse('$baseUrl/parent/subscriptions/redeem-referral'),
+        headers: _headers(),
+        body: jsonEncode({'childId': childId}),
       ),
     );
     return await _decode(res) as Map<String, dynamic>;

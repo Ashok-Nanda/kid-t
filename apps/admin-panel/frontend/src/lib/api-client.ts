@@ -92,7 +92,12 @@ export interface AssistantAskResponse {
 export type { IntegrationTemplateItem };
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
+  process.env.NEXT_PUBLIC_API_URL ??
+  (typeof window !== 'undefined' && window.location.hostname
+    ? window.location.hostname.endsWith('ashoknanda.online')
+      ? 'https://api.kidt.ashoknanda.online/api/v1'
+      : `${window.location.protocol}//${window.location.hostname}:4000/api/v1`
+    : 'http://localhost:4000/api/v1');
 
 export type StaffAuthRole = 'ORG_ADMIN' | 'SUPPORT_AGENT' | 'DRIVER' | 'GUARDIAN';
 
@@ -1053,6 +1058,299 @@ export const commandCenterApi = {
     return apiRequest<AssistantAskResponse>(
       '/assistant/ask',
       { method: 'POST', body: JSON.stringify({ question, panelContext }) },
+      accessToken,
+    );
+  },
+};
+
+export interface PaymentRequiredRecord {
+  childId: string;
+  childName: string;
+  childCode: string;
+  pickupZone: string;
+  parentUserId: string | null;
+  parentName: string;
+  subscriptionId: string | null;
+  urgency: 'UNSUBSCRIBED' | 'EXPIRED' | 'EXPIRING_SOON' | 'SUSPENDED';
+  daysRemaining: number;
+  expiresAt: string | null;
+  amountDueInr: number;
+}
+
+export interface CustomerChildPlan {
+  childId: string;
+  childName: string;
+  childCode: string;
+  pickupZone: string;
+  subscriptionId: string | null;
+  status: string;
+  source: string | null;
+  daysRemaining: number;
+  expiresAt: string | null;
+}
+
+export interface Customer360Record {
+  parentUserId: string;
+  membershipId: string;
+  displayName: string;
+  membershipStatus: string;
+  joinedAt: string;
+  totalChildren: number;
+  activeSubscriptions: number;
+  paymentRequiredChildren: number;
+  totalPaidInr: number;
+  paidTransactionsCount: number;
+  referralPoints: number;
+  lastPaidAt: string | null;
+  billingHealth: 'GOOD_STANDING' | 'EXPIRING_SOON' | 'ACTION_REQUIRED' | 'NO_PLAN';
+  children: CustomerChildPlan[];
+}
+
+export interface AdminSubscriptionRecord {
+  id: string;
+  childId: string;
+  childName: string;
+  childCode: string;
+  parentUserId: string;
+  parentName: string;
+  planCode: string;
+  amountInr: number;
+  source: string;
+  status: string;
+  daysRemaining: number;
+  startedAt: string;
+  expiresAt: string;
+}
+
+export interface AdminPaymentTransactionRecord {
+  id: string;
+  childId: string;
+  childName: string;
+  parentUserId: string;
+  parentName: string;
+  provider: string;
+  amountInr: number;
+  status: string;
+  receipt: string;
+  razorpayOrderId: string | null;
+  razorpayPaymentId: string | null;
+  referralPointsUsed: number;
+  failureReason: string | null;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface AdminPaymentsMonitorResponse {
+  summary: {
+    totalSubscriptions: number;
+    activeCount: number;
+    expiringSoonCount: number;
+    expiredCount: number;
+    unsubscribedCount: number;
+    paymentRequiredCount: number;
+    referralFreeCount: number;
+    mrrInr: number;
+    totalRevenueInr: number;
+    paidTransactionsCount: number;
+    failedTransactionsCount: number;
+    refundedTransactionsCount: number;
+    totalCustomersCount: number;
+    payingCustomersCount: number;
+  };
+  paymentRequired: PaymentRequiredRecord[];
+  customers: Customer360Record[];
+  subscriptions: AdminSubscriptionRecord[];
+  recentPayments: AdminPaymentTransactionRecord[];
+}
+
+export const paymentsApi = {
+  getMonitor(accessToken: string) {
+    return apiRequest<AdminPaymentsMonitorResponse>(
+      '/admin/subscriptions/monitor',
+      {},
+      accessToken,
+    );
+  },
+  activateManual(
+    accessToken: string,
+    payload: {
+      childId: string;
+      parentUserId?: string;
+      months?: number;
+      source?: 'ADMIN_MANUAL' | 'CASH' | 'UPI_MANUAL' | 'COMPLIMENTARY';
+      referenceNumber?: string;
+      note?: string;
+    },
+  ) {
+    return apiRequest<{
+      subscriptionId: string;
+      transactionId: string;
+      receipt: string;
+      amountInr: number;
+      expiresAt: string;
+      status: string;
+    }>(
+      '/admin/subscriptions/activate-manual',
+      { method: 'POST', body: JSON.stringify(payload) },
+      accessToken,
+    );
+  },
+  sendReminder(
+    accessToken: string,
+    payload: {
+      parentUserId?: string;
+      childCode?: string;
+      sendToAllDue?: boolean;
+    },
+  ) {
+    return apiRequest<{ sentCount: number }>(
+      '/admin/subscriptions/send-reminder',
+      { method: 'POST', body: JSON.stringify(payload) },
+      accessToken,
+    );
+  },
+  updateSubscriptionStatus(
+    accessToken: string,
+    subscriptionId: string,
+    payload: {
+      status: 'ACTIVE' | 'SUSPENDED' | 'CANCELLED';
+      reason?: string;
+    },
+  ) {
+    return apiRequest<{ id: string; status: string; expiresAt: string }>(
+      `/admin/subscriptions/${subscriptionId}/status`,
+      { method: 'POST', body: JSON.stringify(payload) },
+      accessToken,
+    );
+  },
+  refundPayment(
+    accessToken: string,
+    paymentId: string,
+    payload: { reason: string; revokeSubscription?: boolean },
+  ) {
+    return apiRequest<{
+      id: string;
+      status: string;
+      failureReason: string | null;
+    }>(
+      `/admin/payments/${paymentId}/refund`,
+      { method: 'POST', body: JSON.stringify(payload) },
+      accessToken,
+    );
+  },
+};
+
+export type CampaignAudience = 'PARENTS' | 'DRIVERS' | 'BOTH';
+export type CampaignSegment =
+  | 'ALL'
+  | 'ACTIVE_SUBSCRIPTION'
+  | 'PAYMENT_REQUIRED'
+  | 'BY_ZONE'
+  | 'APPROVED_ONLY'
+  | 'PENDING_VERIFICATION'
+  | 'ACTIVE_ON_ROUTE';
+export type CampaignDeliveryMode = 'SEND_NOW' | 'SCHEDULE' | 'DRAFT';
+
+export interface PushCampaignRecord {
+  id: string;
+  organizationId: string;
+  name: string;
+  audience: CampaignAudience;
+  segment: CampaignSegment;
+  zone: string | null;
+  routeId: string | null;
+  title: string;
+  body: string;
+  priority: 'NORMAL' | 'HIGH';
+  deepLink: string;
+  status: 'DRAFT' | 'SCHEDULED' | 'SENT' | 'CANCELLED';
+  scheduledAt: string | null;
+  sentAt: string | null;
+  recipientCount: number;
+  deliveredCount: number;
+  createdByUserId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminCampaignsResponse {
+  summary: {
+    totalCampaigns: number;
+    sentCount: number;
+    scheduledCount: number;
+    draftCount: number;
+    totalNotificationsDelivered: number;
+    registeredDevicesCount: number;
+    parentAudienceCount: number;
+    driverAudienceCount: number;
+  };
+  filterOptions: {
+    zones: string[];
+    routes: Array<{ id: string; code: string; name: string }>;
+  };
+  campaigns: PushCampaignRecord[];
+}
+
+export const campaignsApi = {
+  list(accessToken: string) {
+    return apiRequest<AdminCampaignsResponse>(
+      '/admin/campaigns',
+      {},
+      accessToken,
+    );
+  },
+  estimate(
+    accessToken: string,
+    payload: {
+      audience: CampaignAudience;
+      segment?: CampaignSegment;
+      zone?: string;
+      routeId?: string;
+    },
+  ) {
+    return apiRequest<{
+      recipientCount: number;
+      registeredDeviceCount: number;
+      sampleRecipients: string[];
+    }>(
+      '/admin/campaigns/estimate',
+      { method: 'POST', body: JSON.stringify(payload) },
+      accessToken,
+    );
+  },
+  create(
+    accessToken: string,
+    payload: {
+      name: string;
+      audience: CampaignAudience;
+      segment?: CampaignSegment;
+      zone?: string;
+      routeId?: string;
+      title: string;
+      body: string;
+      priority?: 'NORMAL' | 'HIGH';
+      deepLink?: string;
+      deliveryMode?: CampaignDeliveryMode;
+      scheduledAt?: string;
+    },
+  ) {
+    return apiRequest<PushCampaignRecord>(
+      '/admin/campaigns',
+      { method: 'POST', body: JSON.stringify(payload) },
+      accessToken,
+    );
+  },
+  sendNow(accessToken: string, campaignId: string) {
+    return apiRequest<PushCampaignRecord>(
+      `/admin/campaigns/${campaignId}/send`,
+      { method: 'POST' },
+      accessToken,
+    );
+  },
+  cancel(accessToken: string, campaignId: string) {
+    return apiRequest<PushCampaignRecord>(
+      `/admin/campaigns/${campaignId}/cancel`,
+      { method: 'POST' },
       accessToken,
     );
   },

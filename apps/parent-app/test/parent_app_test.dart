@@ -5,10 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:kid_t_flutter_kit/kid_t_flutter_kit.dart';
-import 'package:kid_t_parent_app/main.dart';
-import 'package:kid_t_parent_app/screens/confirmation_alert_dialog.dart';
-import 'package:kid_t_parent_app/services/attention_sound_service.dart';
-import 'package:kid_t_parent_app/services/mobile_push_notification_service.dart';
+import 'package:kid_t_parent_app/app/parent_app.dart';
+import 'package:kid_t_parent_app/shared/widgets/confirmation_alert_dialog.dart';
+import 'package:kid_t_parent_app/core/services/attention_sound_service.dart';
+import 'package:kid_t_parent_app/core/services/current_location_service.dart';
+import 'package:kid_t_parent_app/core/services/mobile_push_notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 ParentApp _buildApp({http.Client? httpClient}) => ParentApp(
@@ -125,19 +126,49 @@ void main() {
       expect(find.text(expectedTitle), findsOneWidget);
     }
 
-    // Finish onboarding -> Driver-app-style Kid-T Parent login screen
+    // Finish onboarding -> redesigned Parent login screen
     await tester.tap(find.byKey(const Key('btn_parent_onboarding_next')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Kid-T Parent'), findsOneWidget);
+    expect(find.text('Kid-T Parent'), findsNothing);
+    expect(
+      find.text('Enter your mobile number or continue with Google.'),
+      findsNothing,
+    );
+    expect(find.text('Mobile Number'), findsNothing);
+    expect(find.text('0/10'), findsNothing);
+    expect(find.byKey(const Key('btn_login_language_top_right')), findsOneWidget);
+    expect(find.byKey(const Key('icon_google_original')), findsOneWidget);
     expect(find.byKey(const Key('parent_mobile_field')), findsOneWidget);
     expect(find.byKey(const Key('btn_parent_google_auth')), findsOneWidget);
-    expect(find.text('How Kid T Parent works'), findsOneWidget);
+
+    // Strictly enforce Indian mobile format (max 10 digits, must start with 6-9)
+    await tester.enterText(
+      find.byKey(const Key('parent_mobile_field')),
+      '1234567890123',
+    );
+    await tester.pump();
+    expect(
+      find.text('Indian mobile number must start with 6, 7, 8, or 9.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('parent_mobile_field')),
+      '9876543210',
+    );
+    await tester.pump();
+    // Valid 10-digit Indian mobile number (no 10/10 counter text)
+    expect(find.text('10/10'), findsNothing);
+    expect(
+      find.text('Indian mobile number must start with 6, 7, 8, or 9.'),
+      findsNothing,
+    );
   });
 
   testWidgets(
-      'Home screen has no duplicate button under empty assign auto driver card when no driver is linked',
+      'Home screen shows child profile progress card (left % circle, right next step & Continue) and + icon',
       (tester) async {
     _seedSignedInParent();
     await tester.pumpWidget(
@@ -145,12 +176,20 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('No linked auto ride in progress'), findsOneWidget);
-    expect(find.text('Link Auto Driver & Assign Stop'), findsOneWidget);
+    expect(find.text("Today's Auto Ride"), findsNothing);
+    expect(find.text('Manage'), findsNothing);
+    expect(find.byKey(const Key('banner_home_step_attach_driver')), findsOneWidget);
+    expect(find.byKey(const Key('profile_completion_percent')), findsOneWidget);
+    expect(find.text('33%'), findsOneWidget);
+    expect(find.text('Aarav Sharma'), findsWidgets);
+    expect(find.text('Next: Attach Auto Driver'), findsOneWidget);
+    expect(find.byKey(const Key('btn_profile_card_continue')), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
+    expect(find.byKey(const Key('btn_home_add_child_plus')), findsOneWidget);
   });
 
   testWidgets(
-      'Home screen hides Link Auto Driver & Assign Stop once driver is attached',
+      'Home screen shows Daily Auto Ride Scheduled once driver and stops are assigned',
       (tester) async {
     _seedSignedInParent();
     await tester.pumpWidget(
@@ -173,10 +212,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Driver accepted your request'), findsOneWidget);
     expect(find.text('Daily Auto Ride Scheduled'), findsOneWidget);
-    expect(find.text('No linked auto ride in progress'), findsNothing);
-    expect(find.text('Link Auto Driver & Assign Stop'), findsNothing);
+    expect(find.byKey(const Key('banner_home_step_attach_driver')), findsNothing);
+    expect(find.byKey(const Key('banner_home_step_assign_stops')), findsNothing);
   });
 
   testWidgets(
@@ -234,8 +272,10 @@ void main() {
     await tester.pumpWidget(_buildApp(httpClient: client));
     await tester.pumpAndSettle();
 
-    // Restored straight into Home without showing onboarding or login
-    expect(find.text('Hello, Priya!'), findsOneWidget);
+    // Restored straight into Home without showing onboarding or login;
+    // header shows parent's saved name (no greeting card)
+    expect(find.text('Priya Sharma'), findsOneWidget);
+    expect(find.text('Hello, Priya!'), findsNothing);
     expect(find.text('Kid-T Parent'), findsNothing);
 
     // Open Profile tab and tap Sign Out
@@ -253,7 +293,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(logoutCalled, isTrue);
-    expect(find.text('Kid-T Parent'), findsOneWidget);
+    expect(find.byKey(const Key('parent_mobile_field')), findsOneWidget);
   });
 
   testWidgets(
@@ -448,11 +488,18 @@ void main() {
     await tester.pumpWidget(_buildApp(httpClient: client));
     await tester.pumpAndSettle();
 
-    // Switch to Track tab
-    await tester.tap(find.text('Track'));
+    // Track label removed from nav bar; Timeline moved to slot 2; 3rd nav is App Logo
+    expect(find.text('Track'), findsNothing);
+    expect(find.byKey(const Key('nav_center_app_logo')), findsOneWidget);
+
+    // Switch to Track via center App Logo button
+    await tester.tap(find.byKey(const Key('nav_center_app_logo')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
+    // No top header bar and no vertical Daily Trip Progress stepper
+    expect(find.text('Track My Kid'), findsNothing);
+    expect(find.text('Daily Trip Progress'), findsNothing);
     expect(find.text('Step 1/5'), findsOneWidget);
     expect(find.text('10-Stage Auto Ride Progress'), findsNothing);
     expect(find.textContaining('/10'), findsNothing);
@@ -467,23 +514,35 @@ void main() {
     );
     expect(find.textContaining('Fixed Daily Auto Driver'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('Daily Trip Progress'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Daily Trip Progress'), findsOneWidget);
-    expect(find.text('1/5'), findsOneWidget);
+    // Switch to Referral tab: Share Your Link + Copy code (no Invite Parent form)
+    await tester.tap(find.text('Referral'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 FRIEND JOINS = 1 FREE MONTH'), findsOneWidget);
+    expect(find.byKey(const Key('btn_share_referral_code')), findsOneWidget);
+    expect(find.byKey(const Key('btn_copy_referral_code')), findsOneWidget);
+    expect(find.text('Share Your Link'), findsOneWidget);
+    expect(find.text('Send Invite'), findsNothing);
 
-    // Stop confirmation poll timer cleanly via Sign Out
+    // Open Profile tab and verify updated Profile screen
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    final signOutBtn = find.text('Sign Out');
+    expect(find.byKey(const Key('profile_parent_name')), findsOneWidget);
+    expect(find.byKey(const Key('profile_parent_mobile')), findsOneWidget);
+    expect(find.byKey(const Key('card_profile_subscription')), findsOneWidget);
+    expect(find.byKey(const Key('card_profile_language')), findsOneWidget);
+    expect(find.byKey(const Key('btn_profile_report_issue')), findsOneWidget);
+    expect(find.byKey(const Key('btn_profile_privacy_policy')), findsOneWidget);
+    final deleteBtn = find.byKey(const Key('btn_profile_delete_account'));
     await tester.scrollUntilVisible(
-      signOutBtn,
+      deleteBtn,
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
+    expect(deleteBtn, findsOneWidget);
+
+    final signOutBtn = find.byKey(const Key('btn_profile_sign_out'));
+    await tester.ensureVisible(signOutBtn);
     await tester.pumpAndSettle();
     await tester.tap(signOutBtn);
     await tester.pumpAndSettle();
@@ -602,6 +661,500 @@ void main() {
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     final signOutBtn = find.text('Sign Out');
+    await tester.scrollUntilVisible(
+      signOutBtn,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(signOutBtn);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets(
+      'Home banner flow: Add Child full screen -> auto redirect Attach Auto Driver -> Driver Profile -> Stops Map (no 3s blur)',
+      (tester) async {
+    _seedSignedInParent();
+    final createdChildren = <Map<String, dynamic>>[];
+
+    final client = MockClient((request) async {
+      final path = request.url.path;
+      if (path.endsWith('/parent/children') && request.method == 'POST') {
+        final created = {
+          'id': 'child-new-1',
+          'displayCode': 'KID-201',
+          'fullName': 'Aarav Rao',
+          'relationship': 'Parent',
+        };
+        createdChildren.add(created);
+        return http.Response(jsonEncode(created), 201);
+      }
+      if (path.endsWith('/parent/children')) {
+        return http.Response(jsonEncode(createdChildren), 200);
+      }
+      if (path.endsWith('/parent/profile')) {
+        return http.Response(
+          jsonEncode({'displayName': 'Sita Rao', 'phone': '+919876543210'}),
+          200,
+        );
+      }
+      if (path.endsWith('/parent/drivers/lookup')) {
+        return http.Response(
+          jsonEncode({
+            'found': true,
+            'driver': {
+              'id': 'drv-1',
+              'displayName': 'Ramesh Kumar',
+              'mobile': '+919849012345',
+              'verificationStatus': 'APPROVED',
+              'routes': [
+                {
+                  'id': 'route-1',
+                  'name': 'Morning Auto Route',
+                  'stops': [
+                    {
+                      'id': 'stop-1',
+                      'sequence': 1,
+                      'name': 'Green Park Gate',
+                      'latitude': 12.9718,
+                      'longitude': 77.5948,
+                    },
+                    {
+                      'id': 'stop-2',
+                      'sequence': 2,
+                      'name': 'Main Road Gate',
+                      'latitude': 12.9854,
+                      'longitude': 77.6078,
+                    },
+                  ],
+                },
+              ],
+            },
+          }),
+          200,
+        );
+      }
+      if (path.endsWith('/parent/link-driver')) {
+        return http.Response(jsonEncode({'id': 'link-1', 'status': 'PENDING_DRIVER_ACCEPT'}), 201);
+      }
+      if (path.endsWith('/parent/roster') ||
+          path.endsWith('/notifications') ||
+          path.endsWith('/parent/rides') ||
+          path.endsWith('/parent/confirmations/pending')) {
+        return http.Response(jsonEncode([]), 200);
+      }
+      if (path.endsWith('/referrals/summary')) {
+        return http.Response(
+          jsonEncode({
+            'referralCode': 'KIDT-123',
+            'pointsBalance': 0,
+            'pointsPerSubscription': 500,
+            'referrals': [],
+          }),
+          200,
+        );
+      }
+      if (path.endsWith('/parent/subscriptions')) {
+        return http.Response(
+          jsonEncode({
+            'monthlyPriceInr': 29,
+            'activeCount': 0,
+            'expiringSoonCount': 0,
+            'expiredCount': 0,
+            'freeMonthsAvailable': 0,
+            'subscriptions': [],
+            'payments': [],
+          }),
+          200,
+        );
+      }
+      return http.Response(jsonEncode({}), 200);
+    });
+
+    await tester.pumpWidget(_buildApp(httpClient: client));
+    await tester.pumpAndSettle();
+
+    // No 3-second blur modal even after 3 seconds
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.byKey(const Key('guided_blur_backdrop')), findsNothing);
+    expect(find.byKey(const Key('banner_home_step_add_child')), findsOneWidget);
+
+    // 1. Tap Add Child banner -> opens full-screen AddChildScreen with ID Card Scan UX
+    await tester.tap(find.byKey(const Key('banner_home_step_add_child')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('btn_pick_child_latest_pic')), findsOneWidget);
+    expect(find.text('ID Card Scan Profile'), findsOneWidget);
+
+    // Tapping photo avatar opens real Camera / Gallery picker sheet (never fakes attachment)
+    await tester.tap(find.byKey(const Key('btn_pick_child_latest_pic')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('btn_photo_source_camera')), findsOneWidget);
+    expect(find.byKey(const Key('btn_photo_source_gallery')), findsOneWidget);
+    Navigator.of(tester.element(find.byKey(const Key('btn_photo_source_camera'))))
+        .pop();
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('btn_toggle_optional_child_details')),
+      findsOneWidget,
+    );
+    // Optional fields are collapsed by default and not required
+    expect(find.byKey(const Key('field_add_child_institute')), findsNothing);
+    await tester.ensureVisible(
+      find.byKey(const Key('btn_toggle_optional_child_details')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('btn_toggle_optional_child_details')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('field_add_child_institute')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('btn_toggle_optional_child_details')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('field_add_child_name')));
+    await tester.enterText(
+      find.byKey(const Key('field_add_child_name')),
+      'Aarav Rao',
+    );
+    // Guardian on file is collapsed into compact summary until Edit is tapped
+    if (find.byKey(const Key('card_guardian_summary_compact')).evaluate().isNotEmpty) {
+      await tester.ensureVisible(find.byKey(const Key('btn_edit_guardian_summary')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('btn_edit_guardian_summary')));
+      await tester.pumpAndSettle();
+    }
+    await tester.ensureVisible(find.byKey(const Key('field_add_parent_name')));
+    await tester.enterText(
+      find.byKey(const Key('field_add_parent_name')),
+      'Sita Rao',
+    );
+    await tester.ensureVisible(find.byKey(const Key('btn_save_child_profile')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('btn_save_child_profile')));
+    await tester.pumpAndSettle();
+
+    // 2. Auto-redirected to AttachAutoDriverScreen -> enter 10-digit driver number
+    expect(find.byKey(const Key('field_attach_driver_mobile')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('field_attach_driver_mobile')),
+      '9849012345',
+    );
+    await tester.pumpAndSettle();
+
+    // Driver profile card appears -> select driver -> auto-redirects to street map & stops
+    expect(find.byKey(const Key('card_found_driver_profile')), findsOneWidget);
+    expect(find.text('Ramesh Kumar'), findsOneWidget);
+
+    // Provide deterministic current location near stop-2 (Main Road Gate)
+    CurrentLocationService.testLocationProvider = () async =>
+        const ParentGeoPoint(latitude: 12.9855, longitude: 77.6077);
+    addTearDown(() => CurrentLocationService.testLocationProvider = null);
+
+    await tester.tap(find.byKey(const Key('btn_select_driver_profile')));
+    await tester.pumpAndSettle();
+    expect(find.text('Driver Routes & Stops'), findsOneWidget);
+    expect(find.byKey(const Key('assign_stops_street_map')), findsOneWidget);
+    final stopsMapSize =
+        tester.getSize(find.byKey(const Key('assign_stops_street_map')));
+    expect(stopsMapSize.height, greaterThanOrEqualTo(320.0));
+    expect(find.byKey(const Key('btn_detect_nearest_stop')), findsOneWidget);
+    expect(find.byKey(const Key('badge_nearest_stop_selected')), findsOneWidget);
+    expect(find.textContaining('Main Road Gate'), findsWidgets);
+
+    // Navigate back & sign out cleanly
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    final signOutBtn = find.text('Sign Out');
+    await tester.scrollUntilVisible(
+      signOutBtn,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(signOutBtn);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets(
+      'Quick Actions replaces Alerts with green/gold Payments tile and opens updated Subscriptions, Referral, and My Children screens',
+      (tester) async {
+    _seedSignedInParent();
+    final client = MockClient((request) async {
+      final path = request.url.path;
+      if (path.endsWith('/parent/children')) {
+        return http.Response(
+          jsonEncode([
+            {
+              'id': 'child-1',
+              'displayCode': 'KID-101',
+              'fullName': 'Aarav Sharma',
+              'relationship': 'Mother',
+            },
+          ]),
+          200,
+        );
+      }
+      if (path.endsWith('/parent/roster') ||
+          path.endsWith('/notifications') ||
+          path.endsWith('/parent/rides') ||
+          path.endsWith('/timeline') ||
+          path.endsWith('/parent/confirmations/pending')) {
+        return http.Response(jsonEncode([]), 200);
+      }
+      if (path.endsWith('/parent/referrals') ||
+          path.endsWith('/referrals/summary')) {
+        return http.Response(
+          jsonEncode({
+            'referralCode': 'KIDT-123',
+            'pointsBalance': 500,
+            'pointsPerSubscription': 500,
+            'referrals': [],
+          }),
+          200,
+        );
+      }
+      if (path.endsWith('/parent/subscriptions')) {
+        return http.Response(
+          jsonEncode({
+            'monthlyPriceInr': 29,
+            'referralPointsBalance': 500,
+            'pointsPerFreeMonth': 500,
+            'freeMonthsAvailable': 1,
+            'activeCount': 1,
+            'expiringSoonCount': 0,
+            'expiredCount': 0,
+            'gatewayMode': 'SANDBOX',
+            'subscriptions': [
+              {
+                'childId': 'child-1',
+                'childName': 'Aarav Sharma',
+                'status': 'ACTIVE',
+                'daysRemaining': 24,
+                'source': 'RAZORPAY',
+                'expiresAt': DateTime.now()
+                    .add(const Duration(days: 24))
+                    .toIso8601String(),
+              },
+            ],
+            'payments': [],
+          }),
+          200,
+        );
+      }
+      return http.Response(jsonEncode({}), 200);
+    });
+
+    await tester.pumpWidget(_buildApp(httpClient: client));
+    await tester.pumpAndSettle();
+
+    // Quick Actions has Trips, Child, Payments, Referral (no Alerts)
+    expect(find.byKey(const Key('quick_action_trips')), findsOneWidget);
+    expect(find.byKey(const Key('btn_home_add_child_plus')), findsOneWidget);
+    expect(find.byKey(const Key('quick_action_payments')), findsOneWidget);
+    expect(find.byKey(const Key('quick_action_referral')), findsOneWidget);
+    expect(find.text('Trips'), findsOneWidget);
+    expect(find.text('Child'), findsOneWidget);
+    expect(find.text('Payments'), findsOneWidget);
+    expect(find.text('Alerts'), findsNothing);
+
+    // High-priority Referral Promotion Card on Home
+    expect(find.text('1 MONTH FREE!'), findsOneWidget);
+    expect(
+      find.text(
+        'Refer a friend. When they successfully subscribe, you get one month free.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('btn_home_share_referral_link')),
+      findsOneWidget,
+    );
+
+    // Tap Share Your Link -> opens canonical referral share sheet
+    await tester.ensureVisible(
+      find.byKey(const Key('btn_home_share_referral_link')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('btn_home_share_referral_link')));
+    await tester.pumpAndSettle();
+    expect(find.text('Referral link copied to clipboard.'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    // Open Payments screen via Quick Actions
+    await tester.ensureVisible(find.byKey(const Key('quick_action_payments')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quick_action_payments')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Subscription'), findsOneWidget);
+    expect(find.byKey(const Key('card_subscription_renewal_hero')), findsOneWidget);
+    expect(find.text('24 DAYS LEFT'), findsOneWidget);
+    expect(find.byKey(const Key('btn_hero_renew_now')), findsOneWidget);
+    expect(find.text('Child Plans (1)'), findsOneWidget);
+    expect(find.text('Use Free Mo'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Open Referral tab and check Share Your Link + Copy + How It Works
+    await tester.tap(find.text('Referral').last);
+    await tester.pumpAndSettle();
+    expect(find.text('1 FRIEND JOINS = 1 FREE MONTH'), findsOneWidget);
+    expect(find.byKey(const Key('btn_share_referral_code')), findsOneWidget);
+    expect(find.byKey(const Key('btn_copy_referral_code')), findsOneWidget);
+    expect(find.text('How It Works'), findsOneWidget);
+
+    // Open Profile tab and verify updated Profile screen
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('profile_parent_name')), findsOneWidget);
+    expect(find.byKey(const Key('profile_parent_mobile')), findsOneWidget);
+    expect(find.byKey(const Key('card_profile_subscription')), findsOneWidget);
+    expect(find.byKey(const Key('card_profile_language')), findsOneWidget);
+    expect(find.byKey(const Key('btn_profile_report_issue')), findsOneWidget);
+    expect(find.byKey(const Key('btn_profile_privacy_policy')), findsOneWidget);
+    final deleteBtn = find.byKey(const Key('btn_profile_delete_account'));
+    await tester.scrollUntilVisible(
+      deleteBtn,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(deleteBtn, findsOneWidget);
+
+    expect(find.byKey(const Key('btn_profile_sign_out')), findsOneWidget);
+    final signOutBtn = find.byKey(const Key('btn_profile_sign_out'));
+    await tester.ensureVisible(signOutBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(signOutBtn);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets(
+      'Home shows 7-day expiry remaining days banner and My Children supports Edit Child Profile',
+      (tester) async {
+    _seedSignedInParent();
+    String childName = 'Aarav Sharma';
+
+    final client = MockClient((request) async {
+      final path = request.url.path;
+      if (path.endsWith('/parent/children/child-1') &&
+          request.method == 'PUT') {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        childName = (body['fullName'] ?? childName).toString();
+        return http.Response(
+          jsonEncode({
+            'id': 'child-1',
+            'displayCode': 'KID-101',
+            'fullName': childName,
+            'relationship': 'Parent',
+          }),
+          200,
+        );
+      }
+      if (path.endsWith('/parent/children')) {
+        return http.Response(
+          jsonEncode([
+            {
+              'id': 'child-1',
+              'displayCode': 'KID-101',
+              'fullName': childName,
+              'relationship': 'Mother',
+            },
+          ]),
+          200,
+        );
+      }
+      if (path.endsWith('/parent/subscriptions')) {
+        return http.Response(
+          jsonEncode({
+            'monthlyPriceInr': 29,
+            'referralPointsBalance': 0,
+            'pointsPerFreeMonth': 500,
+            'freeMonthsAvailable': 0,
+            'activeCount': 1,
+            'expiringSoonCount': 1,
+            'expiredCount': 0,
+            'gatewayMode': 'SANDBOX',
+            'subscriptions': [
+              {
+                'childId': 'child-1',
+                'childName': childName,
+                'status': 'ACTIVE',
+                'daysRemaining': 5,
+                'source': 'RAZORPAY',
+                'expiresAt': DateTime.now()
+                    .add(const Duration(days: 5))
+                    .toIso8601String(),
+              },
+            ],
+            'payments': [],
+          }),
+          200,
+        );
+      }
+      if (path.endsWith('/parent/roster') ||
+          path.endsWith('/notifications') ||
+          path.endsWith('/parent/rides') ||
+          path.endsWith('/parent/confirmations/pending')) {
+        return http.Response(jsonEncode([]), 200);
+      }
+      if (path.endsWith('/referrals/summary')) {
+        return http.Response(
+          jsonEncode({
+            'referralCode': 'KIDT-123',
+            'pointsBalance': 0,
+            'pointsPerSubscription': 500,
+            'referrals': [],
+          }),
+          200,
+        );
+      }
+      return http.Response(jsonEncode({}), 200);
+    });
+
+    await tester.pumpWidget(_buildApp(httpClient: client));
+    await tester.pumpAndSettle();
+
+    // Home displays 7-day expiry banner with remaining days
+    expect(
+      find.byKey(const Key('card_subscription_expiry_banner')),
+      findsOneWidget,
+    );
+    expect(find.text('5 Days Left'), findsOneWidget);
+    expect(find.text('Renew ₹29'), findsOneWidget);
+
+    // Open Child directly via Quick Access -> Edit Child Profile (with Change Driver & Route)
+    await tester.tap(find.byKey(const Key('btn_home_add_child_plus')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('card_child_places_child-1')), findsOneWidget);
+    expect(find.byKey(const Key('btn_edit_child_child-1')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('btn_edit_child_child-1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('btn_edit_change_driver')), findsOneWidget);
+    expect(find.byKey(const Key('btn_edit_change_route')), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('field_edit_child_name')));
+    await tester.enterText(
+      find.byKey(const Key('field_edit_child_name')),
+      'Aarav Rao',
+    );
+    await tester.ensureVisible(find.byKey(const Key('btn_save_edit_child')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('btn_save_edit_child')));
+    await tester.pumpAndSettle();
+    expect(find.text('Aarav Rao'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+
+    final signOutBtn = find.byKey(const Key('btn_profile_sign_out'));
     await tester.scrollUntilVisible(
       signOutBtn,
       200,

@@ -1,14 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   AutoRickshawIcon,
   BellIcon,
   CheckCircleIcon,
-  ExternalLinkIcon,
   TrackingIcon,
 } from '@/components/Icons';
+import { GooglePlayBadge } from '@/components/GooglePlayBadge';
 import { ScrollJourneyStage } from '@/components/ScrollJourneyStage';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { SetupPhonePreview } from '@/components/SetupPhonePreview';
@@ -19,89 +19,6 @@ import {
 } from '@/lib/landingTranslations';
 
 type SetupRole = 'parent' | 'driver';
-type PolicyKey = 'privacy' | 'terms' | 'refund' | 'safety';
-
-const POLICY_CONTENT: Record<
-  PolicyKey,
-  {
-    title: string;
-    updated: string;
-    sections: Array<{ heading: string; body: string }>;
-  }
-> = {
-  privacy: {
-    title: 'Privacy Policy',
-    updated: 'Effective December 2026',
-    sections: [
-      {
-        heading: '1. Active-Ride-Only Location Tracking',
-        body: 'Kid T tracks your linked Auto Driver’s GPS location and driving speed strictly during active morning and afternoon rides. Location telemetry stops automatically the moment the trip ends.',
-      },
-      {
-        heading: '2. Encrypted Child & Parent Records',
-        body: 'Child profiles, Student ID Card codes, and parent phone numbers are encrypted at rest (AES-256-GCM) and in transit (TLS). Lock-screen notifications are PII-minimized so sensitive details are never exposed.',
-      },
-      {
-        heading: '3. Strict Role-Scoped Access',
-        body: 'Only the verified Parent who added the child and the neighborhood Auto Driver explicitly linked via mobile number can view that child’s pickup/drop stop and ride status.',
-      },
-    ],
-  },
-  terms: {
-    title: 'Terms of Service',
-    updated: 'Effective December 2026',
-    sections: [
-      {
-        heading: '1. Platform Scope (Parents & Private Auto Drivers)',
-        body: 'Kid T is a safety, live tracking, and notification platform connecting Parents with their regular neighborhood Auto Drivers. Kid T does not operate school buses, school vans, or per-ride booking marketplaces.',
-      },
-      {
-        heading: '2. Parent Subscription (₹29/mo) & Driver Reward (₹11/child)',
-        body: 'Parents pay ₹29/month per child for Kid T’s live GPS tracking, 2-minute countdowns, Student ID Card scan proofs, and notifications. Auto Drivers use the app free and earn ₹11/- per active subscribed child per month. Regular monthly auto fare is paid directly to the Auto Driver.',
-      },
-      {
-        heading: '3. Referral Program Terms (Max 6 Referrals)',
-        body: 'Each parent may earn up to 6 free subscription months via referrals (1 month free per successful referral once the invited parent activates their ₹29/month child subscription).',
-      },
-    ],
-  },
-  refund: {
-    title: 'Refund & Cancellation Policy',
-    updated: 'Effective December 2026',
-    sections: [
-      {
-        heading: '1. Transparent ₹29/Month Billing',
-        body: 'Parent subscriptions are billed at ₹29 per child per month via UPI (PhonePe, Google Pay, Paytm, BHIM) or Debit/Credit Card. Auto Drivers pay ₹0 and receive ₹11/- per subscribed child directly via UPI.',
-      },
-      {
-        heading: '2. Cancel Anytime — No Lock-In',
-        body: 'You can pause or cancel your monthly child subscription anytime from the Parent App before the next billing cycle. Your active tracking continues until the end of the paid month.',
-      },
-      {
-        heading: '3. Duplicate Charge & Service Refunds',
-        body: 'If you are accidentally double-charged or experience a verified billing error, a full refund is processed back to your original UPI/card payment method within 5–7 business days.',
-      },
-    ],
-  },
-  safety: {
-    title: 'Child Safety & Data Protection Policy',
-    updated: 'Effective December 2026',
-    sections: [
-      {
-        heading: '1. One-Time Verified Driver Linking',
-        body: 'No stranger can view or request your child’s ride. Linking requires the Parent to enter their regular Auto Driver’s verified mobile number and the Driver to accept once onto their roster.',
-      },
-      {
-        heading: '2. Verified Student ID Card Scan Proofs',
-        body: 'Every pickup and drop-off is confirmed via Student ID Card scan, immediately sending the exact timestamp and GPS coordinates to the Parent.',
-      },
-      {
-        heading: '3. Data Retention & Deletion',
-        body: 'Parents may remove a child profile or request full account data deletion at any time via the Parent App or Kid T Operations Support.',
-      },
-    ],
-  },
-};
 
 export default function LandingPage() {
   const [lang, setLang] = useState<LandingLang>('en');
@@ -110,8 +27,20 @@ export default function LandingPage() {
   const [childCount, setChildCount] = useState<number>(1);
   const [driverKidsCount, setDriverKidsCount] = useState<number>(10);
   const [copiedCode, setCopiedCode] = useState(false);
-  const [activePolicy, setActivePolicy] = useState<PolicyKey | null>(null);
   const [showPromoBanner, setShowPromoBanner] = useState(true);
+  const [promoSecondsLeft, setPromoSecondsLeft] = useState(3);
+
+  useEffect(() => {
+    if (!showPromoBanner) return;
+    if (promoSecondsLeft <= 0) {
+      setShowPromoBanner(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setPromoSecondsLeft((prev) => prev - 1);
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [showPromoBanner, promoSecondsLeft]);
 
   const t = LANDING_TRANSLATIONS[lang];
   const activeSteps =
@@ -132,11 +61,35 @@ export default function LandingPage() {
     setTimeout(() => setCopiedCode(false), 2200);
   }
 
-  const safetyIcons = [
-    { Icon: CheckCircleIcon, accent: 'bg-[#E6FBF0] text-[#059669]' },
-    { Icon: BellIcon, accent: 'bg-amber-50 text-amber-700' },
-    { Icon: TrackingIcon, accent: 'bg-[#F3E8FF] text-[#26043A]' },
-    { Icon: AutoRickshawIcon, accent: 'bg-[#E6FBF0] text-[#059669]' },
+  const safetyCardsMeta = [
+    {
+      Icon: CheckCircleIcon,
+      num: '01',
+      chip: 'ID Scan Proof',
+      dotCls: 'bg-[#16A34A]',
+      footer: 'Instant timestamp & GPS coordinates',
+    },
+    {
+      Icon: BellIcon,
+      num: '02',
+      chip: '02:00 → 00:00',
+      dotCls: 'bg-[#D97706]',
+      footer: 'Automated alert before arrival',
+    },
+    {
+      Icon: TrackingIcon,
+      num: '03',
+      chip: 'Active-Ride GPS',
+      dotCls: 'bg-[#26043A]',
+      footer: 'Live speed (km/h) · Zero idle tracking',
+    },
+    {
+      Icon: AutoRickshawIcon,
+      num: '04',
+      chip: 'Verified Roster',
+      dotCls: 'bg-[#16A34A]',
+      footer: 'AES-256 encrypted parent-driver link',
+    },
   ];
 
   return (
@@ -201,13 +154,6 @@ export default function LandingPage() {
                 </button>
               ))}
             </div>
-
-            <Link
-              href="/panel"
-              className="hidden min-h-[38px] items-center gap-1.5 rounded-full bg-[#26043A] px-4 py-2 text-xs font-bold text-white shadow-plum transition hover:-translate-y-0.5 hover:bg-[#380954] sm:inline-flex"
-            >
-              {t.nav.opsPanel}
-            </Link>
           </div>
         </div>
       </header>
@@ -262,17 +208,17 @@ export default function LandingPage() {
                 Just ₹29/month per child (₹0.97/day) — peace of mind on every morning pickup and afternoon drop with your trusted regular Auto Driver.
               </p>
               <div className="relative mt-7 flex flex-wrap items-center justify-center gap-3">
-                <a
-                  href="http://127.0.0.1:8081"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#00C853] px-7 py-3 text-xs font-extrabold text-white shadow-mint transition hover:-translate-y-0.5 hover:bg-[#10B981] sm:text-sm"
-                >
-                  Open Parent App →
-                </a>
+                <GooglePlayBadge
+                  href="https://play.google.com/store/apps/details?id=com.kidt.parent"
+                  appLabel={t.nav.parentApp}
+                />
+                <GooglePlayBadge
+                  href="https://play.google.com/store/apps/details?id=com.kidt.driver"
+                  appLabel={t.nav.driverApp}
+                />
                 <a
                   href="#pricing"
-                  className="inline-flex min-h-[46px] items-center justify-center rounded-full border border-white/25 bg-white/10 px-6 py-3 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20 sm:text-sm"
+                  className="inline-flex min-h-[52px] items-center justify-center rounded-xl border border-white/25 bg-white/10 px-6 py-3 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20 sm:text-sm"
                 >
                   See Pricing (₹29/mo)
                 </a>
@@ -483,27 +429,9 @@ export default function LandingPage() {
                   <h3 className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">
                     {t.setup.bannerTitle}
                   </h3>
-                  <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-purple-200 sm:text-sm">
+                  <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-purple-200 sm:text-sm">
                     {t.setup.bannerBody}
                   </p>
-                </div>
-                <div className="flex flex-col gap-2.5 sm:flex-row">
-                  <a
-                    href="http://127.0.0.1:8081"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#00C853] px-6 py-3 text-xs font-extrabold text-white shadow-mint transition hover:-translate-y-0.5 hover:bg-[#10B981]"
-                  >
-                    {t.setup.openParent}
-                  </a>
-                  <a
-                    href="http://127.0.0.1:8082"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3 text-xs font-extrabold text-white backdrop-blur transition hover:-translate-y-0.5 hover:bg-white/20"
-                  >
-                    {t.setup.openDriver}
-                  </a>
                 </div>
               </div>
             </div>
@@ -514,40 +442,63 @@ export default function LandingPage() {
       {/* Section 2: Safety & Transparency Pillars */}
       <section
         id="safety"
-        className="border-t border-[#E5E7EB] bg-[#F8F9FB] py-16 sm:py-24"
+        className="border-t border-[#E8E8E4] bg-[#F7F7F5] py-16 sm:py-24"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <ScrollReveal>
-            <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6FBF0] px-3.5 py-1 text-xs font-extrabold text-[#059669]">
-                {t.tagline}
-              </span>
-              <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#26043A] sm:text-4xl">
-                {t.safety.heading}
-              </h2>
-              <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
+            <div className="flex flex-col justify-between gap-4 border-b border-[#E8E8E4] pb-6 md:flex-row md:items-end">
+              <div className="max-w-2xl">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E8E8E4] bg-white px-3 py-1 text-[11px] font-semibold text-[#111315]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" />
+                  {t.tagline}
+                </span>
+                <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#111315] sm:text-4xl">
+                  {t.safety.heading}
+                </h2>
+              </div>
+              <p className="max-w-md text-sm leading-relaxed text-[#5C626B]">
                 {t.safety.subtext}
               </p>
             </div>
           </ScrollReveal>
 
-          <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-5">
             {t.safety.cards.map((card, idx) => {
-              const { Icon, accent } = safetyIcons[idx];
+              const meta = safetyCardsMeta[idx];
+              const Icon = meta.Icon;
               return (
-                <ScrollReveal key={card.title} delayMs={idx * 90}>
-                  <div className="group h-full rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-card transition-all duration-300 hover:-translate-y-2 hover:border-[#26043A]/20 hover:shadow-card-hover">
-                    <div
-                      className={`flex h-13 w-13 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-110 ${accent}`}
-                    >
-                      <Icon className="h-6 w-6" />
+                <ScrollReveal key={card.title} delayMs={idx * 75}>
+                  <div className="group flex h-full flex-col justify-between rounded-2xl border border-[#E8E8E4] bg-white p-6 transition hover:border-[#26043A]/35">
+                    <div>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E8E8E4] bg-[#F7F7F5] text-[#111315] transition group-hover:border-[#26043A]/20 group-hover:bg-[#F4EEF8] group-hover:text-[#26043A]">
+                            <Icon className="h-5 w-5" />
+                          </span>
+                          <span className="font-mono text-xs font-semibold text-[#8C939D] tabular-nums">
+                            {meta.num}
+                          </span>
+                        </div>
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E8E8E4] bg-[#F7F7F5] px-2.5 py-0.5 text-[11px] font-medium text-[#111315] tabular-nums">
+                          <span className={`h-1.5 w-1.5 rounded-full ${meta.dotCls}`} />
+                          {meta.chip}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-5 text-[17px] font-bold tracking-tight text-[#111315]">
+                        {card.title}
+                      </h3>
+                      <p className="mt-2 text-[13.5px] leading-relaxed text-[#5C626B]">
+                        {card.body}
+                      </p>
                     </div>
-                    <h3 className="mt-5 text-base font-extrabold text-[#26043A]">
-                      {card.title}
-                    </h3>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-[13px]">
-                      {card.body}
-                    </p>
+
+                    <div className="mt-5 flex items-center justify-between border-t border-[#E8E8E4] pt-3.5 text-[11.5px] font-medium text-[#5C626B]">
+                      <span>{meta.footer}</span>
+                      <span className="text-[#26043A] opacity-70 transition group-hover:translate-x-0.5 group-hover:opacity-100">
+                        Verified
+                      </span>
+                    </div>
                   </div>
                 </ScrollReveal>
               );
@@ -643,16 +594,11 @@ export default function LandingPage() {
                   </ul>
                 </div>
 
-                <div className="mt-8">
-                  <a
-                    href="http://127.0.0.1:8081"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#00C853] px-6 py-3.5 text-sm font-extrabold text-white shadow-mint transition hover:-translate-y-0.5 hover:bg-[#10B981]"
-                  >
-                    {t.pricing.subscribeCta} (₹{monthlyTotal}/mo) →
-                  </a>
-                  <p className="mt-3 text-center text-[11px] text-purple-200/85">
+                <div className="mt-8 border-t border-white/15 pt-4">
+                  <p className="text-center text-xs font-bold text-[#6EE7B7]">
+                    {childCount} {childCount === 1 ? 'child' : 'children'} · ₹{monthlyTotal}/month
+                  </p>
+                  <p className="mt-1.5 text-center text-[11px] text-purple-200/85">
                     {t.pricing.fareNote}
                   </p>
                 </div>
@@ -709,14 +655,6 @@ export default function LandingPage() {
                   <p className="mt-3 text-xs leading-relaxed text-slate-600 sm:text-[13px]">
                     {t.pricing.driverBody}
                   </p>
-                  <a
-                    href="http://127.0.0.1:8082"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-5 inline-flex min-h-[42px] w-full items-center justify-center rounded-full bg-[#26043A] px-5 py-2.5 text-xs font-extrabold text-white shadow-plum transition hover:bg-[#380954]"
-                  >
-                    {t.pricing.driverCta}
-                  </a>
                 </div>
 
                 {/* Payment Details & Methods Box */}
@@ -872,15 +810,6 @@ export default function LandingPage() {
                       </div>
                     </div>
 
-                    <a
-                      href="http://127.0.0.1:8081"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-5 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#26043A] py-3 text-xs font-bold text-white shadow-plum transition hover:bg-[#380954]"
-                    >
-                      {t.refer.cta}
-                      <ExternalLinkIcon className="h-3.5 w-3.5" />
-                    </a>
                   </div>
                 </div>
               </div>
@@ -981,48 +910,18 @@ export default function LandingPage() {
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#6EE7B7]">
                 {t.footer.apps}
               </h4>
-              <ul className="mt-4 space-y-2.5 text-xs font-medium text-purple-100/85">
-                <li>
-                  <a
-                    href="http://127.0.0.1:8081"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 transition hover:text-white"
-                  >
-                    {t.nav.parentApp} <ExternalLinkIcon className="h-3 w-3" />
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="http://127.0.0.1:8082"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 transition hover:text-white"
-                  >
-                    {t.nav.driverApp} <ExternalLinkIcon className="h-3 w-3" />
-                  </a>
-                </li>
-                <li>
-                  <Link href="/panel/admin" className="transition hover:text-white">
-                    Admin Panel
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/panel/support" className="transition hover:text-white">
-                    Support Panel
-                  </Link>
-                </li>
-                <li>
-                  <a
-                    href="http://localhost:4000/api/docs"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 transition hover:text-white"
-                  >
-                    API Swagger Docs <ExternalLinkIcon className="h-3 w-3" />
-                  </a>
-                </li>
-              </ul>
+              <div className="mt-4 flex flex-col gap-3">
+                <GooglePlayBadge
+                  href="https://play.google.com/store/apps/details?id=com.kidt.parent"
+                  appLabel={t.nav.parentApp}
+                  size="sm"
+                />
+                <GooglePlayBadge
+                  href="https://play.google.com/store/apps/details?id=com.kidt.driver"
+                  appLabel={t.nav.driverApp}
+                  size="sm"
+                />
+              </div>
             </div>
 
             {/* Policies & Legal */}
@@ -1032,40 +931,44 @@ export default function LandingPage() {
               </h4>
               <ul className="mt-4 space-y-2.5 text-xs font-medium text-purple-100/85">
                 <li>
-                  <button
-                    type="button"
-                    onClick={() => setActivePolicy('privacy')}
-                    className="text-left transition hover:text-white hover:underline"
+                  <Link
+                    href="/privacy-policy"
+                    className="transition hover:text-white hover:underline"
                   >
                     Privacy Policy
-                  </button>
+                  </Link>
                 </li>
                 <li>
-                  <button
-                    type="button"
-                    onClick={() => setActivePolicy('terms')}
-                    className="text-left transition hover:text-white hover:underline"
+                  <Link
+                    href="/payment-policy"
+                    className="transition hover:text-white hover:underline"
                   >
-                    Terms of Service
-                  </button>
+                    Payment Policy
+                  </Link>
                 </li>
                 <li>
-                  <button
-                    type="button"
-                    onClick={() => setActivePolicy('refund')}
-                    className="text-left transition hover:text-white hover:underline"
+                  <Link
+                    href="/refund-policy"
+                    className="transition hover:text-white hover:underline"
                   >
                     Refund &amp; Cancellation Policy
-                  </button>
+                  </Link>
                 </li>
                 <li>
-                  <button
-                    type="button"
-                    onClick={() => setActivePolicy('safety')}
-                    className="text-left transition hover:text-white hover:underline"
+                  <Link
+                    href="/terms"
+                    className="transition hover:text-white hover:underline"
+                  >
+                    Terms of Service
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/child-safety"
+                    className="transition hover:text-white hover:underline"
                   >
                     Child Safety &amp; Data Protection Policy
-                  </button>
+                  </Link>
                 </li>
               </ul>
             </div>
@@ -1079,107 +982,31 @@ export default function LandingPage() {
         </div>
       </footer>
 
-      {/* App-Style Opening Bottom Popup Banner */}
-      {showPromoBanner && !activePolicy && (
-        <div
-          role="region"
-          aria-label="Less than 1 rupee a day safety banner"
-          className="fixed inset-x-0 bottom-4 z-[90] flex justify-center px-3 sm:bottom-6 sm:px-6"
-        >
-          <div className="relative flex w-full max-w-2xl flex-col gap-3 rounded-3xl border-2 border-[#00C853]/50 bg-[#26043A] p-4 text-white shadow-2xl sm:flex-row sm:items-center sm:justify-between sm:p-5">
-            <button
-              type="button"
-              aria-label="Close banner"
-              onClick={() => setShowPromoBanner(false)}
-              className="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-xs font-bold text-white transition hover:bg-white/25 sm:static sm:order-3 sm:h-8 sm:w-8 sm:shrink-0"
-            >
-              ✕
-            </button>
-
-            <div className="flex items-start gap-3 pr-8 sm:items-center sm:pr-0">
-              <img
-                src="/kid-t-icon.png"
-                alt="Kid T"
-                className="h-11 w-11 shrink-0 rounded-2xl bg-white/10 object-contain p-1"
-              />
-              <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00C853] px-2.5 py-0.5 text-[10px] font-black tracking-wide text-white">
-                  LESS THAN ₹1 / DAY
-                </span>
-                <p className="mt-1 text-sm font-extrabold leading-snug text-white sm:text-[15px]">
-                  Less than ₹1 a day to monitor your child’s safety.
-                </p>
-                <p className="mt-0.5 text-[11px] text-purple-200">
-                  ₹29/month per child · Live GPS, 2-min countdown &amp; Student ID scan alerts.
-                </p>
-              </div>
-            </div>
-
-            <a
-              href="#parent-safety-services"
-              onClick={() => setShowPromoBanner(false)}
-              className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-full bg-[#FACC15] px-5 py-2 text-xs font-extrabold text-[#26043A] shadow-sm transition hover:bg-[#FDE047] sm:order-2"
-            >
-              View Features →
-            </a>
-          </div>
-        </div>
-      )}
-
-      {/* Clean Interactive Policy Modal */}
-      {activePolicy && (
+      {/* Full-Screen Blurred Quick Message Overlay (No Card · Big Black Text · Auto-Close in 3s) */}
+      {showPromoBanner && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={POLICY_CONTENT[activePolicy].title}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#26043A]/65 p-4 backdrop-blur-sm"
-          onClick={() => setActivePolicy(null)}
+          aria-label="1 rupee per day, track your child's safety"
+          className="fixed inset-0 z-[95] flex items-center justify-center bg-white/75 p-6 backdrop-blur-xl"
+          onClick={() => setShowPromoBanner(false)}
         >
-          <div
-            className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-2xl sm:p-8"
-            onClick={(e) => e.stopPropagation()}
+          <button
+            type="button"
+            aria-label="Close message"
+            onClick={() => setShowPromoBanner(false)}
+            className="fixed top-6 right-6 inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/10 text-lg font-bold text-black transition hover:bg-black/20"
           >
-            <div className="flex items-start justify-between gap-4 border-b border-[#E5E7EB] pb-4">
-              <div>
-                <span className="inline-flex rounded-full bg-[#E6FBF0] px-3 py-0.5 text-[11px] font-bold text-[#059669]">
-                  {POLICY_CONTENT[activePolicy].updated}
-                </span>
-                <h3 className="mt-2 text-xl font-extrabold text-[#26043A]">
-                  {POLICY_CONTENT[activePolicy].title}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActivePolicy(null)}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F3E8FF] text-sm font-extrabold text-[#26043A] transition hover:bg-[#26043A] hover:text-white"
-              >
-                ✕
-              </button>
-            </div>
+            ✕
+          </button>
 
-            <div className="mt-5 space-y-5">
-              {POLICY_CONTENT[activePolicy].sections.map((sec) => (
-                <div key={sec.heading}>
-                  <h4 className="text-sm font-extrabold text-[#26043A]">
-                    {sec.heading}
-                  </h4>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
-                    {sec.body}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-7 flex justify-end border-t border-[#E5E7EB] pt-4">
-              <button
-                type="button"
-                onClick={() => setActivePolicy(null)}
-                className="rounded-full bg-[#26043A] px-6 py-2.5 text-xs font-extrabold text-white shadow-plum transition hover:bg-[#380954]"
-              >
-                Close Policy
-              </button>
-            </div>
-          </div>
+          <p className="max-w-4xl text-center text-4xl font-black tracking-tight text-black sm:text-6xl lg:text-7xl lg:leading-[1.15]">
+            ₹1 per day, track your child’s{' '}
+            <span className="inline-block rounded-2xl bg-[#00C853] px-4 py-1 text-black">
+              safety
+            </span>
+            .
+          </p>
         </div>
       )}
     </div>

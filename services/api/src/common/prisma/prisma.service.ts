@@ -1,7 +1,7 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { CryptoService } from '../crypto/crypto.service';
-import { createInMemoryDemoStore } from './in-memory-demo.store';
+import { createInMemoryDemoStore } from '../demo-store';
 
 @Injectable()
 export class PrismaService

@@ -1,11 +1,61 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { AuthenticatedPrincipal } from '@kid-t/shared';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import { RegisterDeviceTokenDto } from './dto/notification.dto';
+import { AuditService } from '../audit/audit.service';
+import {
+  type CampaignAudience,
+  type CampaignSegment,
+  CreatePushCampaignDto,
+  EstimateCampaignAudienceDto,
+  RegisterDeviceTokenDto,
+} from './dto/notification.dto';
+
+export interface PushCampaignRecord {
+  id: string;
+  organizationId: string;
+  name: string;
+  audience: CampaignAudience;
+  segment: CampaignSegment;
+  zone: string | null;
+  routeId: string | null;
+  title: string;
+  body: string;
+  priority: 'NORMAL' | 'HIGH';
+  deepLink: string;
+  status: 'DRAFT' | 'SCHEDULED' | 'SENT' | 'CANCELLED';
+  scheduledAt: string | null;
+  sentAt: string | null;
+  recipientCount: number;
+  deliveredCount: number;
+  createdByUserId: string;
+  createdAt: string;
+  updatedAt: string;
+}
 
 @Injectable()
 export class NotificationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly campaignsStore = new Map<string, PushCampaignRecord[]>();
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly audit?: AuditService,
+  ) {}
+
+  private getOrgCampaigns(organizationId: string): PushCampaignRecord[] {
+    let list = this.campaignsStore.get(organizationId);
+    if (!list) {
+      list = [];
+      this.campaignsStore.set(organizationId, list);
+    }
+    return list;
+  }
 
   async registerDevice(
     principal: AuthenticatedPrincipal,
@@ -104,5 +154,496 @@ export class NotificationsService {
         body: template.body,
       },
     });
+  }
+
+  /**
+   * Resolves target user IDs matching the campaign audience and segment filters.
+   */
+  private async resolveCampaignRecipients(
+    organizationId: string,
+    filter: EstimateCampaignAudienceDto,
+  ): Promise<{
+    userIds: string[];
+    deviceCount: number;
+    sampleNames: string[];
+  }> {
+    const segment = filter.segment ?? 'ALL';
+    const userNameMap = new Map<string, string>();
+    const targetIds = new Set<string>();
+
+    const includeParents =
+      filter.audience === 'PARENTS' || filter.audience === 'BOTH';
+    const includeDrivers =
+      filter.audience === 'DRIVERS' || filter.audience === 'BOTH';
+
+    if (includeParents && this.prisma.organizationMembership?.findMany) {
+      const parentMembers = await this.prisma.organizationMembership.findMany({
+        where: {
+          organizationId,
+          role: 'GUARDIAN',
+          status: 'ACTIVE',
+        },
+        include: { user: true },
+      });
+
+      const allParentIds = new Set<string>();
+      for (const m of parentMembers as any[]) {
+        if (!m.user?.id) continue;
+        allParentIds.add(m.user.id);
+        userNameMap.set(m.user.id, m.user.displayName ?? 'Parent');
+      }
+
+      if (segment === 'ALL') {
+        allParentIds.forEach((id) => targetIds.add(id));
+      } else if (
+        segment === 'ACTIVE_SUBSCRIPTION' ||
+        segment === 'PAYMENT_REQUIRED'
+      ) {
+        const subs = this.prisma.parentSubscription?.findMany
+          ? await this.prisma.parentSubscription.findMany({
+              where: { organizationId },
+            })
+          : [];
+        const nowMs = Date.now();
+        const activeParentIds = new Set<string>();
+        for (const s of subs as any[]) {
+          if (
+            s.status === 'ACTIVE' &&
+            s.expiresAt &&
+            new Date(s.expiresAt).getTime() > nowMs
+          ) {
+            activeParentIds.add(s.parentUserId);
+          }
+        }
+        for (const pid of allParentIds) {
+          if (segment === 'ACTIVE_SUBSCRIPTION' && activeParentIds.has(pid)) {
+            targetIds.add(pid);
+          } else if (
+            segment === 'PAYMENT_REQUIRED' &&
+            !activeParentIds.has(pid)
+          ) {
+            targetIds.add(pid);
+          }
+        }
+      } else if (segment === 'BY_ZONE') {
+        const zoneNeedle = (filter.zone ?? '').trim().toLowerCase();
+        const children = this.prisma.child?.findMany
+          ? await this.prisma.child.findMany({
+              where: { organizationId, isActive: true },
+              include: { guardianLinks: { where: { status: 'VERIFIED' } } },
+            })
+          : [];
+        for (const c of children as any[]) {
+          const z = (c.gradeOrGroup ?? 'Unassigned').toLowerCase();
+          if (zoneNeedle && z !== zoneNeedle) continue;
+          for (const link of c.guardianLinks ?? []) {
+            if (allParentIds.has(link.guardianUserId)) {
+              targetIds.add(link.guardianUserId);
+            }
+          }
+        }
+      } else {
+        allParentIds.forEach((id) => targetIds.add(id));
+      }
+    }
+
+    if (includeDrivers && this.prisma.driver?.findMany) {
+      const driverProfiles = await this.prisma.driver.findMany({
+        where: { organizationId, isActive: true },
+        include: { user: true },
+      });
+
+      const activeJourneyDriverIds = new Set<string>();
+      if (segment === 'ACTIVE_ON_ROUTE' && this.prisma.journey?.findMany) {
+        const activeJourneys = await this.prisma.journey.findMany({
+          where: { organizationId, status: 'ACTIVE' },
+        });
+        for (const j of activeJourneys as any[]) {
+          if (j.driverId) activeJourneyDriverIds.add(j.driverId);
+        }
+      }
+
+      for (const d of driverProfiles as any[]) {
+        if (!d.userId) continue;
+        userNameMap.set(d.userId, d.user?.displayName ?? 'Auto Driver');
+        if (segment === 'APPROVED_ONLY' && d.verificationStatus !== 'APPROVED') {
+          continue;
+        }
+        if (
+          segment === 'PENDING_VERIFICATION' &&
+          d.verificationStatus !== 'PENDING'
+        ) {
+          continue;
+        }
+        if (
+          segment === 'ACTIVE_ON_ROUTE' &&
+          !activeJourneyDriverIds.has(d.id)
+        ) {
+          continue;
+        }
+        targetIds.add(d.userId);
+      }
+    }
+
+    // Optional route filter narrows to drivers/parents associated with that route's journeys
+    if (filter.routeId && this.prisma.journey?.findMany) {
+      const routeJourneys = await this.prisma.journey.findMany({
+        where: { organizationId, routeId: filter.routeId },
+        include: { driver: true, passengers: true },
+      });
+      const routeUserIds = new Set<string>();
+      const childIdsOnRoute = new Set<string>();
+      for (const j of routeJourneys as any[]) {
+        if (j.driver?.userId) routeUserIds.add(j.driver.userId);
+        for (const p of j.passengers ?? []) {
+          childIdsOnRoute.add(p.childId);
+        }
+      }
+      if (childIdsOnRoute.size > 0 && this.prisma.guardianChild?.findMany) {
+        const links = await this.prisma.guardianChild.findMany({
+          where: {
+            organizationId,
+            childId: { in: Array.from(childIdsOnRoute) },
+            status: 'VERIFIED',
+          },
+        });
+        for (const l of links as any[]) {
+          routeUserIds.add(l.guardianUserId);
+        }
+      }
+      for (const uid of Array.from(targetIds)) {
+        if (!routeUserIds.has(uid)) {
+          targetIds.delete(uid);
+        }
+      }
+    }
+
+    const userIds = Array.from(targetIds);
+    let deviceCount = 0;
+    if (userIds.length > 0 && this.prisma.deviceToken?.findMany) {
+      const tokens = await this.prisma.deviceToken.findMany({
+        where: {
+          organizationId,
+          userId: { in: userIds },
+          isActive: true,
+        },
+      });
+      deviceCount = tokens.length;
+    }
+
+    return {
+      userIds,
+      deviceCount,
+      sampleNames: userIds
+        .slice(0, 5)
+        .map((id) => userNameMap.get(id) ?? 'User'),
+    };
+  }
+
+  private async dispatchCampaignToRecipients(
+    principal: AuthenticatedPrincipal,
+    campaign: PushCampaignRecord,
+    ipAddress?: string,
+  ): Promise<PushCampaignRecord> {
+    const resolved = await this.resolveCampaignRecipients(
+      principal.organizationId,
+      {
+        audience: campaign.audience,
+        segment: campaign.segment,
+        zone: campaign.zone ?? undefined,
+        routeId: campaign.routeId ?? undefined,
+      },
+    );
+
+    let delivered = 0;
+    for (const userId of resolved.userIds) {
+      await this.prisma.notification.create({
+        data: {
+          organizationId: principal.organizationId,
+          userId,
+          eventType: `CAMPAIGN_${campaign.audience}`,
+          title: campaign.title,
+          body: campaign.body,
+        },
+      });
+      delivered += 1;
+    }
+
+    const nowIso = new Date().toISOString();
+    campaign.status = 'SENT';
+    campaign.sentAt = nowIso;
+    campaign.recipientCount = resolved.userIds.length;
+    campaign.deliveredCount = delivered;
+    campaign.updatedAt = nowIso;
+
+    if (this.audit) {
+      await this.audit.record({
+        organizationId: principal.organizationId,
+        actorUserId: principal.userId,
+        actorRole: principal.role,
+        action: 'admin.campaign.sent',
+        resourceType: 'PushCampaign',
+        resourceId: campaign.id,
+        outcome: 'SUCCESS',
+        ipAddress,
+        metadata: {
+          name: campaign.name,
+          audience: campaign.audience,
+          segment: campaign.segment,
+          recipientCount: campaign.recipientCount,
+          deliveredCount: campaign.deliveredCount,
+        },
+      });
+    }
+
+    return campaign;
+  }
+
+  async estimateAdminCampaignAudience(
+    principal: AuthenticatedPrincipal,
+    dto: EstimateCampaignAudienceDto,
+  ) {
+    const resolved = await this.resolveCampaignRecipients(
+      principal.organizationId,
+      dto,
+    );
+    return {
+      recipientCount: resolved.userIds.length,
+      registeredDeviceCount: resolved.deviceCount,
+      sampleRecipients: resolved.sampleNames,
+    };
+  }
+
+  async listAdminCampaigns(principal: AuthenticatedPrincipal) {
+    const list = this.getOrgCampaigns(principal.organizationId);
+    const nowMs = Date.now();
+
+    // Auto-dispatch any due scheduled campaigns
+    for (const c of list) {
+      if (
+        c.status === 'SCHEDULED' &&
+        c.scheduledAt &&
+        new Date(c.scheduledAt).getTime() <= nowMs
+      ) {
+        await this.dispatchCampaignToRecipients(principal, c);
+      }
+    }
+
+    const [parentCount, driverCount, devices, children, routes] =
+      await Promise.all([
+        this.prisma.organizationMembership?.findMany
+          ? this.prisma.organizationMembership
+              .findMany({
+                where: {
+                  organizationId: principal.organizationId,
+                  role: 'GUARDIAN',
+                  status: 'ACTIVE',
+                },
+              })
+              .then((r: any[]) => r.length)
+          : Promise.resolve(0),
+        this.prisma.driver?.findMany
+          ? this.prisma.driver
+              .findMany({
+                where: {
+                  organizationId: principal.organizationId,
+                  isActive: true,
+                },
+              })
+              .then((r: any[]) => r.length)
+          : Promise.resolve(0),
+        this.prisma.deviceToken?.findMany
+          ? this.prisma.deviceToken.findMany({
+              where: {
+                organizationId: principal.organizationId,
+                isActive: true,
+              },
+            })
+          : Promise.resolve([]),
+        this.prisma.child?.findMany
+          ? this.prisma.child.findMany({
+              where: {
+                organizationId: principal.organizationId,
+                isActive: true,
+              },
+            })
+          : Promise.resolve([]),
+        this.prisma.route?.findMany
+          ? this.prisma.route.findMany({
+              where: {
+                organizationId: principal.organizationId,
+                isActive: true,
+              },
+            })
+          : Promise.resolve([]),
+      ]);
+
+    const zones = Array.from(
+      new Set(
+        (children as any[])
+          .map((c) => c.gradeOrGroup)
+          .filter((z): z is string => Boolean(z && z.trim())),
+      ),
+    ).sort();
+
+    const sorted = list
+      .slice()
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+    return {
+      summary: {
+        totalCampaigns: sorted.length,
+        sentCount: sorted.filter((c) => c.status === 'SENT').length,
+        scheduledCount: sorted.filter((c) => c.status === 'SCHEDULED').length,
+        draftCount: sorted.filter((c) => c.status === 'DRAFT').length,
+        totalNotificationsDelivered: sorted.reduce(
+          (sum, c) => sum + c.deliveredCount,
+          0,
+        ),
+        registeredDevicesCount: (devices as any[]).length,
+        parentAudienceCount: parentCount,
+        driverAudienceCount: driverCount,
+      },
+      filterOptions: {
+        zones,
+        routes: (routes as any[]).map((r) => ({
+          id: r.id,
+          code: r.code,
+          name: r.name,
+        })),
+      },
+      campaigns: sorted,
+    };
+  }
+
+  async createAdminCampaign(
+    principal: AuthenticatedPrincipal,
+    dto: CreatePushCampaignDto,
+    ipAddress?: string,
+  ) {
+    const mode = dto.deliveryMode ?? 'SEND_NOW';
+    if (mode === 'SCHEDULE') {
+      if (!dto.scheduledAt) {
+        throw new BadRequestException(
+          'scheduledAt is required when deliveryMode is SCHEDULE.',
+        );
+      }
+      if (new Date(dto.scheduledAt).getTime() <= Date.now()) {
+        throw new BadRequestException(
+          'scheduledAt must be a future date and time.',
+        );
+      }
+    }
+
+    const estimate = await this.resolveCampaignRecipients(
+      principal.organizationId,
+      dto,
+    );
+
+    const nowIso = new Date().toISOString();
+    const record: PushCampaignRecord = {
+      id: randomUUID(),
+      organizationId: principal.organizationId,
+      name: dto.name.trim(),
+      audience: dto.audience,
+      segment: dto.segment ?? 'ALL',
+      zone: dto.zone?.trim() || null,
+      routeId: dto.routeId?.trim() || null,
+      title: dto.title.trim(),
+      body: dto.body.trim(),
+      priority: dto.priority ?? 'NORMAL',
+      deepLink: dto.deepLink?.trim() || 'home',
+      status: mode === 'SCHEDULE' ? 'SCHEDULED' : 'DRAFT',
+      scheduledAt: mode === 'SCHEDULE' ? (dto.scheduledAt ?? null) : null,
+      sentAt: null,
+      recipientCount: estimate.userIds.length,
+      deliveredCount: 0,
+      createdByUserId: principal.userId,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    this.getOrgCampaigns(principal.organizationId).unshift(record);
+
+    if (mode === 'SEND_NOW') {
+      return this.dispatchCampaignToRecipients(principal, record, ipAddress);
+    }
+
+    if (this.audit) {
+      await this.audit.record({
+        organizationId: principal.organizationId,
+        actorUserId: principal.userId,
+        actorRole: principal.role,
+        action:
+          mode === 'SCHEDULE'
+            ? 'admin.campaign.scheduled'
+            : 'admin.campaign.draft_created',
+        resourceType: 'PushCampaign',
+        resourceId: record.id,
+        outcome: 'SUCCESS',
+        ipAddress,
+        metadata: {
+          name: record.name,
+          audience: record.audience,
+          scheduledAt: record.scheduledAt,
+          estimatedRecipients: record.recipientCount,
+        },
+      });
+    }
+
+    return record;
+  }
+
+  async sendAdminCampaignNow(
+    principal: AuthenticatedPrincipal,
+    campaignId: string,
+    ipAddress?: string,
+  ) {
+    const campaign = this.getOrgCampaigns(principal.organizationId).find(
+      (c) => c.id === campaignId,
+    );
+    if (!campaign) {
+      throw new NotFoundException('Push campaign not found.');
+    }
+    if (campaign.status === 'SENT') {
+      throw new BadRequestException('Campaign has already been sent.');
+    }
+    if (campaign.status === 'CANCELLED') {
+      throw new BadRequestException('Cancelled campaign cannot be sent.');
+    }
+    return this.dispatchCampaignToRecipients(principal, campaign, ipAddress);
+  }
+
+  async cancelAdminCampaign(
+    principal: AuthenticatedPrincipal,
+    campaignId: string,
+    ipAddress?: string,
+  ) {
+    const campaign = this.getOrgCampaigns(principal.organizationId).find(
+      (c) => c.id === campaignId,
+    );
+    if (!campaign) {
+      throw new NotFoundException('Push campaign not found.');
+    }
+    if (campaign.status === 'SENT') {
+      throw new BadRequestException('Sent campaign cannot be cancelled.');
+    }
+    campaign.status = 'CANCELLED';
+    campaign.updatedAt = new Date().toISOString();
+
+    if (this.audit) {
+      await this.audit.record({
+        organizationId: principal.organizationId,
+        actorUserId: principal.userId,
+        actorRole: principal.role,
+        action: 'admin.campaign.cancelled',
+        resourceType: 'PushCampaign',
+        resourceId: campaign.id,
+        outcome: 'SUCCESS',
+        ipAddress,
+      });
+    }
+
+    return campaign;
   }
 }

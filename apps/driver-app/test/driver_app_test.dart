@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:kid_t_driver_app/main.dart';
-import 'package:kid_t_driver_app/models/driver_models.dart';
-import 'package:kid_t_driver_app/services/route_location_service.dart';
-import 'package:kid_t_driver_app/services/route_notification_service.dart';
-import 'package:kid_t_driver_app/services/student_status_service.dart';
-import 'package:kid_t_driver_app/widgets/driver_home_screen.dart';
-import 'package:kid_t_driver_app/widgets/driver_trip_history_screen.dart';
+import 'package:kid_t_driver_app/app/driver_app.dart';
+import 'package:kid_t_driver_app/core/models/driver_models.dart';
+import 'package:kid_t_driver_app/core/services/route_location_service.dart';
+import 'package:kid_t_driver_app/core/services/route_notification_service.dart';
+import 'package:kid_t_driver_app/core/services/student_status_service.dart';
+import 'package:kid_t_driver_app/features/home/driver_home_screen.dart';
+import 'package:kid_t_driver_app/features/trip_history/driver_trip_history_screen.dart';
 import 'package:kid_t_flutter_kit/kid_t_flutter_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -87,9 +87,17 @@ void main() {
 
     // Never logs out on refresh — goes straight to Home (no login screen!)
     expect(find.text('Auto Driver Sign In / Sign Up'), findsNothing);
-    // Home order: 1. Start Ride, 2. Stats Row, 3. Rich Referral Card, 4. New Child Requests
+    // Home order: Route-First Start Ride Hero above the fold, Quick Access Row, Today's Trips, Static Promotion Card
+    expect(find.byKey(const Key('card_driver_route_first_hero')), findsOneWidget);
     expect(find.byKey(const Key('btn_start_ride')), findsOneWidget);
-    expect(find.text('Total Stops'), findsOneWidget);
+    expect(find.byKey(const Key('qa_child_list')), findsOneWidget);
+    expect(find.text('Total Stops'), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('card_referral_rich')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.byKey(const Key('card_referral_rich')), findsOneWidget);
 
     await tester.scrollUntilVisible(
@@ -553,7 +561,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Open Ride tab
-    await tester.tap(find.text('Ride'));
+    await tester.tap(find.byKey(const Key('nav_tab_1')));
     await tester.pumpAndSettle();
 
     // Should show Trip History header, Calendar controls, and trip cards (table hidden until tapped)
@@ -590,5 +598,54 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Record Created Location (Pick-up)'), findsOneWidget);
     expect(find.textContaining('12.97185, 77.59482'), findsWidgets);
+  });
+
+  testWidgets(
+      'Quick access Child tile opens Assigned Children screen with child, parent, route & stop',
+      (tester) async {
+    final routes = buildDefaultDriverRoutes();
+    await tester.pumpWidget(
+      KidTLanguageScope(
+        controller: KidTLanguageController(KidTLang.en),
+        child: MaterialApp(
+          home: Scaffold(
+            body: DriverHomeTab(
+              driverName: 'Ramesh Kumar',
+              autoRegistration: 'KA-01-AT-4821',
+              notificationCount: 1,
+              onDuty: true,
+              onToggleDuty: (_) {},
+              onOpenAlerts: () {},
+              onOpenProfile: () {},
+              onOpenReferrals: () {},
+              demoMode: true,
+              routes: routes,
+              activeRouteId: null,
+              activeDirection: RideDirection.pickup,
+              onStartRoute: (_, __) {},
+              onEndRoute: () {},
+              onToggleStudentStatus: (_, __, ___) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Total Routes / Kids / Stops section is removed; Child quick action is present
+    expect(find.text('Total Routes'), findsNothing);
+    expect(find.byKey(const Key('qa_child_list')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('qa_child_list')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Assigned Children'), findsOneWidget);
+    final firstRoute = routes.first;
+    final firstStop = firstRoute.stops.first;
+    final firstStudent = firstStop.students.first;
+    expect(find.text(firstStudent.childName), findsOneWidget);
+    expect(find.text('Parent: ${firstStudent.parentName}'), findsOneWidget);
+    expect(find.text('Route: ${firstRoute.name}'), findsWidgets);
+    expect(find.text('Stop: ${firstStop.name}'), findsWidgets);
   });
 }

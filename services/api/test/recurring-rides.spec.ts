@@ -1,11 +1,11 @@
 import { ForbiddenException } from '@nestjs/common';
 import { LocationFreshness } from '@kid-t/shared';
 import { CryptoService } from '../src/common/crypto/crypto.service';
-import { createInMemoryDemoStore } from '../src/common/prisma/in-memory-demo.store';
+import { createInMemoryDemoStore } from '../src/common/demo-store';
 import { AuditService } from '../src/modules/audit/audit.service';
 import { AuthService } from '../src/modules/auth/auth.service';
 import { NotificationsService } from '../src/modules/notifications/notifications.service';
-import { RecurringRidesService } from '../src/modules/recurring/recurring-rides.service';
+import { RecurringRidesService } from '../src/modules/recurring-rides';
 
 describe('RecurringRidesService (One-Time Setup -> Daily Auto Ride + ID Card Scan + Speed)', () => {
   it('completes one-time driver mobile link, stop assignment, 2-min countdown, ID card scan, and speed tracking', async () => {

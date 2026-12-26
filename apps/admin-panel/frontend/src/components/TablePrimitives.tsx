@@ -4,13 +4,11 @@ import React from 'react';
 import { SearchIcon } from './Icons';
 
 const AVATAR_PALETTES = [
-  'bg-sky-100 text-sky-700 ring-sky-200/70',
-  'bg-emerald-100 text-emerald-700 ring-emerald-200/70',
-  'bg-amber-100 text-amber-700 ring-amber-200/70',
-  'bg-violet-100 text-violet-700 ring-violet-200/70',
-  'bg-rose-100 text-rose-700 ring-rose-200/70',
-  'bg-teal-100 text-teal-700 ring-teal-200/70',
-  'bg-indigo-100 text-indigo-700 ring-indigo-200/70',
+  'bg-[#F4EEF8] text-[#26043A] ring-[#E8E8E4]',
+  'bg-emerald-50 text-[#15803D] ring-emerald-200/80',
+  'bg-amber-50 text-[#B45309] ring-amber-200/80',
+  'bg-sky-50 text-sky-700 ring-sky-200/80',
+  'bg-[#F1F1EE] text-[#111315] ring-[#E8E8E4]',
 ];
 
 function getInitials(name: string): string {
@@ -38,14 +36,14 @@ export function AvatarBadge({
   const palette = AVATAR_PALETTES[getPaletteIndex(name)];
   const dims =
     size === 'xs'
-      ? 'h-7 w-7 text-[10px]'
+      ? 'h-6 w-6 text-[10px]'
       : size === 'md'
         ? 'h-9 w-9 text-xs'
-        : 'h-8 w-8 text-[11px]';
+        : 'h-7 w-7 text-[11px]';
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold ring-1 ${dims} ${palette}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold ring-1 ring-inset ${dims} ${palette}`}
     >
       {getInitials(name)}
     </span>
@@ -63,7 +61,10 @@ export function StatusBadge({ value }: { value: string }) {
     upper === 'RESOLVED' ||
     upper === 'SUBSCRIBED' ||
     upper === 'LIVE' ||
-    upper === 'SUCCESS';
+    upper === 'SUCCESS' ||
+    upper === 'HEALTHY';
+  const isLivePulse =
+    upper === 'LIVE' || upper === 'ON ROUTE' || upper === 'ACTIVE';
   const isCompleted = upper === 'COMPLETED' || upper === 'CLOSED';
   const isWarning =
     upper === 'PENDING' ||
@@ -74,19 +75,36 @@ export function StatusBadge({ value }: { value: string }) {
     upper === 'IN_PROGRESS' ||
     upper === 'WAITING_ON_USER' ||
     upper === 'WAITING_FOR_SUBSCRIPTION' ||
+    upper === 'ACTION_REQUIRED' ||
+    upper === 'ATTENTION_REQUIRED' ||
+    upper === 'WARNING' ||
     upper === 'STALE' ||
     upper === 'HIGH';
-  const isNeutral = upper === 'NORMAL' || upper === 'LOW' || upper === 'UNAVAILABLE';
+  const isNeutral =
+    upper === 'NORMAL' ||
+    upper === 'LOW' ||
+    upper === 'UNAVAILABLE' ||
+    upper === 'DRAFT';
 
-  const cls = isPositive
-    ? 'bg-[#E6FBF0] text-[#059669] border-[#00C853]/30'
+  const containerCls = isPositive
+    ? 'border-emerald-200/80 bg-emerald-50/60 text-[#15803D]'
     : isCompleted
-      ? 'bg-[#F3E8FF] text-[#26043A] border-[#A855F7]/30'
+      ? 'border-[#26043A]/15 bg-[#F4EEF8] text-[#26043A]'
       : isWarning
-        ? 'bg-amber-50 text-amber-700 border-amber-200/80'
+        ? 'border-amber-200/80 bg-amber-50/60 text-[#B45309]'
         : isNeutral
-          ? 'bg-slate-100 text-slate-700 border-slate-200'
-          : 'bg-rose-50 text-rose-700 border-rose-200/80';
+          ? 'border-[#E8E8E4] bg-[#F7F7F5] text-[#5C626B]'
+          : 'border-rose-200/80 bg-rose-50/60 text-[#B91C1C]';
+
+  const dotCls = isPositive
+    ? 'bg-[#16A34A]'
+    : isCompleted
+      ? 'bg-[#26043A]'
+      : isWarning
+        ? 'bg-[#D97706]'
+        : isNeutral
+          ? 'bg-[#8C939D]'
+          : 'bg-[#DC2626]';
 
   const formatted = value
     .toLowerCase()
@@ -95,9 +113,17 @@ export function StatusBadge({ value }: { value: string }) {
 
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-tight ${cls}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-tight tabular-nums ${containerCls}`}
     >
-      {formatted}
+      <span className="relative flex h-1.5 w-1.5 shrink-0">
+        {isLivePulse && (
+          <span
+            className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${dotCls}`}
+          />
+        )}
+        <span className={`relative inline-flex h-1.5 w-1.5 rounded-full ${dotCls}`} />
+      </span>
+      <span>{formatted}</span>
     </span>
   );
 }
@@ -121,14 +147,14 @@ export function TableFilterBar({
   searchPlaceholder?: string;
 }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2.5">
+    <div className="mb-4 flex flex-wrap items-center gap-2">
       {filters.map((f) => (
         <div key={f.label} className="relative">
           <select
             aria-label={f.label}
             value={f.value}
             onChange={(e) => f.onChange(e.target.value)}
-            className="h-9 cursor-pointer appearance-none rounded-full border border-[#E5E7EB] bg-white pl-3.5 pr-8 text-xs font-medium text-slate-700 shadow-2xs transition hover:border-slate-300 focus:border-[#26043A] focus:outline-none"
+            className="h-9 cursor-pointer appearance-none rounded-lg border border-[#E8E8E4] bg-white pl-3 pr-8 text-xs font-medium text-[#111315] transition hover:border-[#D4D4CE] focus:border-[#26043A] focus:outline-none"
           >
             {f.options.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -136,20 +162,20 @@ export function TableFilterBar({
               </option>
             ))}
           </select>
-          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">
+          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-[#8C939D]">
             ▾
           </span>
         </div>
       ))}
 
-      <div className="relative min-w-[220px] flex-1 max-w-sm">
-        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+      <div className="relative min-w-[220px] max-w-sm flex-1">
+        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8C939D]" />
         <input
           type="text"
           value={searchValue}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={searchPlaceholder}
-          className="h-9 w-full rounded-full border border-[#E5E7EB] bg-slate-50/70 pl-8 pr-3.5 text-xs text-slate-800 placeholder:text-slate-400 transition focus:border-[#26043A] focus:bg-white focus:outline-none"
+          className="h-9 w-full rounded-lg border border-[#E8E8E4] bg-[#F7F7F5]/60 pl-8 pr-3 text-xs text-[#111315] placeholder:text-[#8C939D] transition focus:border-[#26043A] focus:bg-white focus:outline-none"
         />
       </div>
     </div>
@@ -172,27 +198,38 @@ export function TablePaginationFooter({
   const startIdx = totalItems === 0 ? 0 : (safePage - 1) * pageSize + 1;
   const endIdx = Math.min(totalItems, safePage * pageSize);
 
-  const pageNumbers = Array.from(
-    { length: Math.min(totalPages, 5) },
-    (_, i) => i + 1,
-  );
+  const windowStart = Math.max(1, Math.min(safePage - 2, totalPages - 4));
+  const windowEnd = Math.min(totalPages, windowStart + 4);
+  const pageNumbers: number[] = [];
+  for (let p = windowStart; p <= windowEnd; p += 1) {
+    pageNumbers.push(p);
+  }
 
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs text-slate-500">
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E8E4] pt-3.5 text-xs text-[#5C626B] tabular-nums">
       <span>
         Showing{' '}
-        <strong className="font-semibold text-slate-700">
+        <strong className="font-semibold text-[#111315]">
           {startIdx}–{endIdx}
         </strong>{' '}
-        of <strong className="font-semibold text-slate-700">{totalItems}</strong>
+        of <strong className="font-semibold text-[#111315]">{totalItems}</strong>
       </span>
 
       <div className="flex items-center gap-1">
         <button
           type="button"
           disabled={safePage <= 1}
+          onClick={() => onPageChange(1)}
+          className="flex h-7 px-2 items-center justify-center rounded-md border border-[#E8E8E4] bg-white text-[11px] font-medium text-[#5C626B] transition hover:bg-[#F7F7F5] hover:text-[#111315] disabled:cursor-not-allowed disabled:opacity-40"
+          aria-label="First page"
+        >
+          «
+        </button>
+        <button
+          type="button"
+          disabled={safePage <= 1}
           onClick={() => onPageChange(Math.max(1, safePage - 1))}
-          className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex h-7 w-7 items-center justify-center rounded-md border border-[#E8E8E4] bg-white text-[#5C626B] transition hover:bg-[#F7F7F5] hover:text-[#111315] disabled:cursor-not-allowed disabled:opacity-40"
           aria-label="Previous page"
         >
           ‹
@@ -202,10 +239,10 @@ export function TablePaginationFooter({
             key={num}
             type="button"
             onClick={() => onPageChange(num)}
-            className={`flex h-7 min-w-[28px] items-center justify-center rounded-full px-2 text-xs font-semibold transition ${
+            className={`flex h-7 min-w-[28px] items-center justify-center rounded-md px-2 text-xs font-semibold transition ${
               num === safePage
-                ? 'bg-[#26043A] text-white shadow-sm'
-                : 'border border-transparent text-slate-600 hover:bg-slate-100'
+                ? 'bg-[#26043A] text-white'
+                : 'border border-transparent text-[#5C626B] hover:bg-[#F7F7F5] hover:text-[#111315]'
             }`}
           >
             {num}
@@ -215,10 +252,19 @@ export function TablePaginationFooter({
           type="button"
           disabled={safePage >= totalPages}
           onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
-          className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex h-7 w-7 items-center justify-center rounded-md border border-[#E8E8E4] bg-white text-[#5C626B] transition hover:bg-[#F7F7F5] hover:text-[#111315] disabled:cursor-not-allowed disabled:opacity-40"
           aria-label="Next page"
         >
           ›
+        </button>
+        <button
+          type="button"
+          disabled={safePage >= totalPages}
+          onClick={() => onPageChange(totalPages)}
+          className="flex h-7 px-2 items-center justify-center rounded-md border border-[#E8E8E4] bg-white text-[11px] font-medium text-[#5C626B] transition hover:bg-[#F7F7F5] hover:text-[#111315] disabled:cursor-not-allowed disabled:opacity-40"
+          aria-label="Last page"
+        >
+          »
         </button>
       </div>
     </div>

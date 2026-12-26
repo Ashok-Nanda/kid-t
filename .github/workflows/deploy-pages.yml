@@ -1,0 +1,104 @@
+name: Deploy Kid T Flutter Web Apps to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'apps/parent-app/**'
+      - 'apps/driver-app/**'
+      - 'packages/shared/flutter_kit/**'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.x'
+          channel: stable
+          cache: true
+
+      - name: Build Parent App Web
+        working-directory: apps/parent-app
+        run: |
+          flutter pub get
+          flutter build web --release --pwa-strategy=none \
+            --base-href "/kid-t/parent/" \
+            --dart-define=KID_T_API_URL=https://api.kidt.ashoknanda.online/api/v1 \
+            --dart-define=LANDING_BASE_URL=https://kidt.ashoknanda.online
+
+      - name: Build Driver App Web
+        working-directory: apps/driver-app
+        run: |
+          flutter pub get
+          flutter build web --release --pwa-strategy=none \
+            --base-href "/kid-t/driver/" \
+            --dart-define=KID_T_API_URL=https://api.kidt.ashoknanda.online/api/v1 \
+            --dart-define=LANDING_BASE_URL=https://kidt.ashoknanda.online
+
+      - name: Assemble GitHub Pages bundle
+        run: |
+          mkdir -p dist-pages/parent dist-pages/driver
+          cp -R apps/parent-app/build/web/* dist-pages/parent/
+          cp -R apps/driver-app/build/web/* dist-pages/driver/
+          cat << 'EOF' > dist-pages/index.html
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width,initial-scale=1" />
+            <title>Kid T — Web Apps</title>
+            <style>
+              body { font-family: system-ui, -apple-system, sans-serif; background: #faf7fd; color: #26043a; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 24px; }
+              .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 24px; padding: 32px; max-width: 460px; width: 100%; box-shadow: 0 12px 32px rgba(38,4,58,0.08); text-align: center; }
+              h1 { margin: 0 0 8px; font-size: 26px; }
+              p { margin: 0 0 24px; color: #475569; font-size: 14px; }
+              a { display: block; padding: 14px 18px; margin-bottom: 12px; border-radius: 999px; text-decoration: none; font-weight: 800; font-size: 14px; }
+              .parent { background: #00c853; color: #fff; }
+              .driver { background: #26043a; color: #facc15; }
+              .web { background: #f3e8ff; color: #26043a; }
+            </style>
+          </head>
+          <body>
+            <main class="card">
+              <h1>Kid T</h1>
+              <p>Trust. Tracking. Transport.</p>
+              <a class="parent" href="./parent/">Open Parent App</a>
+              <a class="driver" href="./driver/">Open Auto Driver App</a>
+              <a class="web" href="https://kidt.ashoknanda.online">Visit Kid T Website &amp; Policies</a>
+            </main>
+          </body>
+          </html>
+          EOF
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-pages
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

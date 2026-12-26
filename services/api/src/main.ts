@@ -57,7 +57,7 @@ async function bootstrap() {
   app.use(helmet());
   const corsOrigins = (
     process.env.CORS_ORIGIN ??
-    'http://localhost:3000,http://127.0.0.1:8081,http://127.0.0.1:8082,http://localhost:8081,http://localhost:8082'
+    'http://localhost:3000,http://127.0.0.1:8081,http://127.0.0.1:8082,http://localhost:8081,http://localhost:8082,https://kidt.ashoknanda.online,https://parent.kidt.ashoknanda.online,https://driver.kidt.ashoknanda.online,https://ashok-nanda.github.io'
   )
     .split(',')
     .map((s) => s.trim())
@@ -72,7 +72,9 @@ async function bootstrap() {
       if (corsOrigins.includes(origin)) return callback(null, true);
       if (
         process.env.NODE_ENV !== 'production' &&
-        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
+        /^http:\/\/(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(:\d+)?$/.test(
+          origin,
+        )
       ) {
         return callback(null, true);
       }
@@ -101,10 +103,10 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('api/docs', app, document);
 
-  const port = Number(process.env.API_PORT ?? 4000);
-  await app.listen(port);
+  const port = Number(process.env.PORT ?? process.env.API_PORT ?? 4000);
+  await app.listen(port, '0.0.0.0');
   logger.info(
-    `Kid T API listening on http://localhost:${port}/api/v1 (logs -> ${logger.getLogFilePath()})`,
+    `Kid T API listening on http://0.0.0.0:${port}/api/v1 (logs -> ${logger.getLogFilePath()})`,
     'Bootstrap',
   );
 }

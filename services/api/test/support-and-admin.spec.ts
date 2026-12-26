@@ -14,7 +14,7 @@ import {
   SupportTicketStatus,
 } from '@kid-t/shared';
 import { CryptoService } from '../src/common/crypto/crypto.service';
-import { createInMemoryDemoStore } from '../src/common/prisma/in-memory-demo.store';
+import { createInMemoryDemoStore } from '../src/common/demo-store';
 import { AdminService } from '../src/modules/admin/admin.service';
 import { AuditService } from '../src/modules/audit/audit.service';
 import { AuthService } from '../src/modules/auth/auth.service';

@@ -24,7 +24,7 @@ import {
   generateBackupCodes,
   generateBase32Secret,
   verifyTotpCode,
-} from './totp.util';
+} from './utils/totp.util';
 
 interface AccessTokenPayload {
   sub: string;

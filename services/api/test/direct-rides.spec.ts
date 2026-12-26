@@ -1,11 +1,11 @@
 import { ForbiddenException } from '@nestjs/common';
 import { LocationFreshness } from '@kid-t/shared';
 import { CryptoService } from '../src/common/crypto/crypto.service';
-import { createInMemoryDemoStore } from '../src/common/prisma/in-memory-demo.store';
+import { createInMemoryDemoStore } from '../src/common/demo-store';
 import { AuditService } from '../src/modules/audit/audit.service';
 import { AuthService } from '../src/modules/auth/auth.service';
 import { NotificationsService } from '../src/modules/notifications/notifications.service';
-import { DirectRidesService } from '../src/modules/rides/direct-rides.service';
+import { DirectRidesService } from '../src/modules/direct-rides';
 
 describe('DirectRidesService (Parent <-> Auto Driver 10-Stage Flow & OTP Gates)', () => {
   it('enforces pickup & handover OTP codes, hides codes from driver, and purges GPS on completion', async () => {

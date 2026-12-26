@@ -6,13 +6,15 @@ import {
   PickupDropEventType,
 } from '@kid-t/shared';
 import { CryptoService } from '../src/common/crypto/crypto.service';
-import { createInMemoryDemoStore } from '../src/common/prisma/in-memory-demo.store';
+import { createInMemoryDemoStore } from '../src/common/demo-store';
 import { AdminService } from '../src/modules/admin/admin.service';
 import { AuditService } from '../src/modules/audit/audit.service';
 import { AuthService } from '../src/modules/auth/auth.service';
 import { IncidentsService } from '../src/modules/incidents/incidents.service';
-import { LocationCacheService } from '../src/modules/journeys/location-cache.service';
-import { MobileJourneyService } from '../src/modules/journeys/mobile-journey.service';
+import {
+  LocationCacheService,
+  MobileJourneyService,
+} from '../src/modules/mobile-journeys';
 import { NotificationsService } from '../src/modules/notifications/notifications.service';
 import { OperationsService } from '../src/modules/operations/operations.service';
 

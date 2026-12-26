@@ -4,7 +4,7 @@ import {
   ROLE_PERMISSIONS,
 } from '@kid-t/shared';
 import { CryptoService } from '../src/common/crypto/crypto.service';
-import { createInMemoryDemoStore } from '../src/common/prisma/in-memory-demo.store';
+import { createInMemoryDemoStore } from '../src/common/demo-store';
 import {
   ReferralsService,
   SUBSCRIPTION_REWARD_POINTS,
