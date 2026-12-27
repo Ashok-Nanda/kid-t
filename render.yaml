@@ -27,10 +27,14 @@ services:
         fromDatabase:
           name: kid-t-postgres
           property: connectionString
-      - key: JWT_SECRET
+      - key: JWT_ACCESS_SECRET
         generateValue: true
-      - key: PII_ENCRYPTION_KEY
-        generateValue: true
+      - key: FIELD_ENCRYPTION_KEY_HEX
+        sync: false
+      - key: BLIND_INDEX_KEY_HEX
+        sync: false
+      - key: DISABLE_REDIS
+        value: "true"
       - key: CORS_ORIGIN
         value: https://kidt.ashoknanda.online,https://parent.kidt.ashoknanda.online,https://driver.kidt.ashoknanda.online,https://ashok-nanda.github.io
 
