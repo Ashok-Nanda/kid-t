@@ -31,6 +31,7 @@ class ParentProfileTab extends StatelessWidget {
     this.onDeleteAccount,
     this.onOpenSubscriptions,
     this.subscriptionSubtitle,
+    this.onUpdateProfile,
   });
 
   final bool isDemoMode;
@@ -49,6 +50,11 @@ class ParentProfileTab extends StatelessWidget {
   final Future<void> Function()? onDeleteAccount;
   final VoidCallback? onOpenSubscriptions;
   final String? subscriptionSubtitle;
+  final Future<void> Function({
+    required String displayName,
+    String? email,
+    String? phone,
+  })? onUpdateProfile;
 
   String get _displayMobile {
     if (isDemoMode) return demoParentPhone;
@@ -124,6 +130,148 @@ class ParentProfileTab extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _openEditProfileSheet(BuildContext context) async {
+    final nameCtrl = TextEditingController(text: displayParentName);
+    final emailCtrl = TextEditingController(text: liveParentEmail ?? '');
+    final phoneCtrl = TextEditingController(
+      text: isDemoMode ? demoParentPhone : (liveParentPhone ?? ''),
+    );
+    bool saving = false;
+    String? localError;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              14,
+              20,
+              MediaQuery.of(ctx).viewInsets.bottom + 24,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: ParentTheme.border,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Email & Profile Details',
+                    style: ParentTheme.titleStyle,
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Add or update your email address for account alerts and receipts.',
+                    style: ParentTheme.subheadStyle,
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    key: const Key('field_profile_display_name'),
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Full Name',
+                      prefixIcon: Icon(Icons.person_outline_rounded),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('field_profile_email'),
+                    controller: emailCtrl,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(
+                      labelText: 'Email Address',
+                      hintText: 'parent@example.com',
+                      prefixIcon: Icon(Icons.email_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('field_profile_phone'),
+                    controller: phoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Mobile Number',
+                      prefixIcon: Icon(Icons.phone_outlined),
+                    ),
+                  ),
+                  if (localError != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      localError!,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: ParentTheme.redText,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  FilledButton(
+                    key: const Key('btn_save_parent_profile_email'),
+                    onPressed: saving
+                        ? null
+                        : () async {
+                            final email = emailCtrl.text.trim();
+                            if (email.isNotEmpty && !email.contains('@')) {
+                              setSheetState(
+                                () => localError =
+                                    'Enter a valid email address.',
+                              );
+                              return;
+                            }
+                            setSheetState(() {
+                              saving = true;
+                              localError = null;
+                            });
+                            try {
+                              if (onUpdateProfile != null) {
+                                await onUpdateProfile!(
+                                  displayName: nameCtrl.text.trim(),
+                                  email: email.isEmpty ? null : email,
+                                  phone: phoneCtrl.text.trim().isEmpty
+                                      ? null
+                                      : phoneCtrl.text.trim(),
+                                );
+                              }
+                              if (ctx.mounted) Navigator.of(ctx).pop();
+                            } catch (e) {
+                              setSheetState(() {
+                                saving = false;
+                                localError = e.toString();
+                              });
+                            }
+                          },
+                    child: Text(saving ? 'Saving...' : 'Save Details'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    nameCtrl.dispose();
+    emailCtrl.dispose();
+    phoneCtrl.dispose();
   }
 
   Future<void> _openPolicyLink(
@@ -442,6 +590,16 @@ class ParentProfileTab extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
+              MinimalRow(
+                key: const Key('btn_profile_edit_email'),
+                icon: Icons.email_outlined,
+                title: 'Email Address',
+                trailingText: (liveParentEmail ?? '').trim().isNotEmpty
+                    ? liveParentEmail!.trim()
+                    : 'Add email',
+                onTap: () => _openEditProfileSheet(context),
+              ),
+              const Divider(height: 1, color: ParentTheme.border),
               MinimalRow(
                 icon: Icons.child_care_rounded,
                 title: 'My Children & Driver Stops',

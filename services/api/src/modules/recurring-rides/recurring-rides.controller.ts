@@ -78,10 +78,10 @@ export class RecurringRidesController {
 
   @Put('parent/profile')
   @RequirePermissions(Permission.JOURNEY_VIEW_CHILD)
-  @ApiOperation({ summary: 'Update parent display name and mobile number' })
+  @ApiOperation({ summary: 'Update parent display name, email, and mobile number' })
   updateParentProfile(
     @CurrentPrincipal() principal: AuthenticatedPrincipal,
-    @Body() body: { displayName?: string; phone?: string },
+    @Body() body: { displayName?: string; phone?: string; email?: string },
   ) {
     return this.service.updateParentProfile(principal, body);
   }

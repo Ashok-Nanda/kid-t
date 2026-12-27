@@ -457,13 +457,24 @@ export class RecurringRidesService {
 
   async updateParentProfile(
     principal: AuthenticatedPrincipal,
-    dto: { displayName?: string; phone?: string },
+    dto: { displayName?: string; phone?: string; email?: string },
   ) {
     const cleanName = dto.displayName?.trim();
+    const cleanEmail = dto.email?.trim().toLowerCase() ?? '';
     const rawDigits = dto.phone?.replace(/\D/g, '') ?? '';
     const updateUserData: Record<string, any> = {};
     if (cleanName && cleanName.length > 0) {
       updateUserData.displayName = cleanName;
+    }
+    if (cleanEmail.length > 0 && cleanEmail.includes('@')) {
+      const emailBlind = this.crypto.computeBlindIndex(cleanEmail);
+      const emailConflict = await this.prisma.user.findUnique({
+        where: { emailBlindIndex: emailBlind },
+      });
+      if (!emailConflict || emailConflict.id === principal.userId) {
+        updateUserData.emailEncrypted = this.crypto.encryptField(cleanEmail);
+        updateUserData.emailBlindIndex = emailBlind;
+      }
     }
     if (rawDigits.length >= 10) {
       const normalized = `+91${rawDigits.slice(-10)}`;

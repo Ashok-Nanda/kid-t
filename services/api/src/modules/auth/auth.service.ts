@@ -1139,6 +1139,22 @@ export class AuthService {
     if (dto.preferredLanguage?.trim()) {
       updateData.preferredLanguage = dto.preferredLanguage.trim();
     }
+    if (dto.email !== undefined) {
+      const normalizedEmail = dto.email.trim().toLowerCase();
+      if (normalizedEmail) {
+        const emailBlindIndex = this.crypto.computeBlindIndex(normalizedEmail);
+        const other = await this.prisma.user.findUnique({
+          where: { emailBlindIndex },
+        });
+        if (other && other.id !== user.id) {
+          throw new ConflictException(
+            'Email address is already linked to another user.',
+          );
+        }
+        updateData.emailEncrypted = this.crypto.encryptField(normalizedEmail);
+        updateData.emailBlindIndex = emailBlindIndex;
+      }
+    }
     if (dto.phone !== undefined) {
       const normalized = this.normalizePhone(dto.phone);
       const phoneBlindIndex = this.crypto.computeBlindIndex(normalized);

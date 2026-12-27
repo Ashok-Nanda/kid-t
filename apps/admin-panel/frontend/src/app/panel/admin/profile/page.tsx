@@ -37,10 +37,8 @@ export default function ProfilePage() {
 
   const [activeTab, setActiveTab] = useState<ProfileTab>('account');
   const [displayName, setDisplayName] = useState(profile?.displayName ?? '');
+  const [email, setEmail] = useState(profile?.email ?? '');
   const [phone, setPhone] = useState(profile?.phone ?? '');
-  const [preferredLanguage, setPreferredLanguage] = useState(
-    profile?.preferredLanguage ?? 'en',
-  );
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
@@ -60,8 +58,8 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!profile) return;
     setDisplayName(profile.displayName);
+    setEmail(profile.email ?? '');
     setPhone(profile.phone ?? '');
-    setPreferredLanguage(profile.preferredLanguage || 'en');
   }, [profile]);
 
   async function handleSaveProfile(e: FormEvent) {
@@ -72,14 +70,14 @@ export default function ProfilePage() {
     try {
       const updated = await adminApi.updateProfile(accessToken, {
         displayName: displayName.trim(),
+        ...(email.trim() ? { email: email.trim().toLowerCase() } : {}),
         ...(phone.trim() ? { phone: phone.trim() } : {}),
-        preferredLanguage,
         ...(newPassword ? { currentPassword, newPassword } : {}),
       });
       onProfileUpdated(updated);
       setCurrentPassword('');
       setNewPassword('');
-      setBanner('Profile and preferences saved.');
+      setBanner('Profile saved.');
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Failed to update profile.',
@@ -230,10 +228,10 @@ export default function ProfilePage() {
           onClick={() => setActiveTab('sessions')}
         />
         <StatCard
-          label="Preferred Language"
-          value={(profile?.preferredLanguage ?? 'en').toUpperCase()}
-          hint={`Phone: ${profile?.phone ?? 'Not set'}`}
-          tone="default"
+          label="Email Address"
+          value={profile?.email ? 'Added' : 'Not set'}
+          hint={profile?.email ?? 'Add your work email in Profile'}
+          tone={profile?.email ? 'emerald' : 'amber'}
           icon={<UserIcon className="h-4 w-4" />}
           onClick={() => setActiveTab('account')}
         />
@@ -243,7 +241,7 @@ export default function ProfilePage() {
       {activeTab === 'account' && (
         <SectionCard
           title="Personal Details & Password"
-          subtitle="Update your display name, encrypted contact number, language, and credentials"
+          subtitle="Update your display name, email address, encrypted contact number, and credentials"
           dividedHeader
         >
           <form onSubmit={handleSaveProfile} className="max-w-2xl space-y-5">
@@ -278,20 +276,15 @@ export default function ProfilePage() {
 
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-[#111315]">
-                  Preferred Language
+                  Email Address
                 </label>
-                <select
-                  value={preferredLanguage}
-                  onChange={(e) => setPreferredLanguage(e.target.value)}
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@kidt.app"
                   className="h-9 w-full rounded-lg border border-[#E8E8E4] bg-white px-3 text-xs text-[#111315] focus:border-[#26043A] focus:outline-none"
-                >
-                  <option value="en">English</option>
-                  <option value="hi">Hindi</option>
-                  <option value="ta">Tamil</option>
-                  <option value="te">Telugu</option>
-                  <option value="kn">Kannada</option>
-                  <option value="ml">Malayalam</option>
-                </select>
+                />
               </div>
             </div>
 

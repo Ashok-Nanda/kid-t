@@ -1396,6 +1396,36 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
           onSignOut: _signOut,
           onDeleteAccount: _deleteAccount,
           onOpenSubscriptions: _openSubscriptions,
+          onUpdateProfile: ({
+            required String displayName,
+            String? email,
+            String? phone,
+          }) async {
+            if (!_isDemoMode && _session != null) {
+              await widget.apiClient.updateParentProfile(
+                displayName: displayName,
+                email: email,
+                phone: phone,
+              );
+            }
+            if (!mounted) return;
+            setState(() {
+              if (displayName.trim().isNotEmpty) {
+                _liveParentNameOverride = displayName.trim();
+              }
+              if (email != null && email.trim().isNotEmpty) {
+                _liveParentEmail = email.trim().toLowerCase();
+              }
+              if (phone != null && phone.trim().isNotEmpty) {
+                _liveParentPhone = phone.trim();
+              }
+            });
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Profile & email saved.')),
+              );
+            }
+          },
           subscriptionSubtitle: _subscriptionOverview == null
               ? null
               : '${(_subscriptionOverview!['activeCount'] as num?)?.toInt() ?? 0} active · ${(_subscriptionOverview!['freeMonthsAvailable'] as num?)?.toInt() ?? 0} free mo ready',

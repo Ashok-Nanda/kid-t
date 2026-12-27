@@ -586,6 +586,7 @@ export const adminApi = {
     accessToken: string,
     payload: {
       displayName?: string;
+      email?: string;
       phone?: string;
       preferredLanguage?: string;
       currentPassword?: string;

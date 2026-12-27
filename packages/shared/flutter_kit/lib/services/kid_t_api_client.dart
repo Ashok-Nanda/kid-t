@@ -922,6 +922,7 @@ class KidTApiClient {
   Future<Map<String, dynamic>> updateParentProfile({
     String? displayName,
     String? phone,
+    String? email,
   }) async {
     final res = await _sendAuthed(
       () => _http.put(
@@ -931,6 +932,8 @@ class KidTApiClient {
           if (displayName != null && displayName.trim().isNotEmpty)
             'displayName': displayName.trim(),
           if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+          if (email != null && email.trim().isNotEmpty)
+            'email': email.trim().toLowerCase(),
         }),
       ),
     );
