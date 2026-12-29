@@ -48,6 +48,26 @@ export default function TrackingPage() {
     journeys[0] ??
     null;
 
+  const fallbackRoute = routes.find((r) =>
+    (r.stops ?? []).some((s) => s.latitude != null && s.longitude != null),
+  );
+  const fallbackStop = fallbackRoute?.stops?.find(
+    (s) => s.latitude != null && s.longitude != null,
+  );
+  const routePreviewTelemetry =
+    !selectedJourney && fallbackRoute && fallbackStop
+      ? {
+          label: `Route ${fallbackRoute.code}`,
+          subtitle: `${fallbackStop.name} · No active ride yet`,
+          status: 'STANDBY',
+          latitude: fallbackStop.latitude,
+          longitude: fallbackStop.longitude,
+          speedKmh: null,
+          recordedAt: null,
+          freshness: 'UNAVAILABLE' as const,
+        }
+      : null;
+
   async function handleCreateRide(e: FormEvent) {
     e.preventDefault();
     if (!accessToken) return;
@@ -261,6 +281,7 @@ export default function TrackingPage() {
             title="Live Auto Telemetry Map"
             subtitle="Real-time GPS tracking for active authorized rides"
             selectedJourney={selectedJourney}
+            telemetryOverride={routePreviewTelemetry}
             mapConfig={mapConfig}
             activeRidesCount={activeRides}
           />

@@ -28,6 +28,7 @@ export function LiveMapCanvas({
   activeRidesCount: number;
 }) {
   const [cameraStatus, setCameraStatus] = useState<'idle' | 'granted' | 'denied'>('idle');
+  const [providerOverride, setProviderOverride] = useState<'GOOGLE_MAPS' | 'OPENSTREETMAP' | null>('OPENSTREETMAP');
 
   const latestSample = selectedJourney?.locationSamples?.[0] ?? null;
   const firstStop = selectedJourney?.route?.stops?.[0] ?? null;
@@ -52,16 +53,13 @@ export function LiveMapCanvas({
     target.latitude !== null &&
     target.longitude !== null;
 
-  const mapsKey =
-    mapConfig?.browserMapsKey || process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-  const activeMapProvider = mapConfig?.provider ?? 'GOOGLE_MAPS';
+  const activeMapProvider =
+    providerOverride ?? mapConfig?.provider ?? 'GOOGLE_MAPS';
   const embedUrl =
     hasCoords && target
       ? activeMapProvider === 'OPENSTREETMAP'
         ? `https://www.openstreetmap.org/export/embed.html?bbox=${target.longitude! - 0.01},${target.latitude! - 0.01},${target.longitude! + 0.01},${target.latitude! + 0.01}&layer=mapnik&marker=${target.latitude},${target.longitude}`
-        : mapsKey && mapsKey !== 'YOUR_GOOGLE_MAPS_API_KEY'
-          ? `https://www.google.com/maps/embed/v1/view?key=${encodeURIComponent(mapsKey)}&center=${target.latitude},${target.longitude}&zoom=14&maptype=roadmap`
-          : `https://maps.google.com/maps?q=${target.latitude},${target.longitude}&z=14&output=embed`
+        : `https://maps.google.com/maps?q=${target.latitude},${target.longitude}&z=14&output=embed`
       : null;
 
   const isLive = target?.status === 'ACTIVE';
@@ -169,6 +167,30 @@ export function LiveMapCanvas({
           </strong>
         </span>
         <div className="flex items-center gap-2">
+          <div className="inline-flex rounded-full border border-[#E5E7EB] bg-[#F8F9FB] p-0.5 text-[10px] font-bold">
+            <button
+              type="button"
+              onClick={() => setProviderOverride('GOOGLE_MAPS')}
+              className={`rounded-full px-2 py-0.5 transition ${
+                activeMapProvider === 'GOOGLE_MAPS'
+                  ? 'bg-[#26043A] text-white'
+                  : 'text-slate-600 hover:text-[#26043A]'
+              }`}
+            >
+              Google
+            </button>
+            <button
+              type="button"
+              onClick={() => setProviderOverride('OPENSTREETMAP')}
+              className={`rounded-full px-2 py-0.5 transition ${
+                activeMapProvider === 'OPENSTREETMAP'
+                  ? 'bg-[#26043A] text-white'
+                  : 'text-slate-600 hover:text-[#26043A]'
+              }`}
+            >
+              OSM
+            </button>
+          </div>
           <button
             type="button"
             onClick={handleCheckCameraPermission}

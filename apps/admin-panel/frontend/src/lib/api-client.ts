@@ -583,6 +583,12 @@ export const adminApi = {
       body: JSON.stringify({ challengeToken, code }),
     });
   },
+  refreshSession(refreshToken: string) {
+    return apiRequest<AuthTokenResponse>('/auth/refresh', {
+      method: 'POST',
+      body: JSON.stringify({ refreshToken }),
+    });
+  },
   getProfile(accessToken: string) {
     return apiRequest<UserProfileRecord>('/auth/profile', {}, accessToken);
   },

@@ -206,7 +206,11 @@ export function AuthScreen() {
         twoFactorChallengeToken,
         twoFactorCode.trim(),
       );
-      await applyAuthenticatedSession(auth.accessToken, auth.user.displayName);
+      await applyAuthenticatedSession(
+        auth.accessToken,
+        auth.user.displayName,
+        auth.refreshToken,
+      );
       setTwoFactorCode('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invalid 2FA code.');

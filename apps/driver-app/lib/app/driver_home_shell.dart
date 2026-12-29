@@ -8,6 +8,7 @@ import '../core/models/driver_models.dart';
 import '../core/services/driver_api_mappers.dart';
 import '../core/services/driver_demo_controller.dart';
 import '../core/services/driver_session_storage.dart';
+import '../core/services/fcm_registration_service.dart';
 import '../core/services/route_location_service.dart';
 import '../core/services/route_notification_service.dart';
 import '../core/services/student_status_service.dart';
@@ -148,6 +149,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       if (!mounted) return;
       if (saved != null) {
         widget.apiClient.setSession(saved);
+        unawaited(FcmRegistrationService.initializeAndRegister(widget.apiClient));
         setState(() {
           _session = saved;
           _onboardingComplete = true;
@@ -656,6 +658,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       );
       widget.apiClient.setSession(session);
       await _sessionStorage.saveSession(session);
+      unawaited(FcmRegistrationService.initializeAndRegister(widget.apiClient));
       setState(() {
         _demoMode = false;
         _session = session;
@@ -686,6 +689,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       );
       widget.apiClient.setSession(session);
       await _sessionStorage.saveSession(session);
+      unawaited(FcmRegistrationService.initializeAndRegister(widget.apiClient));
       setState(() {
         _demoMode = false;
         _session = session;

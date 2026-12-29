@@ -6,6 +6,7 @@ import 'package:kid_t_flutter_kit/kid_t_flutter_kit.dart';
 import '../core/data/parent_demo_repository.dart';
 import '../core/models/parent_demo_models.dart';
 import '../core/services/attention_sound_service.dart';
+import '../core/services/fcm_registration_service.dart';
 import '../core/services/mobile_push_notification_service.dart';
 import '../core/services/parent_referral_api.dart';
 import '../core/services/parent_session_storage.dart';
@@ -237,6 +238,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
     var activeSession = session;
     widget.apiClient.setSession(activeSession);
     await _sessionStorage.saveSession(activeSession);
+    unawaited(FcmRegistrationService.initializeAndRegister(widget.apiClient));
     List<ChildSummary> children = const [];
     try {
       children = await widget.apiClient.listParentChildren();

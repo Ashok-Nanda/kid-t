@@ -379,6 +379,22 @@ class KidTApiClient {
     await _decode(res);
   }
 
+  Future<void> registerDeviceToken({
+    required String token,
+    String platform = 'android',
+  }) async {
+    await _sendAuthed(
+      () => _http.post(
+        Uri.parse('$baseUrl/notifications/devices'),
+        headers: _headers(),
+        body: jsonEncode({
+          'token': token,
+          'platform': platform.trim().toLowerCase(),
+        }),
+      ),
+    );
+  }
+
   Future<List<NotificationItem>> listNotifications({int limit = 20}) async {
     final res = await _sendAuthed(
       () => _http.get(

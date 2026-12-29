@@ -71,7 +71,11 @@ export interface PanelContextValue {
   twoFactorChallengeToken: string | null;
   clearTwoFactorChallenge: () => void;
   processAuthResult: (res: StaffAuthResult) => Promise<void>;
-  applyAuthenticatedSession: (token: string, displayName: string) => Promise<void>;
+  applyAuthenticatedSession: (
+    token: string,
+    displayName: string,
+    refreshToken?: string,
+  ) => Promise<void>;
   signOut: () => Promise<void>;
 
   // Navigation & panel mode
@@ -276,7 +280,7 @@ export function PanelProvider({ children }: { children: React.ReactNode }) {
   );
 
   const applyAuthenticatedSession = useCallback(
-    async (token: string, displayName: string) => {
+    async (token: string, displayName: string, refreshToken?: string) => {
       const me = await adminApi.me(token);
       if (
         !canAccessPanel(me.role, 'admin') &&
@@ -318,9 +322,13 @@ export function PanelProvider({ children }: { children: React.ReactNode }) {
       }
 
       try {
-        window.sessionStorage.setItem(
+        window.localStorage.setItem(
           SESSION_STORAGE_KEY,
-          JSON.stringify({ token, displayName }),
+          JSON.stringify({
+            token,
+            refreshToken: refreshToken ?? null,
+            displayName,
+          }),
         );
       } catch {
         // ignore storage restrictions
@@ -344,29 +352,60 @@ export function PanelProvider({ children }: { children: React.ReactNode }) {
     }
   }, [pathname, principal]);
 
-  // Restore session on mount
+  // Restore session on mount (localStorage + silent refreshToken renewal)
   useEffect(() => {
     let raw: string | null = null;
     try {
-      raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+      raw =
+        window.localStorage.getItem(SESSION_STORAGE_KEY) ??
+        window.sessionStorage.getItem(SESSION_STORAGE_KEY);
     } catch {
       raw = null;
     }
     if (!raw) return;
     try {
-      const parsed = JSON.parse(raw) as { token?: string; displayName?: string };
-      if (parsed.token) {
-        setLoading(true);
-        applyAuthenticatedSession(parsed.token, parsed.displayName ?? '')
-          .catch(() => {
-            try {
-              window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
-            } catch {
-              // ignore
-            }
-          })
-          .finally(() => setLoading(false));
-      }
+      const parsed = JSON.parse(raw) as {
+        token?: string;
+        refreshToken?: string | null;
+        displayName?: string;
+      };
+      if (!parsed.token && !parsed.refreshToken) return;
+      setLoading(true);
+      const restore = async () => {
+        if (parsed.token) {
+          try {
+            await applyAuthenticatedSession(
+              parsed.token,
+              parsed.displayName ?? '',
+              parsed.refreshToken ?? undefined,
+            );
+            return;
+          } catch {
+            // Access token likely expired — fall through to silent refresh
+          }
+        }
+        if (parsed.refreshToken) {
+          const refreshed = await adminApi.refreshSession(parsed.refreshToken);
+          await applyAuthenticatedSession(
+            refreshed.accessToken,
+            refreshed.user.displayName,
+            refreshed.refreshToken,
+          );
+          return;
+        }
+        throw new Error('Session expired');
+      };
+
+      restore()
+        .catch(() => {
+          try {
+            window.localStorage.removeItem(SESSION_STORAGE_KEY);
+            window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+          } catch {
+            // ignore
+          }
+        })
+        .finally(() => setLoading(false));
     } catch {
       // ignore
     }
@@ -381,7 +420,11 @@ export function PanelProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       if ('accessToken' in res && res.accessToken) {
-        await applyAuthenticatedSession(res.accessToken, res.user.displayName);
+        await applyAuthenticatedSession(
+          res.accessToken,
+          res.user.displayName,
+          res.refreshToken,
+        );
       }
     },
     [applyAuthenticatedSession],
@@ -396,6 +439,7 @@ export function PanelProvider({ children }: { children: React.ReactNode }) {
       }
     }
     try {
+      window.localStorage.removeItem(SESSION_STORAGE_KEY);
       window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
     } catch {
       // ignore
