@@ -105,6 +105,124 @@ export class NotificationsService {
   }
 
   /**
+   * Persists a privacy-safe notification record and dispatches an FCM push
+   * to all active device tokens registered for the user.
+   */
+  async notifyUser(input: {
+    organizationId: string;
+    userId: string;
+    eventType: string;
+    title: string;
+    body: string;
+    journeyId?: string | null;
+    priority?: 'NORMAL' | 'HIGH';
+    deepLink?: string;
+    data?: Record<string, string>;
+  }) {
+    const created = this.prisma?.notification?.create
+      ? await this.prisma.notification.create({
+          data: {
+            organizationId: input.organizationId,
+            userId: input.userId,
+            journeyId: input.journeyId ?? null,
+            eventType: input.eventType,
+            title: input.title,
+            body: input.body,
+          },
+        })
+      : (null as any);
+
+    let pushResult: {
+      configured: boolean;
+      attempted: number;
+      successCount: number;
+      failureCount: number;
+    } | null = null;
+
+    if (this.fcmPush) {
+      pushResult = await this.fcmPush
+        .sendToUsers({
+          organizationId: input.organizationId,
+          userIds: [input.userId],
+          title: input.title,
+          body: input.body,
+          priority: input.priority ?? 'NORMAL',
+          data: {
+            eventType: input.eventType,
+            ...(input.journeyId ? { journeyId: input.journeyId } : {}),
+            ...(input.deepLink ? { deepLink: input.deepLink } : {}),
+            ...(input.data ?? {}),
+          },
+        })
+        .catch(() => null);
+    }
+
+    if (
+      created?.id &&
+      pushResult &&
+      pushResult.attempted > 0 &&
+      this.prisma?.notificationDelivery?.create
+    ) {
+      const deliveryStatus = !pushResult.configured
+        ? 'PENDING'
+        : pushResult.successCount > 0
+          ? 'SENT'
+          : 'FAILED';
+      await this.prisma.notificationDelivery
+        .create({
+          data: {
+            notificationId: created.id,
+            channel: 'FCM',
+            status: deliveryStatus,
+            attemptCount: 1,
+            sentAt: deliveryStatus === 'SENT' ? new Date() : null,
+            lastErrorCode:
+              deliveryStatus === 'FAILED' ? 'FCM_DELIVERY_FAILED' : null,
+          },
+        })
+        .catch(() => {});
+    }
+
+    return created;
+  }
+
+  /**
+   * Dispatches a privacy-safe notification + FCM push to multiple unique users.
+   */
+  async notifyUsers(input: {
+    organizationId: string;
+    userIds: string[];
+    eventType: string;
+    title: string;
+    body: string;
+    journeyId?: string | null;
+    priority?: 'NORMAL' | 'HIGH';
+    deepLink?: string;
+    data?: Record<string, string>;
+  }) {
+    const uniqueIds = Array.from(
+      new Set(input.userIds.map((id) => id.trim()).filter(Boolean)),
+    );
+    if (uniqueIds.length === 0) return [];
+
+    return Promise.all(
+      uniqueIds.map((userId) =>
+        this.notifyUser({
+          organizationId: input.organizationId,
+          userId,
+          eventType: input.eventType,
+          title: input.title,
+          body: input.body,
+          journeyId: input.journeyId,
+          priority: input.priority,
+          deepLink: input.deepLink,
+          data: input.data,
+        }),
+      ),
+    );
+  }
+
+  /**
    * Emits a lock-screen-safe milestone notification (strictly omits child full
    * names and precise GPS coordinates per docs/engineering/security-and-privacy.md).
    */
@@ -121,64 +239,51 @@ export class NotificationsService {
   }) {
     const copy: Record<
       typeof input.eventType,
-      { title: string; body: string }
+      { title: string; body: string; deepLink: string; priority: 'NORMAL' | 'HIGH' }
     > = {
       JOURNEY_STARTED: {
         title: 'Transport journey started',
         body: 'An authorized transport journey is now active. Open Kid T to view status.',
+        deepLink: 'track',
+        priority: 'NORMAL',
       },
       ARRIVING_SOON: {
         title: 'Auto arriving in ~2 minutes',
         body: 'Your fixed daily auto driver is approaching your stop. Please be ready!',
+        deepLink: 'track',
+        priority: 'HIGH',
       },
       PICKUP: {
         title: 'Pickup update recorded',
         body: 'A pickup milestone has been recorded. Open Kid T for details.',
+        deepLink: 'timeline',
+        priority: 'HIGH',
       },
       DROP: {
         title: 'Drop-off update recorded',
         body: 'A drop-off milestone has been recorded. Open Kid T for details.',
+        deepLink: 'timeline',
+        priority: 'HIGH',
       },
       JOURNEY_COMPLETED: {
         title: 'Transport journey completed',
         body: 'The transport journey has ended and live location sharing has stopped.',
+        deepLink: 'timeline',
+        priority: 'NORMAL',
       },
     };
 
     const template = copy[input.eventType];
-    const created = await this.prisma.notification.create({
-      data: {
-        organizationId: input.organizationId,
-        userId: input.userId,
-        journeyId: input.journeyId,
-        eventType: input.eventType,
-        title: template.title,
-        body: template.body,
-      },
+    return this.notifyUser({
+      organizationId: input.organizationId,
+      userId: input.userId,
+      journeyId: input.journeyId,
+      eventType: input.eventType,
+      title: template.title,
+      body: template.body,
+      priority: template.priority,
+      deepLink: template.deepLink,
     });
-
-    if (this.fcmPush) {
-      await this.fcmPush
-        .sendToUsers({
-          organizationId: input.organizationId,
-          userIds: [input.userId],
-          title: template.title,
-          body: template.body,
-          priority:
-            input.eventType === 'ARRIVING_SOON' ||
-            input.eventType === 'PICKUP' ||
-            input.eventType === 'DROP'
-              ? 'HIGH'
-              : 'NORMAL',
-          data: {
-            eventType: input.eventType,
-            journeyId: input.journeyId,
-          },
-        })
-        .catch(() => {});
-    }
-
-    return created;
   }
 
   /**

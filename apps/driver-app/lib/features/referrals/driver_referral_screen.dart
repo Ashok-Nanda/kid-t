@@ -130,13 +130,13 @@ class DriverReferralScreen extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: DriverTheme.vibrantMint,
+                      color: const Color(0xFFFACC15),
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: Text(
+                    child: const Text(
                       '₹11 / Child / Mo',
                       style: TextStyle(
-                        color: DriverTheme.onPrimary,
+                        color: Color(0xFF111827),
                         fontSize: 11,
                         fontWeight: FontWeight.w900,
                       ),
@@ -145,21 +145,21 @@ class DriverReferralScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 14),
-              Text(
+              const Text(
                 'Refer Fellow Auto Drivers & Earn Extra Every Month',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w900,
-                  color: DriverTheme.vibrantMint,
+                  color: Color(0xFFFACC15),
                   height: 1.2,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 'You earn ₹11/- per subscribed child every month (currently ₹$monthlyBonus/mo for $totalKidsCount kids), plus referral bonuses when invited auto drivers join Kid T.',
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 12,
-                  color: DriverTheme.headerSubtitle,
+                  color: Color(0xFFE5E7EB),
                   height: 1.4,
                 ),
               ),
@@ -181,10 +181,10 @@ class DriverReferralScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    const Text(
                       'Your Driver Referral Code',
                       style: TextStyle(
-                        color: DriverTheme.headerSubtitle,
+                        color: Color(0xFFD1D5DB),
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
@@ -204,18 +204,18 @@ class DriverReferralScreen extends StatelessWidget {
               ),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: DriverTheme.vibrantMint,
-                  foregroundColor: DriverTheme.onPrimary,
+                  backgroundColor: Colors.white,
+                  foregroundColor: DriverTheme.inkDark,
                   shape: DriverTheme.pillShape,
                 ),
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      backgroundColor: DriverTheme.vibrantMint,
-                      content: Text(
+                      backgroundColor: DriverTheme.inkDark,
+                      content: const Text(
                         'Referral code KIDT-DRV-4821 copied ✓ Share with fellow auto drivers!',
                         style: TextStyle(
-                          color: DriverTheme.onPrimary,
+                          color: Colors.white,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -238,14 +238,14 @@ class DriverReferralScreen extends StatelessWidget {
           key: const Key('btn_invite_driver'),
           style: FilledButton.styleFrom(
             backgroundColor: DriverTheme.secondary,
-            foregroundColor: DriverTheme.primary,
+            foregroundColor: DriverTheme.onSecondary,
             minimumSize: const Size.fromHeight(52),
             shape: DriverTheme.pillShape,
           ),
           onPressed: () => _openInviteDriverDialog(context),
           icon: Icon(
             Icons.person_add_alt_1_rounded,
-            color: DriverTheme.primary,
+            color: DriverTheme.onSecondary,
           ),
           label: const Text(
             'Invite an Auto Driver',

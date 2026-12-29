@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   AuditAction,
@@ -18,6 +19,7 @@ import {
 import { CryptoService } from '../../common/crypto/crypto.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import {
   CreateSupportTicketDto,
   ReplySupportTicketDto,
@@ -61,6 +63,7 @@ export class SupportService {
     private readonly prisma: PrismaService,
     private readonly crypto: CryptoService,
     private readonly audit: AuditService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   async getOverview(principal: AuthenticatedPrincipal) {
@@ -370,6 +373,49 @@ export class SupportService {
       ipAddress,
     });
 
+    if (this.notifications) {
+      if (creatorId !== principal.userId) {
+        await this.notifications.notifyUser({
+          organizationId: principal.organizationId,
+          userId: creatorId,
+          journeyId: dto.journeyId ?? null,
+          eventType: 'SUPPORT_TICKET_CREATED',
+          title: 'Support Ticket Opened for You',
+          body: `Kid T Support opened ticket "${created.subject}". Check updates anytime in the app.`,
+          priority: 'NORMAL',
+          deepLink: 'notifications',
+        });
+      } else if (this.prisma.organizationMembership?.findMany) {
+        const staffMembers = await this.prisma.organizationMembership.findMany({
+          where: {
+            organizationId: principal.organizationId,
+            status: 'ACTIVE',
+            role: { in: ['ORG_ADMIN', 'PLATFORM_ADMIN', 'SUPPORT_AGENT'] },
+          },
+          select: { userId: true },
+        });
+        const staffIds = staffMembers
+          .map((m: { userId: string }) => m.userId)
+          .filter((uid: string) => uid !== principal.userId);
+        if (staffIds.length > 0) {
+          await this.notifications.notifyUsers({
+            organizationId: principal.organizationId,
+            userIds: staffIds,
+            journeyId: dto.journeyId ?? null,
+            eventType: 'SUPPORT_TICKET_CREATED',
+            title: `New Support Ticket (${created.priority})`,
+            body: `Ticket "${created.subject}" requires Support review.`,
+            priority:
+              created.priority === SupportTicketPriority.URGENT ||
+              created.priority === SupportTicketPriority.HIGH
+                ? 'HIGH'
+                : 'NORMAL',
+            deepLink: 'support-tickets',
+          });
+        }
+      }
+    }
+
     return this.getTicketDetail(principal, created.id);
   }
 
@@ -418,6 +464,36 @@ export class SupportService {
       outcome: 'SUCCESS',
       ipAddress,
     });
+
+    if (this.notifications) {
+      if (canManage && ticket.createdByUserId !== principal.userId) {
+        await this.notifications.notifyUser({
+          organizationId: principal.organizationId,
+          userId: ticket.createdByUserId,
+          journeyId: ticket.journeyId ?? null,
+          eventType: 'SUPPORT_TICKET_REPLY',
+          title: 'New Reply from Kid T Support',
+          body: `Support replied on your ticket "${ticket.subject}". Open Kid T to view the response.`,
+          priority: 'HIGH',
+          deepLink: 'notifications',
+        });
+      } else if (
+        !canManage &&
+        ticket.assignedToUserId &&
+        ticket.assignedToUserId !== principal.userId
+      ) {
+        await this.notifications.notifyUser({
+          organizationId: principal.organizationId,
+          userId: ticket.assignedToUserId,
+          journeyId: ticket.journeyId ?? null,
+          eventType: 'SUPPORT_TICKET_REPLY',
+          title: 'User Replied on Assigned Ticket',
+          body: `New reply received on "${ticket.subject}".`,
+          priority: 'NORMAL',
+          deepLink: 'support-tickets',
+        });
+      }
+    }
 
     return this.getTicketDetail(principal, ticket.id);
   }
@@ -480,6 +556,29 @@ export class SupportService {
       },
       ipAddress,
     });
+
+    if (
+      this.notifications &&
+      dto.status &&
+      dto.status !== existing.status &&
+      existing.createdByUserId !== principal.userId
+    ) {
+      await this.notifications.notifyUser({
+        organizationId: principal.organizationId,
+        userId: existing.createdByUserId,
+        journeyId: existing.journeyId ?? null,
+        eventType: 'SUPPORT_TICKET_UPDATED',
+        title: isResolved
+          ? 'Support Ticket Resolved'
+          : 'Support Ticket Status Updated',
+        body: `Your ticket "${existing.subject}" is now ${String(nextStatus).replace(/_/g, ' ')}.`,
+        priority:
+          isResolved || nextStatus === SupportTicketStatus.WAITING_ON_USER
+            ? 'HIGH'
+            : 'NORMAL',
+        deepLink: 'notifications',
+      });
+    }
 
     return this.getTicketDetail(principal, existing.id);
   }

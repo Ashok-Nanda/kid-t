@@ -702,7 +702,7 @@ class ParentHomeTab extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
-                              color: ParentTheme.autoYellow,
+                              color: Colors.white,
                             ),
                           ),
                         ),
@@ -713,7 +713,7 @@ class ParentHomeTab extends StatelessWidget {
                       '1 MONTH FREE!',
                       key: const Key('home_referral_headline'),
                       style: ParentTheme.promoDisplayStyle.copyWith(
-                        color: ParentTheme.autoYellow,
+                        color: Colors.white,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -732,8 +732,8 @@ class ParentHomeTab extends StatelessWidget {
                       child: FilledButton.icon(
                         key: const Key('btn_home_share_referral_link'),
                         style: FilledButton.styleFrom(
-                          backgroundColor: ParentTheme.autoYellow,
-                          foregroundColor: ParentTheme.ink,
+                          backgroundColor: Colors.white,
+                          foregroundColor: ParentTheme.deepPlum,
                           minimumSize: const Size.fromHeight(48),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),

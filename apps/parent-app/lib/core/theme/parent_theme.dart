@@ -31,7 +31,7 @@ class ParentTheme {
   // Green accent (live, progress, confirmed) + Purple/Black semantic states
   static const Color positive = Color(0xFF16A34A); // Green
   static const Color warning = deepPlum;
-  static const Color danger = ink;
+  static const Color danger = Color(0xFFDC2626); // Alert red for badges/errors
 
   // Backwards-compatible token aliases mapped strictly to Purple / Green / Black / White
   static const Color vibrantMint = positive;
@@ -313,8 +313,8 @@ class ParentTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: autoYellow,
-          foregroundColor: ink,
+          backgroundColor: deepPlum,
+          foregroundColor: Colors.white,
           elevation: 0,
           minimumSize: const Size(0, 50),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),

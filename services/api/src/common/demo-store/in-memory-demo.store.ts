@@ -351,7 +351,13 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
           .filter(
             (m) =>
               (!where?.organizationId || m.organizationId === where.organizationId) &&
-              (!where?.role || m.role === where.role),
+              (!where?.status || m.status === where.status) &&
+              (!where?.role ||
+                (typeof where.role === 'string'
+                  ? m.role === where.role
+                  : Array.isArray(where.role?.in)
+                    ? where.role.in.includes(m.role)
+                    : true)),
           )
           .map((m) => {
             const u = users.get(m.userId);

@@ -234,11 +234,63 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
     }
   }
 
+  void _handleIncomingFcmPush({
+    String? title,
+    String? body,
+    required Map<String, dynamic> data,
+    required bool openedFromTap,
+  }) {
+    if (!mounted) return;
+    unawaited(_pollPendingConfirmations());
+    unawaited(_loadLiveRoster());
+    unawaited(_loadLiveSubscriptions());
+    if (_selectedLiveChild != null) {
+      unawaited(_loadLiveChildJourney(_selectedLiveChild!));
+    }
+
+    final deepLink = (data['deepLink'] ?? '').toString();
+    if (openedFromTap) {
+      if (deepLink == 'track') {
+        _selectTab(2);
+      } else if (deepLink == 'timeline') {
+        _selectTab(1);
+      } else if (deepLink == 'referrals') {
+        _selectTab(3);
+      } else if (deepLink == 'subscriptions') {
+        _openSubscriptions();
+      } else if (deepLink == 'notifications') {
+        unawaited(_openAlertsModal());
+      } else {
+        _selectTab(0);
+      }
+      return;
+    }
+
+    final msgTitle = (title ?? '').trim();
+    if (msgTitle.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            body != null && body.trim().isNotEmpty
+                ? '$msgTitle — ${body.trim()}'
+                : msgTitle,
+          ),
+        ),
+      );
+    }
+  }
+
   Future<void> _applyLiveSession(AuthSession session) async {
     var activeSession = session;
     widget.apiClient.setSession(activeSession);
     await _sessionStorage.saveSession(activeSession);
-    unawaited(FcmRegistrationService.initializeAndRegister(widget.apiClient));
+    unawaited(
+      FcmRegistrationService.initializeAndRegister(
+        widget.apiClient,
+        onPush: _handleIncomingFcmPush,
+      ),
+    );
     List<ChildSummary> children = const [];
     try {
       children = await widget.apiClient.listParentChildren();
@@ -1168,7 +1220,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
     ) {
       final selected = _tabIndex == item.index;
       return Expanded(
-        flex: selected ? 5 : 4,
+        flex: selected ? 6 : 4,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _selectTab(item.index),
@@ -1177,7 +1229,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
             curve: Curves.easeOutCubic,
             margin: const EdgeInsets.symmetric(horizontal: 2),
             padding: EdgeInsets.symmetric(
-              horizontal: selected ? 10 : 4,
+              horizontal: selected ? 8 : 2,
               vertical: selected ? 10 : 3,
             ),
             decoration: BoxDecoration(
@@ -1191,20 +1243,21 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                     children: [
                       Icon(
                         item.activeIcon,
-                        size: 20,
-                        color: ParentTheme.ink,
+                        size: 18,
+                        color: Colors.white,
                       ),
-                      const SizedBox(width: 5),
+                      const SizedBox(width: 4),
                       Flexible(
                         child: Text(
                           item.label,
                           maxLines: 1,
+                          softWrap: false,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w800,
-                            color: ParentTheme.ink,
-                            letterSpacing: -0.1,
+                            color: Colors.white,
+                            letterSpacing: -0.2,
                           ),
                         ),
                       ),
@@ -1247,7 +1300,7 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
         10 + MediaQuery.of(context).padding.bottom * 0.5,
       ),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
         decoration: BoxDecoration(
           color: ParentTheme.charcoalBlack,
           borderRadius: BorderRadius.circular(36),
@@ -1495,16 +1548,19 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: selected
-            ? ParentTheme.autoYellow
+            ? ParentTheme.deepPlum
             : Colors.white.withValues(alpha: 0.12),
+        border: selected
+            ? Border.all(color: Colors.white.withValues(alpha: 0.8), width: 1.5)
+            : null,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Image.asset(
         'assets/kid-t-icon.png',
         fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => Icon(
+        errorBuilder: (_, __, ___) => const Icon(
           Icons.directions_bus_rounded,
-          color: selected ? ParentTheme.ink : ParentTheme.autoYellow,
+          color: Colors.white,
           size: 26,
         ),
       ),

@@ -371,8 +371,8 @@ class ParentProfileTab extends StatelessWidget {
                       decoration: const BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            ParentTheme.autoYellowLight,
-                            ParentTheme.autoYellow,
+                            ParentTheme.brandTint,
+                            Color(0xFFE5D4F7),
                           ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
@@ -382,11 +382,11 @@ class ParentProfileTab extends StatelessWidget {
                         children: [
                           CircleAvatar(
                             radius: 26,
-                            backgroundColor: ParentTheme.charcoalBlack,
+                            backgroundColor: ParentTheme.deepPlum,
                             child: Text(
                               _initialsFor(displayParentName),
                               style: const TextStyle(
-                                color: ParentTheme.autoYellow,
+                                color: Colors.white,
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -429,7 +429,7 @@ class ParentProfileTab extends StatelessWidget {
                               vertical: 5,
                             ),
                             decoration: BoxDecoration(
-                              color: ParentTheme.charcoalBlack,
+                              color: ParentTheme.deepPlum,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: const Text(
@@ -437,7 +437,7 @@ class ParentProfileTab extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
-                                color: ParentTheme.autoYellow,
+                                color: Colors.white,
                               ),
                             ),
                           ),
@@ -476,7 +476,7 @@ class ParentProfileTab extends StatelessWidget {
                                       color: ParentTheme.brandTint,
                                       borderRadius: BorderRadius.circular(999),
                                       border: Border.all(
-                                        color: const Color(0xFFFDE68A),
+                                        color: ParentTheme.lavenderBorder,
                                       ),
                                     ),
                                     child: Text(
@@ -499,7 +499,7 @@ class ParentProfileTab extends StatelessWidget {
                                     vertical: 8,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: ParentTheme.charcoalBlack,
+                                    color: ParentTheme.deepPlum,
                                     borderRadius: BorderRadius.circular(999),
                                   ),
                                   child: const Text(
@@ -507,7 +507,7 @@ class ParentProfileTab extends StatelessWidget {
                                     style: TextStyle(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w700,
-                                      color: ParentTheme.autoYellow,
+                                      color: Colors.white,
                                     ),
                                   ),
                                 ),
@@ -534,12 +534,12 @@ class ParentProfileTab extends StatelessWidget {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: ParentTheme.autoYellow.withValues(alpha: 0.16),
+                          color: Colors.white.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Icon(
                           Icons.workspace_premium_outlined,
-                          color: ParentTheme.autoYellow,
+                          color: Colors.white,
                           size: 22,
                         ),
                       ),
@@ -553,7 +553,7 @@ class ParentProfileTab extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
-                                color: ParentTheme.autoYellow,
+                                color: Colors.white,
                                 fontFeatures: ParentTheme.tabularFigures,
                               ),
                             ),
@@ -571,7 +571,7 @@ class ParentProfileTab extends StatelessWidget {
                       ),
                       const Icon(
                         Icons.chevron_right_rounded,
-                        color: ParentTheme.autoYellow,
+                        color: Colors.white,
                       ),
                     ],
                   ),
@@ -594,8 +594,11 @@ class ParentProfileTab extends StatelessWidget {
                 key: const Key('btn_profile_edit_email'),
                 icon: Icons.email_outlined,
                 title: 'Email Address',
-                trailingText: (liveParentEmail ?? '').trim().isNotEmpty
+                subtitle: (liveParentEmail ?? '').trim().isNotEmpty
                     ? liveParentEmail!.trim()
+                    : null,
+                trailingText: (liveParentEmail ?? '').trim().isNotEmpty
+                    ? null
                     : 'Add email',
                 onTap: () => _openEditProfileSheet(context),
               ),

@@ -100,7 +100,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
       backgroundColor: ParentTheme.surfaceCanvas,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 28),
+          padding: const EdgeInsets.only(bottom: 40),
           children: [
             // Editorial Header matching Home screen gutter & scale (zero green/gold)
             EditorialHeader(
@@ -215,7 +215,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                             const SizedBox(width: 10),
                             _darkStatBox(
                               value: '${_summary.subscribedCount}',
-                              label: 'Friends Joined',
+                              label: 'Joined',
                             ),
                             const SizedBox(width: 10),
                             _darkStatBox(
@@ -256,7 +256,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 14),
 
                   // Referral Code Card: Copy code (secondary) + Share link (primary)
                   ParentSurfaceCard(
@@ -312,7 +312,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 18),
 
                   // 3-Step Visual How It Works
                   const SectionHeader(title: 'How It Works'),
@@ -365,7 +365,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
   Widget _darkStatBox({required String value, required String label}) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
         decoration: BoxDecoration(
           color: const Color(0xFF23262D),
           borderRadius: BorderRadius.circular(14),

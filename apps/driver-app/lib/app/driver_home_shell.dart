@@ -149,7 +149,12 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       if (!mounted) return;
       if (saved != null) {
         widget.apiClient.setSession(saved);
-        unawaited(FcmRegistrationService.initializeAndRegister(widget.apiClient));
+        unawaited(
+          FcmRegistrationService.initializeAndRegister(
+            widget.apiClient,
+            onPush: _handleIncomingFcmPush,
+          ),
+        );
         setState(() {
           _session = saved;
           _onboardingComplete = true;
@@ -170,6 +175,39 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       if (mounted) {
         setState(() => _restoringSession = false);
       }
+    }
+  }
+
+  void _handleIncomingFcmPush({
+    String? title,
+    String? body,
+    required Map<String, dynamic> data,
+    required bool openedFromTap,
+  }) {
+    if (!mounted) return;
+    unawaited(_refreshLiveData());
+    final deepLink = (data['deepLink'] ?? '').toString();
+    if (openedFromTap) {
+      if (deepLink == 'ride') {
+        setState(() => _tabIndex = 1);
+      } else {
+        setState(() => _tabIndex = 0);
+      }
+      return;
+    }
+
+    final msgTitle = (title ?? '').trim();
+    if (msgTitle.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            body != null && body.trim().isNotEmpty
+                ? '$msgTitle — ${body.trim()}'
+                : msgTitle,
+          ),
+        ),
+      );
     }
   }
 
@@ -549,7 +587,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
             final item = items[i];
             final selected = _tabIndex == i;
             return Expanded(
-              flex: selected ? 5 : 4,
+              flex: selected ? 6 : 4,
               child: GestureDetector(
                 key: Key('nav_tab_$i'),
                 behavior: HitTestBehavior.opaque,
@@ -563,7 +601,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   duration: const Duration(milliseconds: 220),
                   curve: Curves.easeOutCubic,
                   padding: EdgeInsets.symmetric(
-                    horizontal: selected ? 16 : 6,
+                    horizontal: selected ? 10 : 4,
                     vertical: selected ? 12 : 6,
                   ),
                   decoration: BoxDecoration(
@@ -578,17 +616,18 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                             Icon(
                               item.selectedIcon,
                               color: DriverTheme.inkDark,
-                              size: 22,
+                              size: 20,
                             ),
-                            const SizedBox(width: 7),
+                            const SizedBox(width: 5),
                             Flexible(
                               child: Text(
                                 item.label,
                                 maxLines: 1,
+                                softWrap: false,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: DriverTheme.inkDark,
-                                  fontSize: 13,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -658,7 +697,12 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       );
       widget.apiClient.setSession(session);
       await _sessionStorage.saveSession(session);
-      unawaited(FcmRegistrationService.initializeAndRegister(widget.apiClient));
+      unawaited(
+        FcmRegistrationService.initializeAndRegister(
+          widget.apiClient,
+          onPush: _handleIncomingFcmPush,
+        ),
+      );
       setState(() {
         _demoMode = false;
         _session = session;
@@ -689,7 +733,12 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       );
       widget.apiClient.setSession(session);
       await _sessionStorage.saveSession(session);
-      unawaited(FcmRegistrationService.initializeAndRegister(widget.apiClient));
+      unawaited(
+        FcmRegistrationService.initializeAndRegister(
+          widget.apiClient,
+          onPush: _handleIncomingFcmPush,
+        ),
+      );
       setState(() {
         _demoMode = false;
         _session = session;

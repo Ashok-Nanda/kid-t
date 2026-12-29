@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import {
   cert,
@@ -41,6 +42,11 @@ export class FcmPushService {
       const serviceAccountJson = (
         process.env.FIREBASE_SERVICE_ACCOUNT_JSON ?? ''
       ).trim();
+      const serviceAccountPath = (
+        process.env.FIREBASE_SERVICE_ACCOUNT_PATH ??
+        process.env.GOOGLE_APPLICATION_CREDENTIALS ??
+        ''
+      ).trim();
       const projectId = (process.env.FIREBASE_PROJECT_ID ?? '').trim();
       const clientEmail = (process.env.FIREBASE_CLIENT_EMAIL ?? '').trim();
       const rawPrivateKey = (process.env.FIREBASE_PRIVATE_KEY ?? '').trim();
@@ -53,6 +59,19 @@ export class FcmPushService {
         this.messaging = getMessaging(app);
         this.logger.log(
           'Firebase Admin FCM initialized from FIREBASE_SERVICE_ACCOUNT_JSON.',
+        );
+        return this.messaging;
+      }
+
+      if (serviceAccountPath && fs.existsSync(serviceAccountPath)) {
+        const rawJson = fs.readFileSync(serviceAccountPath, 'utf8');
+        const parsed = JSON.parse(rawJson) as ServiceAccount;
+        const app = initializeApp({
+          credential: cert(parsed),
+        });
+        this.messaging = getMessaging(app);
+        this.logger.log(
+          'Firebase Admin FCM initialized from service account JSON file.',
         );
         return this.messaging;
       }

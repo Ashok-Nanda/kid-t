@@ -4,12 +4,14 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { AuthenticatedPrincipal, IntegrationCategory } from '@kid-t/shared';
 import { CryptoService } from '../../common/crypto/crypto.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import {
   AdminManualSubscriptionDto,
   AdminRefundPaymentDto,
@@ -40,7 +42,36 @@ export class SubscriptionsService {
     private readonly prisma: PrismaService,
     private readonly crypto: CryptoService,
     private readonly audit: AuditService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
+
+  private async emitNotification(input: {
+    organizationId: string;
+    userId: string;
+    eventType: string;
+    title: string;
+    body: string;
+    priority?: 'NORMAL' | 'HIGH';
+    deepLink?: string;
+  }) {
+    if (this.notifications) {
+      await this.notifications.notifyUser(input);
+      return;
+    }
+    if (this.prisma.notification?.create) {
+      await this.prisma.notification
+        .create({
+          data: {
+            organizationId: input.organizationId,
+            userId: input.userId,
+            eventType: input.eventType,
+            title: input.title,
+            body: input.body,
+          },
+        })
+        .catch(() => {});
+    }
+  }
 
   private decryptChildName(
     child?: { fullNameEncrypted?: string | null; displayCode?: string | null } | null,
@@ -578,6 +609,16 @@ export class SubscriptionsService {
       },
     });
 
+    await this.emitNotification({
+      organizationId: tx.organizationId,
+      userId: tx.parentUserId,
+      eventType: 'SUBSCRIPTION_ACTIVATED',
+      title: 'Kid T Safety Plan Activated',
+      body: `Payment of ₹${tx.amountInr} confirmed. Your child’s live tracking & safety plan is active for ${months} month(s).`,
+      priority: 'NORMAL',
+      deepLink: 'subscriptions',
+    });
+
     await this.audit.record({
       organizationId: principal.organizationId,
       actorUserId: principal.userId,
@@ -665,6 +706,16 @@ export class SubscriptionsService {
         receipt,
         paidAt: new Date(),
       },
+    });
+
+    await this.emitNotification({
+      organizationId: principal.organizationId,
+      userId: principal.userId,
+      eventType: 'SUBSCRIPTION_ACTIVATED',
+      title: '1 Free Month Activated!',
+      body: `500 referral points redeemed. Your child’s ₹${rzp.monthlyPriceInr}/mo safety plan is active for 30 days.`,
+      priority: 'NORMAL',
+      deepLink: 'subscriptions',
     });
 
     await this.audit.record({
@@ -771,6 +822,15 @@ export class SubscriptionsService {
           paidAt: new Date(),
         },
       });
+      await this.emitNotification({
+        organizationId: tx.organizationId,
+        userId: tx.parentUserId,
+        eventType: 'SUBSCRIPTION_ACTIVATED',
+        title: 'Kid T Safety Plan Activated',
+        body: `Razorpay payment of ₹${tx.amountInr} captured. Your child safety plan is active for ${months} month(s).`,
+        priority: 'NORMAL',
+        deepLink: 'subscriptions',
+      });
       return { received: true, matched: true, status: 'PAID' };
     }
 
@@ -782,6 +842,15 @@ export class SubscriptionsService {
           failureReason:
             paymentEntity?.error_description ?? 'Payment failed at Razorpay.',
         },
+      });
+      await this.emitNotification({
+        organizationId: tx.organizationId,
+        userId: tx.parentUserId,
+        eventType: 'PAYMENT_FAILED',
+        title: 'Payment Failed — Action Needed',
+        body: 'Your Kid T subscription payment did not go through. Open Payments to retry or pay.',
+        priority: 'HIGH',
+        deepLink: 'subscriptions',
       });
       return { received: true, matched: true, status: 'FAILED' };
     }
@@ -1178,14 +1247,14 @@ export class SubscriptionsService {
       data: { subscriptionId: sub.id },
     });
 
-    await this.prisma.notification.create({
-      data: {
-        organizationId: principal.organizationId,
-        userId: parentUserId,
-        eventType: 'SUBSCRIPTION_ACTIVATED',
-        title: 'Kid T Safety Plan Activated',
-        body: `Plan for ${child.displayCode} is active for ${months} month(s) via ${source.replace(/_/g, ' ')}.`,
-      },
+    await this.emitNotification({
+      organizationId: principal.organizationId,
+      userId: parentUserId,
+      eventType: 'SUBSCRIPTION_ACTIVATED',
+      title: 'Kid T Safety Plan Activated',
+      body: `Plan for ${child.displayCode} is active for ${months} month(s) via ${source.replace(/_/g, ' ')}.`,
+      priority: 'NORMAL',
+      deepLink: 'subscriptions',
     });
 
     await this.audit.record({
@@ -1252,16 +1321,16 @@ export class SubscriptionsService {
     }
 
     for (const target of targets) {
-      await this.prisma.notification.create({
-        data: {
-          organizationId: principal.organizationId,
-          userId: target.parentUserId,
-          eventType: 'PAYMENT_REMINDER',
-          title: 'Kid T Safety Plan Renewal Due',
-          body: target.childCode
-            ? `Safety plan (₹${MONTHLY_SUBSCRIPTION_INR}/mo) for ${target.childCode} needs renewal to continue live GPS & pickup alerts.`
-            : `Your Kid T child safety plan (₹${MONTHLY_SUBSCRIPTION_INR}/mo) requires renewal to keep live tracking active.`,
-        },
+      await this.emitNotification({
+        organizationId: principal.organizationId,
+        userId: target.parentUserId,
+        eventType: 'PAYMENT_REMINDER',
+        title: 'Kid T Safety Plan Renewal Due',
+        body: target.childCode
+          ? `Safety plan (₹${MONTHLY_SUBSCRIPTION_INR}/mo) for ${target.childCode} needs renewal to continue live GPS & pickup alerts.`
+          : `Your Kid T child safety plan (₹${MONTHLY_SUBSCRIPTION_INR}/mo) requires renewal to keep live tracking active.`,
+        priority: 'HIGH',
+        deepLink: 'subscriptions',
       });
     }
 
@@ -1304,6 +1373,16 @@ export class SubscriptionsService {
     const updated = await this.prisma.parentSubscription.update({
       where: { id: existing.id },
       data: { status: dto.status },
+    });
+
+    await this.emitNotification({
+      organizationId: principal.organizationId,
+      userId: existing.parentUserId,
+      eventType: 'SUBSCRIPTION_STATUS_UPDATED',
+      title: `Kid T Plan ${dto.status === 'ACTIVE' ? 'Reactivated' : 'Status Updated'}`,
+      body: `Your child’s safety plan status is now ${dto.status}.${dto.reason ? ` Reason: ${dto.reason.trim()}` : ''}`,
+      priority: dto.status === 'ACTIVE' ? 'NORMAL' : 'HIGH',
+      deepLink: 'subscriptions',
     });
 
     await this.audit.record({
@@ -1368,14 +1447,14 @@ export class SubscriptionsService {
       });
     }
 
-    await this.prisma.notification.create({
-      data: {
-        organizationId: principal.organizationId,
-        userId: tx.parentUserId,
-        eventType: 'PAYMENT_REFUNDED',
-        title: 'Kid T Payment Refund Processed',
-        body: `Your payment of ₹${tx.amountInr} (ref ${tx.receipt}) has been marked refunded.`,
-      },
+    await this.emitNotification({
+      organizationId: principal.organizationId,
+      userId: tx.parentUserId,
+      eventType: 'PAYMENT_REFUNDED',
+      title: 'Kid T Payment Refund Processed',
+      body: `Your payment of ₹${tx.amountInr} (ref ${tx.receipt}) has been marked refunded.`,
+      priority: 'NORMAL',
+      deepLink: 'subscriptions',
     });
 
     await this.audit.record({

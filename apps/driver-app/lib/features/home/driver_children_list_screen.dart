@@ -228,7 +228,7 @@ class _DriverChildrenListScreenState extends State<DriverChildrenListScreen> {
                                               style: TextStyle(
                                                 fontSize: 10.5,
                                                 fontWeight: FontWeight.w800,
-                                                color: DriverTheme.primary,
+                                                color: DriverTheme.onSecondary,
                                               ),
                                             ),
                                           ),

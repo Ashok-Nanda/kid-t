@@ -223,7 +223,7 @@ class _ChildTimelineTabState extends State<ChildTimelineTab> {
         EditorialHeader(
           title: KidTLanguageScope.tr(context, 'last_7_days_timeline'),
           subtitle: _selectedDate == null
-              ? KidTLanguageScope.tr(context, 'timeline_subtitle')
+              ? 'Pickup, drop & ID scan logs'
               : 'Showing trip on ${_formatDateLabel(_selectedDate!)}',
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -309,10 +309,7 @@ class _ChildTimelineTabState extends State<ChildTimelineTab> {
                         children: [
                           EmptyStateCard(
                             icon: Icons.timeline_rounded,
-                            title: KidTLanguageScope.tr(
-                              context,
-                              'last_7_days_timeline',
-                            ),
+                            title: 'No rides recorded yet',
                             message: _selectedDate == null
                                 ? KidTLanguageScope.tr(
                                     context,

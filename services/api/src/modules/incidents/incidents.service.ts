@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import {
   AuditAction,
   AuthenticatedPrincipal,
@@ -6,6 +6,7 @@ import {
 } from '@kid-t/shared';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { CreateIncidentDto, UpdateIncidentDto } from './dto/incident.dto';
 
 @Injectable()
@@ -13,6 +14,7 @@ export class IncidentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   async reportIncident(
@@ -54,6 +56,39 @@ export class IncidentsService {
       metadata: { category: dto.category, journeyId: dto.journeyId ?? null },
       ipAddress,
     });
+
+    if (this.notifications && this.prisma.organizationMembership?.findMany) {
+      const staffMembers = await this.prisma.organizationMembership.findMany({
+        where: {
+          organizationId: principal.organizationId,
+          status: 'ACTIVE',
+          role: {
+            in: [
+              'ORG_ADMIN',
+              'PLATFORM_ADMIN',
+              'SUPPORT_AGENT',
+              'SAFETY_REVIEWER',
+            ],
+          },
+        },
+        select: { userId: true },
+      });
+      const staffIds = staffMembers
+        .map((m: { userId: string }) => m.userId)
+        .filter((uid: string) => uid !== principal.userId);
+      if (staffIds.length > 0) {
+        await this.notifications.notifyUsers({
+          organizationId: principal.organizationId,
+          userIds: staffIds,
+          journeyId: dto.journeyId ?? null,
+          eventType: 'INCIDENT_REPORTED',
+          title: `Safety Alert: ${String(dto.category).replace(/_/g, ' ')}`,
+          body: 'A new safety or route exception was reported. Open Operations Incident Triage immediately.',
+          priority: 'HIGH',
+          deepLink: 'incidents',
+        });
+      }
+    }
 
     return incident;
   }
@@ -105,6 +140,28 @@ export class IncidentsService {
       metadata: { status: dto.status },
       ipAddress,
     });
+
+    if (
+      this.notifications &&
+      existing.reportedByUserId &&
+      existing.reportedByUserId !== principal.userId
+    ) {
+      await this.notifications.notifyUser({
+        organizationId: principal.organizationId,
+        userId: existing.reportedByUserId,
+        journeyId: existing.journeyId ?? null,
+        eventType: 'INCIDENT_UPDATED',
+        title:
+          dto.status === IncidentStatus.RESOLVED
+            ? 'Safety Report Resolved'
+            : 'Safety Report Acknowledged',
+        body:
+          dto.resolutionNotes?.trim() ||
+          `Your ${String(existing.category).replace(/_/g, ' ').toLowerCase()} report status is now ${dto.status}.`,
+        priority: dto.status === IncidentStatus.RESOLVED ? 'HIGH' : 'NORMAL',
+        deepLink: 'notifications',
+      });
+    }
 
     return updated;
   }

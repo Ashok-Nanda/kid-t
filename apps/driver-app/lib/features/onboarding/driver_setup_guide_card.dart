@@ -43,7 +43,7 @@ class DriverSetupGuideCard extends StatelessWidget {
             children: [
               Icon(
                 Icons.rocket_launch_rounded,
-                color: DriverTheme.onPrimary,
+                color: DriverTheme.inkDark,
                 size: 20,
               ),
               const SizedBox(width: 8),
@@ -53,7 +53,7 @@ class DriverSetupGuideCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w800,
-                    color: DriverTheme.onPrimary,
+                    color: DriverTheme.inkDark,
                   ),
                 ),
               ),
@@ -66,7 +66,7 @@ class DriverSetupGuideCard extends StatelessWidget {
                 child: Text(
                   '$doneCount / 3',
                   style: TextStyle(
-                    color: DriverTheme.primary,
+                    color: DriverTheme.onSecondary,
                     fontSize: 11,
                     fontWeight: FontWeight.w900,
                   ),
@@ -157,7 +157,7 @@ class DriverSetupGuideCard extends StatelessWidget {
                   : Text(
                       stepNumber,
                       style: TextStyle(
-                        color: DriverTheme.primary,
+                        color: DriverTheme.onSecondary,
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
                       ),

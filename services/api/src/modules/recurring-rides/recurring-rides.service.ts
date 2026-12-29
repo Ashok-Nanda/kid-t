@@ -641,16 +641,16 @@ export class RecurringRidesService {
 
     const link = this.mapRosterLink(row);
 
-    // Notify Auto Driver of new parent link request
+    // Notify Auto Driver of new parent link request (DB + FCM HIGH push)
     if (match.driver.userId) {
-      await this.prisma.notification.create({
-        data: {
-          organizationId: principal.organizationId,
-          userId: match.driver.userId,
-          eventType: 'ROSTER_REQUEST',
-          title: 'New child request',
-          body: 'A parent requested to attach their child to your auto. Open Home → New Child Requests to accept.',
-        },
+      await this.notifications.notifyUser({
+        organizationId: principal.organizationId,
+        userId: match.driver.userId,
+        eventType: 'ROSTER_REQUEST',
+        title: 'New child request',
+        body: 'A parent requested to attach their child to your auto. Open Home → New Child Requests to accept.',
+        priority: 'HIGH',
+        deepLink: 'roster',
       });
     }
 
@@ -731,15 +731,15 @@ export class RecurringRidesService {
       },
     });
 
-    // Notify Parent that Driver accepted their child link request
-    await this.prisma.notification.create({
-      data: {
-        organizationId: principal.organizationId,
-        userId: existing.parentUserId,
-        eventType: 'ROSTER_ACCEPTED',
-        title: 'Driver accepted your request',
-        body: `Auto Driver ${existing.driver?.displayName ?? ''} accepted your request. You can now assign pickup & drop stops.`,
-      },
+    // Notify Parent that Driver accepted their child link request (DB + FCM HIGH push)
+    await this.notifications.notifyUser({
+      organizationId: principal.organizationId,
+      userId: existing.parentUserId,
+      eventType: 'ROSTER_ACCEPTED',
+      title: 'Driver accepted your request',
+      body: `Auto Driver ${existing.driver?.displayName ?? ''} accepted your request. You can now assign pickup & drop stops.`,
+      priority: 'HIGH',
+      deepLink: 'assign_stops',
     });
 
     await this.audit.record({
@@ -1035,6 +1035,18 @@ export class RecurringRidesService {
         status: 'ACTIVE',
       },
     });
+
+    if (link.driver?.userId) {
+      await this.notifications.notifyUser({
+        organizationId: principal.organizationId,
+        userId: link.driver.userId,
+        eventType: 'STOP_ASSIGNED',
+        title: 'Pickup & drop stops updated',
+        body: `A parent assigned pickup & drop stops on route ${route.name}. Open Kid T Driver to review your stop list.`,
+        priority: 'NORMAL',
+        deepLink: 'home',
+      });
+    }
 
     return this.mapRosterLink(updated);
   }
@@ -1944,18 +1956,19 @@ export class RecurringRidesService {
       },
     });
 
-    await this.prisma.notification.create({
-      data: {
-        organizationId: ride.organizationId,
-        userId: link.parentUserId,
-        journeyId: ride.id,
-        eventType:
-          dto.eventType === 'DROP'
-            ? 'CONFIRM_DROP_REQUEST'
-            : 'CONFIRM_PICKUP_REQUEST',
-        title: `Needs Attention: Confirm Child ${actionTitle}`,
-        body: `Your child (${childName}) ${actionWord} — can you confirm? Stop: ${dto.stopName.trim()}. Open Kid T to view location on map.`,
-      },
+    await this.notifications.notifyUser({
+      organizationId: ride.organizationId,
+      userId: link.parentUserId,
+      journeyId: ride.id,
+      eventType:
+        dto.eventType === 'DROP'
+          ? 'CONFIRM_DROP_REQUEST'
+          : 'CONFIRM_PICKUP_REQUEST',
+      title: `Needs Attention: Confirm Child ${actionTitle}`,
+      body: `Your child (${childName}) ${actionWord} — can you confirm? Stop: ${dto.stopName.trim()}. Open Kid T to view location on map.`,
+      priority: 'HIGH',
+      deepLink: 'home',
+      data: { confirmationRequestId: created.id },
     });
 
     await this.audit.record({
@@ -2139,27 +2152,27 @@ export class RecurringRidesService {
       });
 
       if (requestRow.driver?.userId) {
-        await this.prisma.notification.create({
-          data: {
-            organizationId: requestRow.organizationId,
-            userId: requestRow.driver.userId,
-            journeyId: requestRow.rideId,
-            eventType: 'MANUAL_CONFIRMATION_APPROVED',
-            title: `Parent Confirmed ${requestRow.eventType === 'DROP' ? 'Drop' : 'Pickup'}`,
-            body: `Parent confirmed ${actionLabel} for ${childName} at ${requestRow.stopName}.`,
-          },
-        });
-      }
-    } else if (requestRow.driver?.userId) {
-      await this.prisma.notification.create({
-        data: {
+        await this.notifications.notifyUser({
           organizationId: requestRow.organizationId,
           userId: requestRow.driver.userId,
           journeyId: requestRow.rideId,
-          eventType: 'MANUAL_CONFIRMATION_DECLINED',
-          title: `Parent Declined ${requestRow.eventType === 'DROP' ? 'Drop' : 'Pickup'}`,
-          body: `Parent declined ${actionLabel} confirmation for ${childName} at ${requestRow.stopName}. Please verify before proceeding!`,
-        },
+          eventType: 'MANUAL_CONFIRMATION_APPROVED',
+          title: `Parent Confirmed ${requestRow.eventType === 'DROP' ? 'Drop' : 'Pickup'}`,
+          body: `Parent confirmed ${actionLabel} for ${childName} at ${requestRow.stopName}.`,
+          priority: 'HIGH',
+          deepLink: 'ride',
+        });
+      }
+    } else if (requestRow.driver?.userId) {
+      await this.notifications.notifyUser({
+        organizationId: requestRow.organizationId,
+        userId: requestRow.driver.userId,
+        journeyId: requestRow.rideId,
+        eventType: 'MANUAL_CONFIRMATION_DECLINED',
+        title: `Parent Declined ${requestRow.eventType === 'DROP' ? 'Drop' : 'Pickup'}`,
+        body: `Parent declined ${actionLabel} confirmation for ${childName} at ${requestRow.stopName}. Please verify before proceeding!`,
+        priority: 'HIGH',
+        deepLink: 'ride',
       });
     }
 

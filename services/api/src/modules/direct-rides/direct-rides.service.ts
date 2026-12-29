@@ -206,6 +206,29 @@ export class DirectRidesService {
       ipAddress,
     });
 
+    const verifiedDrivers = await this.prisma.driver.findMany({
+      where: {
+        organizationId: principal.organizationId,
+        isActive: true,
+        verificationStatus: DriverVerificationStatus.APPROVED,
+      },
+    });
+    const driverUserIds = verifiedDrivers
+      .map((d: any) => d.userId)
+      .filter(Boolean);
+    if (driverUserIds.length > 0) {
+      await this.notifications.notifyUsers({
+        organizationId: principal.organizationId,
+        userIds: driverUserIds,
+        journeyId: ride.id,
+        eventType: 'DIRECT_RIDE_REQUEST',
+        title: 'New Auto Ride Request',
+        body: `A parent requested a ride for ${child.displayCode}. Open Kid T Driver to accept or decline.`,
+        priority: 'HIGH',
+        deepLink: 'home',
+      });
+    }
+
     return this.toParentView(ride);
   }
 
@@ -390,6 +413,38 @@ export class DirectRidesService {
       resourceId: ride.id,
       outcome: 'SUCCESS',
       ipAddress,
+    });
+
+    const statusCopy: Record<
+      'EN_ROUTE_TO_PICKUP' | 'ARRIVED_AT_PICKUP' | 'ARRIVED_AT_DROPOFF',
+      { title: string; body: string; priority: 'NORMAL' | 'HIGH' }
+    > = {
+      EN_ROUTE_TO_PICKUP: {
+        title: 'Auto Driver On the Way',
+        body: 'Your verified Auto Driver is heading to the pickup stop. Track live in Kid T.',
+        priority: 'NORMAL',
+      },
+      ARRIVED_AT_PICKUP: {
+        title: 'Auto Driver Arrived at Pickup',
+        body: 'Your Auto Driver is waiting at pickup. Share your 4-digit pickup code in Kid T.',
+        priority: 'HIGH',
+      },
+      ARRIVED_AT_DROPOFF: {
+        title: 'Auto Driver Arrived at Drop-off',
+        body: 'Your Auto Driver reached drop-off. Share the 4-digit handover code to complete.',
+        priority: 'HIGH',
+      },
+    };
+    const msg = statusCopy[nextStatus];
+    await this.notifications.notifyUser({
+      organizationId: ride.organizationId,
+      userId: ride.parentUserId,
+      journeyId: ride.id,
+      eventType: nextStatus,
+      title: msg.title,
+      body: msg.body,
+      priority: msg.priority,
+      deepLink: 'track',
     });
 
     return this.toDriverView(ride);

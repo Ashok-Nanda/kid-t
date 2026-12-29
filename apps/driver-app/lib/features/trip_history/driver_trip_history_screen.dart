@@ -79,7 +79,7 @@ class DriverTripHistoryScreen extends StatelessWidget {
           data: Theme.of(ctx).copyWith(
             colorScheme: ColorScheme.light(
               primary: DriverTheme.secondary,
-              onPrimary: DriverTheme.primary,
+              onPrimary: DriverTheme.onSecondary,
               surface: DriverTheme.cardWhite,
               onSurface: DriverTheme.inkDark,
             ),
@@ -135,7 +135,7 @@ class DriverTripHistoryScreen extends StatelessWidget {
                       child: Icon(
                         Icons.calendar_month_rounded,
                         size: 18,
-                        color: DriverTheme.primary,
+                        color: DriverTheme.onSecondary,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -248,7 +248,7 @@ class DriverTripHistoryScreen extends StatelessWidget {
                     child: Icon(
                       Icons.history_rounded,
                       size: 28,
-                      color: DriverTheme.onPrimary,
+                      color: DriverTheme.inkDark,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -320,7 +320,7 @@ class DriverTripHistoryScreen extends StatelessWidget {
           style: TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w800,
-            color: selected ? DriverTheme.primary : DriverTheme.inkDark,
+            color: selected ? DriverTheme.onSecondary : DriverTheme.inkDark,
           ),
         ),
       ),
@@ -365,9 +365,9 @@ class DriverTripHistoryScreen extends StatelessWidget {
             // Dark Header with Yellow Date & Trip Name/Number
             Container(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [DriverTheme.secondary, DriverTheme.deepPlumAccent],
+                  colors: [Color(0xFF141619), Color(0xFF27272A)],
                 ),
               ),
               child: Row(
@@ -378,15 +378,15 @@ class DriverTripHistoryScreen extends StatelessWidget {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: DriverTheme.vibrantMint,
+                      color: const Color(0xFFFACC15),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       dateLabel,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w900,
-                        color: DriverTheme.onPrimary,
+                        color: Color(0xFF111827),
                       ),
                     ),
                   ),
@@ -396,10 +396,10 @@ class DriverTripHistoryScreen extends StatelessWidget {
                       'Trip #$tripNo · $routeName',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
-                        color: DriverTheme.vibrantMint,
+                        color: Colors.white,
                       ),
                     ),
                   ),
@@ -414,10 +414,10 @@ class DriverTripHistoryScreen extends StatelessWidget {
                     ),
                     child: Text(
                       direction,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w800,
-                        color: DriverTheme.vibrantMint,
+                        color: Colors.white,
                       ),
                     ),
                   ),
@@ -488,14 +488,14 @@ class DriverTripHistoryScreen extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: DriverTheme.onPrimary,
+                            color: DriverTheme.inkDark,
                           ),
                         ),
                         const SizedBox(width: 2),
                         Icon(
                           Icons.chevron_right_rounded,
                           size: 16,
-                          color: DriverTheme.onPrimary,
+                          color: DriverTheme.inkDark,
                         ),
                       ],
                     ),
@@ -598,16 +598,16 @@ class DriverTripDetailScreen extends StatelessWidget {
             children: [
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [DriverTheme.secondary, DriverTheme.deepPlumAccent],
+                    colors: [Color(0xFF141619), Color(0xFF27272A)],
                   ),
                 ),
                 child: Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.my_location_rounded,
-                      color: DriverTheme.vibrantMint,
+                      color: Color(0xFFFACC15),
                       size: 20,
                     ),
                     const SizedBox(width: 8),
@@ -617,10 +617,10 @@ class DriverTripDetailScreen extends StatelessWidget {
                         children: [
                           Text(
                             'Record Created Location ($actionLabel)',
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w800,
-                              color: DriverTheme.vibrantMint,
+                              color: Colors.white,
                             ),
                           ),
                           Text(
@@ -635,9 +635,9 @@ class DriverTripDetailScreen extends StatelessWidget {
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(ctx).pop(),
-                      icon: Icon(
+                      icon: const Icon(
                         Icons.close_rounded,
-                        color: DriverTheme.vibrantMint,
+                        color: Colors.white,
                       ),
                     ),
                   ],
@@ -855,8 +855,8 @@ class DriverTripDetailScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [DriverTheme.headerStart, DriverTheme.headerEnd],
+              gradient: const LinearGradient(
+                colors: [Color(0xFF141619), Color(0xFF27272A)],
               ),
               borderRadius: BorderRadius.circular(18),
             ),
@@ -871,15 +871,15 @@ class DriverTripDetailScreen extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: DriverTheme.vibrantMint,
+                        color: const Color(0xFFFACC15),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
                         dateLabel,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w900,
-                          color: DriverTheme.onPrimary,
+                          color: Color(0xFF111827),
                         ),
                       ),
                     ),
@@ -895,10 +895,10 @@ class DriverTripDetailScreen extends StatelessWidget {
                       ),
                       child: Text(
                         direction,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
-                          color: DriverTheme.vibrantMint,
+                          color: Colors.white,
                         ),
                       ),
                     ),
@@ -907,10 +907,10 @@ class DriverTripDetailScreen extends StatelessWidget {
                 const SizedBox(height: 10),
                 Text(
                   '$startTime → $endTime${duration.isNotEmpty ? ' · $duration' : ''}',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: DriverTheme.vibrantMint,
+                    color: Colors.white,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -1116,7 +1116,7 @@ class DriverTripDetailScreen extends StatelessWidget {
         style: TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w900,
-          color: DriverTheme.onPrimary,
+          color: DriverTheme.inkDark,
         ),
       ),
     );

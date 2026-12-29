@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   AuditAction,
@@ -14,6 +15,7 @@ import {
 import { CryptoService } from '../../common/crypto/crypto.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import {
   CreateChildDto,
   CreateDriverDto,
@@ -41,6 +43,7 @@ export class OperationsService {
     private readonly prisma: PrismaService,
     private readonly crypto: CryptoService,
     private readonly audit: AuditService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   // --- Children & Guardian-Child Authorization ---
@@ -378,7 +381,7 @@ export class OperationsService {
       },
     });
 
-    await this.prisma.driver.update({
+    const updatedDriver = await this.prisma.driver.update({
       where: { id: driverId },
       data: { verificationStatus: dto.decision },
     });
@@ -394,6 +397,23 @@ export class OperationsService {
       metadata: { driverId, decision: dto.decision },
       ipAddress,
     });
+
+    if (this.notifications && updatedDriver?.userId) {
+      const approved = dto.decision === DriverVerificationStatus.APPROVED;
+      await this.notifications.notifyUser({
+        organizationId: principal.organizationId,
+        userId: updatedDriver.userId,
+        eventType: 'DRIVER_VERIFICATION_UPDATED',
+        title: approved
+          ? 'Driver Verification Approved'
+          : 'Driver Verification Update',
+        body: approved
+          ? 'Your KYC & license verification is approved. You can now accept children and start rides.'
+          : `Verification status updated to ${dto.decision}.${dto.reviewNotes ? ` Note: ${dto.reviewNotes.trim()}` : ''}`,
+        priority: 'HIGH',
+        deepLink: 'home',
+      });
+    }
 
     return updatedVerification;
   }
@@ -880,6 +900,24 @@ export class OperationsService {
       outcome: 'SUCCESS',
       ipAddress,
     });
+
+    if (this.notifications) {
+      const driver = await this.prisma.driver.findFirst({
+        where: { id: journey.driverId, organizationId: principal.organizationId },
+      });
+      if (driver?.userId) {
+        await this.notifications.notifyUser({
+          organizationId: principal.organizationId,
+          userId: driver.userId,
+          journeyId: updated.id,
+          eventType: 'JOURNEY_ASSIGNED',
+          title: 'New Auto Ride Assigned',
+          body: 'Operations published a scheduled child transport journey to your schedule. Open Kid T Driver to review.',
+          priority: 'HIGH',
+          deepLink: 'home',
+        });
+      }
+    }
 
     return updated;
   }

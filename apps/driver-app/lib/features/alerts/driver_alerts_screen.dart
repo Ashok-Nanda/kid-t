@@ -244,7 +244,7 @@ class _DriverAlertsScreenState extends State<DriverAlertsScreen> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
-                              color: DriverTheme.onPrimary,
+                              color: DriverTheme.inkDark,
                             ),
                           ),
                         ),
@@ -380,7 +380,9 @@ class _DriverAlertsScreenState extends State<DriverAlertsScreen> {
                           fontWeight: _filter == label
                               ? FontWeight.w800
                               : FontWeight.w600,
-                          color: DriverTheme.inkDark,
+                          color: _filter == label
+                              ? DriverTheme.onPrimary
+                              : DriverTheme.inkDark,
                         ),
                       ),
                       selected: _filter == label,

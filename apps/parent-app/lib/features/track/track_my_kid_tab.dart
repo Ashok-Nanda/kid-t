@@ -82,7 +82,7 @@ class TrackMyKidTab extends StatelessWidget {
 
     final int? speedKmh = isDemoMode
         ? activeDemoRide?.speedKmh
-        : (recurringActive
+        : (recurringActive && liveFreshness == LocationFreshness.live
             ? (liveRecurringTrack?['speedKmh'] as num?)?.round()
             : null);
 
@@ -477,7 +477,9 @@ class TrackMyKidTab extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Fixed Daily Auto Driver · $autoReg',
+                            autoReg.toLowerCase() == 'pending'
+                                ? 'Fixed Daily Auto Driver · Vehicle pending'
+                                : 'Fixed Daily Auto Driver · $autoReg',
                             style: const TextStyle(
                               fontSize: 12.5,
                               color: Color(0xFF6B7280),
@@ -936,6 +938,7 @@ class _LiveRouteGoogleMapState extends State<_LiveRouteGoogleMap> {
 
     return GoogleMap(
       key: const Key('parent_google_route_map'),
+      padding: const EdgeInsets.only(bottom: 28),
       initialCameraPosition: CameraPosition(
         target: widget.driverLatLng,
         zoom: ParentMapsConfig.defaultZoom,

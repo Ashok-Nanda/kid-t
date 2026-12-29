@@ -1,7 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { AuthenticatedPrincipal } from '@kid-t/shared';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { InviteReferralDto } from './dto/referral.dto';
 
 export type ReferralStatus = 'WAITING_FOR_SUBSCRIPTION' | 'SUBSCRIBED';
@@ -27,6 +28,7 @@ export class ReferralsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   private buildReferralCode(userId: string): string {
@@ -213,6 +215,18 @@ export class ReferralsService {
       metadata: { pointsAwarded: SUBSCRIPTION_REWARD_POINTS },
       ipAddress,
     });
+
+    if (this.notifications) {
+      await this.notifications.notifyUser({
+        organizationId: principal.organizationId,
+        userId: principal.userId,
+        eventType: 'REFERRAL_REWARD_UNLOCKED',
+        title: '500 Referral Points Earned!',
+        body: 'Your invited friend activated a subscription. You unlocked 1 free month — redeem anytime in Payments.',
+        priority: 'HIGH',
+        deepLink: 'referrals',
+      });
+    }
 
     return { referral: this.toRecord(updated), alreadyCredited: false };
   }

@@ -247,7 +247,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
               key: const Key('sheet_pick_direction_drop'),
               style: FilledButton.styleFrom(
                 backgroundColor: DriverTheme.secondary,
-                foregroundColor: DriverTheme.primary,
+                foregroundColor: DriverTheme.onSecondary,
                 minimumSize: const Size.fromHeight(50),
                 shape: DriverTheme.pillShape,
               ),
@@ -345,7 +345,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
                           ),
                           child: Icon(
                             Icons.alt_route_rounded,
-                            color: DriverTheme.onPrimary,
+                            color: DriverTheme.inkDark,
                             size: 22,
                           ),
                         ),
@@ -554,7 +554,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
                   child: Text(
                     initials,
                     style: TextStyle(
-                      color: DriverTheme.primary,
+                      color: DriverTheme.onSecondary,
                       fontWeight: FontWeight.w800,
                       fontSize: 15.5,
                     ),
@@ -900,7 +900,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w800,
-                                      color: DriverTheme.onPrimary,
+                                      color: DriverTheme.inkDark,
                                     ),
                                   ),
                                 ),
@@ -923,7 +923,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
                                 _tripSummaryPill(
                                   'Kids: ${trip['kids'] ?? '${studentList.length}/${studentList.length}'}',
                                   DriverTheme.softMint,
-                                  DriverTheme.onPrimary,
+                                  DriverTheme.inkDark,
                                 ),
                                 _tripSummaryPill(
                                   'ID Scan: $idScanCount',
@@ -1108,7 +1108,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
                         style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w800,
-                          color: DriverTheme.onPrimary,
+                          color: DriverTheme.inkDark,
                         ),
                       ),
                     ),
@@ -1312,7 +1312,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
-                    color: DriverTheme.onPrimary,
+                    color: DriverTheme.inkDark,
                   ),
                 ),
               ),
@@ -1393,9 +1393,9 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
                   color: DriverTheme.secondary,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Icon(
+                child: const Icon(
                   Icons.card_giftcard_rounded,
-                  color: DriverTheme.primary,
+                  color: Color(0xFFFACC15),
                   size: 28,
                 ),
               ),
@@ -1415,8 +1415,8 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
                       ),
                       child: Text(
                         badge,
-                        style: TextStyle(
-                          color: DriverTheme.primary,
+                        style: const TextStyle(
+                          color: Color(0xFFFACC15),
                           fontSize: 10.5,
                           fontWeight: FontWeight.w800,
                         ),
@@ -1804,7 +1804,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
                                           fontSize: 10,
                                           fontWeight: FontWeight.w800,
                                           color: done
-                                              ? DriverTheme.onPrimary
+                                              ? DriverTheme.inkDark
                                               : DriverTheme.inkBody,
                                         ),
                                       ),

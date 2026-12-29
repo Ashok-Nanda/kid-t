@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 apps/*/web/maps-config.js
+**/google-services.json
+**/client_secret*.json
+*firebase-adminsdk*.json
 *.pem
 *.key
 secrets/
