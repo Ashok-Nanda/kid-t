@@ -35,6 +35,16 @@ services:
         sync: false
       - key: DISABLE_REDIS
         value: "true"
+      - key: GOOGLE_OAUTH_CLIENT_ID
+        sync: false
+      - key: GOOGLE_ALLOWED_CLIENT_IDS
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false
       - key: CORS_ORIGIN
         value: https://kidt.ashoknanda.online,https://parent.kidt.ashoknanda.online,https://driver.kidt.ashoknanda.online,https://ashok-nanda.github.io
 
@@ -53,3 +63,5 @@ services:
         value: production
       - key: NEXT_PUBLIC_API_URL
         value: https://api.kidt.ashoknanda.online/api/v1
+      - key: NEXT_PUBLIC_GOOGLE_CLIENT_ID
+        sync: false

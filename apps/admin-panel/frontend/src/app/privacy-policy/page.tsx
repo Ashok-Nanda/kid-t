@@ -279,10 +279,17 @@ export default function PrivacyPolicyPage() {
           <li>
             Emailing{' '}
             <a
-              href="mailto:privacy@kidt.app"
+              href="mailto:kidt.support@gmail.com"
               className="font-bold text-[#059669] underline"
             >
-              privacy@kidt.app
+              kidt.support@gmail.com
+            </a>{' '}
+            or calling{' '}
+            <a
+              href="tel:+917680980647"
+              className="font-bold text-[#059669] underline"
+            >
+              +91 7680980647
             </a>{' '}
             from your registered email or referencing your registered mobile
             number.
@@ -305,10 +312,26 @@ export default function PrivacyPolicyPage() {
           For any privacy questions or data requests, contact Kid T Privacy
           Support at{' '}
           <a
-            href="mailto:privacy@kidt.app"
+            href="mailto:kidt.support@gmail.com"
             className="font-bold text-[#059669] underline"
           >
-            privacy@kidt.app
+            kidt.support@gmail.com
+          </a>
+          , call{' '}
+          <a
+            href="tel:+917680980647"
+            className="font-bold text-[#059669] underline"
+          >
+            +91 7680980647
+          </a>
+          , or visit{' '}
+          <a
+            href="https://kidt.in"
+            target="_blank"
+            rel="noreferrer"
+            className="font-bold text-[#059669] underline"
+          >
+            kidt.in
           </a>
           .
         </p>

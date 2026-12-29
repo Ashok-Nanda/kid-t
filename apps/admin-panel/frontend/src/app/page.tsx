@@ -845,6 +845,34 @@ export default function LandingPage() {
               <p className="mt-4 max-w-xs text-xs leading-relaxed text-purple-200/85">
                 {t.footer.about}
               </p>
+              <div className="mt-4 space-y-1.5 text-xs font-semibold text-purple-100/90">
+                <p>
+                  <a
+                    href="mailto:kidt.support@gmail.com"
+                    className="transition hover:text-[#6EE7B7] hover:underline"
+                  >
+                    kidt.support@gmail.com
+                  </a>
+                </p>
+                <p>
+                  <a
+                    href="tel:+917680980647"
+                    className="transition hover:text-[#6EE7B7] hover:underline"
+                  >
+                    +91 7680980647
+                  </a>
+                </p>
+                <p>
+                  <a
+                    href="https://kidt.in"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="transition hover:text-[#6EE7B7] hover:underline"
+                  >
+                    kidt.in
+                  </a>
+                </p>
+              </div>
               <div className="mt-5 flex flex-wrap gap-1.5">
                 {LANG_OPTIONS.map((opt) => (
                   <button

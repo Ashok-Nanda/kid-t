@@ -1,6 +1,6 @@
 'use client';
 
-import React, { FormEvent, useState } from 'react';
+import React, { FormEvent, useEffect, useRef, useState } from 'react';
 import { type PanelKind } from '@kid-t/shared';
 import { adminApi } from '@/lib/api-client';
 import { ShieldIcon } from '@/components/Icons';
@@ -28,9 +28,101 @@ export function AuthScreen() {
   const [otpSent, setOtpSent] = useState(false);
   const [isNewStaffUser, setIsNewStaffUser] = useState(false);
   const [twoFactorCode, setTwoFactorCode] = useState('');
+  const googleBtnRef = useRef<HTMLDivElement | null>(null);
+  const rawGoogleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '';
+  const googleClientId =
+    rawGoogleClientId &&
+    !rawGoogleClientId.startsWith('your-') &&
+    !rawGoogleClientId.startsWith('YOUR_')
+      ? rawGoogleClientId
+      : '';
 
   const requestedAuthRole =
     activePanel === 'support' ? 'SUPPORT_AGENT' : 'ORG_ADMIN';
+
+  useEffect(() => {
+    if (!googleClientId || twoFactorChallengeToken) return;
+    let cancelled = false;
+
+    const initGoogleButton = () => {
+      if (cancelled || !googleBtnRef.current) return;
+      const g = (window as unknown as {
+        google?: {
+          accounts?: {
+            id?: {
+              initialize: (opts: {
+                client_id: string;
+                callback: (resp: { credential?: string }) => void;
+              }) => void;
+              renderButton: (
+                el: HTMLElement,
+                opts: Record<string, unknown>,
+              ) => void;
+            };
+          };
+        };
+      }).google;
+      if (!g?.accounts?.id) return;
+      g.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: async (resp) => {
+          if (!resp.credential) return;
+          setLoading(true);
+          setError(null);
+          try {
+            const auth = await adminApi.loginWithGoogle(
+              { idToken: resp.credential },
+              requestedAuthRole,
+            );
+            await processAuthResult(auth);
+          } catch (err) {
+            setError(
+              err instanceof Error ? err.message : 'Google sign-in failed.',
+            );
+          } finally {
+            setLoading(false);
+          }
+        },
+      });
+      googleBtnRef.current.innerHTML = '';
+      g.accounts.id.renderButton(googleBtnRef.current, {
+        theme: 'outline',
+        size: 'large',
+        shape: 'pill',
+        text: 'continue_with',
+        width: 360,
+      });
+    };
+
+    const existing = document.getElementById('kidt-gsi-script');
+    if (existing) {
+      if (
+        (window as unknown as { google?: { accounts?: { id?: unknown } } })
+          .google?.accounts?.id
+      ) {
+        initGoogleButton();
+        return () => {
+          cancelled = true;
+        };
+      }
+      existing.addEventListener('load', initGoogleButton);
+      return () => {
+        cancelled = true;
+        existing.removeEventListener('load', initGoogleButton);
+      };
+    }
+
+    const script = document.createElement('script');
+    script.id = 'kidt-gsi-script';
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = initGoogleButton;
+    document.head.appendChild(script);
+    return () => {
+      cancelled = true;
+    };
+  }, [googleClientId, twoFactorChallengeToken, requestedAuthRole]);
 
   async function handleSendOtp(e: FormEvent) {
     e.preventDefault();
@@ -338,43 +430,52 @@ export function AuthScreen() {
               </div>
 
               <div className="space-y-3">
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your Google email"
-                  className="w-full rounded-xl border border-[#E5E7EB] px-3.5 py-2 text-xs text-slate-700 focus:border-[#26043A] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={handleGoogleSignIn}
-                  className="flex w-full items-center justify-center gap-2.5 rounded-full border border-[#E5E7EB] bg-white py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-50"
-                >
-                  <svg
-                    className="h-4 w-4 shrink-0"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path
-                      fill="#4285F4"
-                      d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87z"
+                {googleClientId ? (
+                  <div
+                    ref={googleBtnRef}
+                    className="flex min-h-[44px] w-full items-center justify-center"
+                  />
+                ) : (
+                  <>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Enter your Google email (dev mode)"
+                      className="w-full rounded-xl border border-[#E5E7EB] px-3.5 py-2 text-xs text-slate-700 focus:border-[#26043A] focus:outline-none"
                     />
-                    <path
-                      fill="#34A853"
-                      d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.27v3.11A12 12 0 0 0 12 24z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.28 14.29A7.19 7.19 0 0 1 4.9 12c0-.79.14-1.57.38-2.29V6.6H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.4l4.01-3.11z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 4.76c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.6l4.01 3.11c.95-2.84 3.6-4.95 6.72-4.95z"
-                    />
-                  </svg>
-                  <span>Continue with Google</span>
-                </button>
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={handleGoogleSignIn}
+                      className="flex w-full items-center justify-center gap-2.5 rounded-full border border-[#E5E7EB] bg-white py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      <svg
+                        className="h-4 w-4 shrink-0"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path
+                          fill="#4285F4"
+                          d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.27v3.11A12 12 0 0 0 12 24z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M5.28 14.29A7.19 7.19 0 0 1 4.9 12c0-.79.14-1.57.38-2.29V6.6H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.4l4.01-3.11z"
+                        />
+                        <path
+                          fill="#EA4335"
+                          d="M12 4.76c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.6l4.01 3.11c.95-2.84 3.6-4.95 6.72-4.95z"
+                        />
+                      </svg>
+                      <span>Continue with Google</span>
+                    </button>
+                  </>
+                )}
               </div>
             </>
           )}

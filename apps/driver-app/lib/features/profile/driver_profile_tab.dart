@@ -1820,11 +1820,17 @@ class _DriverProfileTabState extends State<DriverProfileTab> {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.support_agent_rounded, color: DriverTheme.vibrantMint),
-            title: const Text('Kid T Ops Helpline', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-            subtitle: const Text('24×7 Support · +91 1800-KIDT-SAFE', style: TextStyle(fontSize: 11)),
-            onTap: () {
+            title: const Text('Kid T Support', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            subtitle: const Text('kidt.support@gmail.com · +91 7680980647 · kidt.in', style: TextStyle(fontSize: 11)),
+            onTap: () async {
               Navigator.of(ctx).pop();
-              _notifySaved('Support desk notified — callback requested ✓');
+              await Clipboard.setData(
+                const ClipboardData(
+                  text:
+                      'Kid T Support: kidt.support@gmail.com | +91 7680980647 | https://kidt.in',
+                ),
+              );
+              _notifySaved('Support copied: kidt.support@gmail.com · +91 7680980647');
             },
           ),
         ],

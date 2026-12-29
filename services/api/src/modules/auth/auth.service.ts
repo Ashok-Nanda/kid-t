@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import * as jwt from 'jsonwebtoken';
+import { OAuth2Client } from 'google-auth-library';
 import {
   AuditAction,
   AuthenticatedPrincipal,
@@ -917,12 +918,61 @@ export class AuthService {
   }
 
   async loginWithGoogle(
-    rawEmail: string,
-    displayName?: string,
-    requestedRole: 'DRIVER' | 'GUARDIAN' | 'ORG_ADMIN' | 'SUPPORT_AGENT' = 'GUARDIAN',
+    input: {
+      idToken?: string;
+      email?: string;
+      displayName?: string;
+      role?: 'DRIVER' | 'GUARDIAN' | 'ORG_ADMIN' | 'SUPPORT_AGENT';
+    },
     meta?: RequestMeta,
   ): Promise<AuthTokenResponse & { isNewUser: boolean }> {
-    const email = rawEmail.trim().toLowerCase();
+    const requestedRole = input.role ?? 'GUARDIAN';
+    let email = '';
+    let verifiedName = input.displayName?.trim();
+
+    if (input.idToken?.trim()) {
+      const allowedAudiences = [
+        process.env.GOOGLE_OAUTH_CLIENT_ID,
+        ...(process.env.GOOGLE_ALLOWED_CLIENT_IDS ?? '').split(','),
+      ]
+        .map((s) => (s ?? '').trim())
+        .filter(Boolean);
+
+      if (allowedAudiences.length === 0) {
+        throw new BadRequestException(
+          'Google OAuth is not configured on the server (set GOOGLE_OAUTH_CLIENT_ID).',
+        );
+      }
+
+      const client = new OAuth2Client();
+      const ticket = await client
+        .verifyIdToken({
+          idToken: input.idToken.trim(),
+          audience: allowedAudiences,
+        })
+        .catch(() => {
+          throw new UnauthorizedException('Invalid or expired Google ID token.');
+        });
+
+      const payload = ticket.getPayload();
+      if (!payload?.email || payload.email_verified === false) {
+        throw new UnauthorizedException(
+          'Google account email is missing or not verified.',
+        );
+      }
+      email = payload.email.trim().toLowerCase();
+      verifiedName = verifiedName || payload.name?.trim();
+    } else if (process.env.NODE_ENV === 'production') {
+      throw new UnauthorizedException(
+        'A verified Google ID token is required in production.',
+      );
+    } else {
+      if (!input.email?.trim()) {
+        throw new BadRequestException('Google ID token or email is required.');
+      }
+      email = input.email.trim().toLowerCase();
+    }
+
     const emailBlindIndex = this.crypto.computeBlindIndex(email);
     const org = await this.getDefaultOrganization();
 
@@ -938,7 +988,7 @@ export class AuthService {
 
     if (!user) {
       isNewUser = true;
-      const name = displayName?.trim() || email.split('@')[0];
+      const name = verifiedName || email.split('@')[0];
       user = await this.prisma.user.create({
         data: {
           displayName: name,

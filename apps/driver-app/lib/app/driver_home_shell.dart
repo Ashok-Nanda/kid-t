@@ -669,7 +669,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
   }
 
   Future<void> _handleGoogleAuth({
-    required String email,
+    String? idToken,
+    String? email,
+    String? displayName,
   }) async {
     setState(() {
       _error = null;
@@ -677,7 +679,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     });
     try {
       final session = await widget.apiClient.loginWithGoogle(
+        idToken: idToken,
         email: email,
+        displayName: displayName,
         role: 'DRIVER',
       );
       widget.apiClient.setSession(session);

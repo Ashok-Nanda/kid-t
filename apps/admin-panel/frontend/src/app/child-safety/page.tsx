@@ -60,10 +60,17 @@ export default function ChildSafetyPolicyPage() {
           Parents may remove a child profile or request full account data
           deletion at any time via the Parent App or by emailing{' '}
           <a
-            href="mailto:privacy@kidt.app"
+            href="mailto:kidt.support@gmail.com"
             className="font-bold text-[#059669] underline"
           >
-            privacy@kidt.app
+            kidt.support@gmail.com
+          </a>{' '}
+          or calling{' '}
+          <a
+            href="tel:+917680980647"
+            className="font-bold text-[#059669] underline"
+          >
+            +91 7680980647
           </a>
           .
         </p>

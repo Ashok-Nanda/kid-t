@@ -107,7 +107,14 @@ export function LegalPageShell({
       {/* Footer */}
       <footer className="border-t border-[#E5E7EB] bg-white py-6 text-center text-xs text-slate-500">
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6 lg:px-8">
-          <p>© {new Date().getFullYear()} Kid T. All rights reserved.</p>
+          <div className="space-y-1 text-left">
+            <p>© {new Date().getFullYear()} Kid T · <a href="https://kidt.in" target="_blank" rel="noreferrer" className="font-semibold text-[#26043A] hover:underline">kidt.in</a></p>
+            <p className="text-[11px] text-slate-500">
+              <a href="mailto:kidt.support@gmail.com" className="hover:underline">kidt.support@gmail.com</a>
+              {' · '}
+              <a href="tel:+917680980647" className="hover:underline">+91 7680980647</a>
+            </p>
+          </div>
           <div className="flex flex-wrap items-center justify-center gap-4 font-semibold text-[#26043A]">
             {LEGAL_NAV.map((item) => (
               <Link

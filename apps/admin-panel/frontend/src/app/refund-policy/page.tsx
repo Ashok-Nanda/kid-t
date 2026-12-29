@@ -95,11 +95,28 @@ export default function RefundPolicyPage() {
         <p className="text-sm leading-relaxed text-slate-600">
           Submit a request via the in-app Support section or email{' '}
           <a
-            href="mailto:support@kidt.app"
+            href="mailto:kidt.support@gmail.com"
             className="font-bold text-[#059669] underline"
           >
-            support@kidt.app
+            kidt.support@gmail.com
           </a>{' '}
+          or call{' '}
+          <a
+            href="tel:+917680980647"
+            className="font-bold text-[#059669] underline"
+          >
+            +91 7680980647
+          </a>{' '}
+          (website:{' '}
+          <a
+            href="https://kidt.in"
+            target="_blank"
+            rel="noreferrer"
+            className="font-bold text-[#059669] underline"
+          >
+            kidt.in
+          </a>
+          ){' '}
           with your registered mobile number, receipt / Razorpay payment ID, and
           reason. Every refund decision is audit-logged and confirmed by email
           and in-app notification.

@@ -628,6 +628,28 @@ class ParentProfileTab extends StatelessWidget {
                 title: 'Report an Issue',
                 onTap: onReportIssue,
               ),
+              const Divider(height: 1, color: ParentTheme.border),
+              MinimalRow(
+                key: const Key('btn_profile_support_contact'),
+                icon: Icons.support_agent_rounded,
+                title: 'Support · +91 7680980647',
+                trailingText: 'kidt.support@gmail.com',
+                onTap: () {
+                  Clipboard.setData(
+                    const ClipboardData(
+                      text:
+                          'Kid T Support: kidt.support@gmail.com | +91 7680980647 | https://kidt.in',
+                    ),
+                  ).catchError((_) {});
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Support details copied: kidt.support@gmail.com · +91 7680980647',
+                      ),
+                    ),
+                  );
+                },
+              ),
               const SizedBox(height: 22),
 
               // 4. Policies & Legal (Flat list — no card box)

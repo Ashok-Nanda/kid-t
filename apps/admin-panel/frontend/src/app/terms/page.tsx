@@ -66,6 +66,38 @@ export default function TermsOfServicePage() {
           attempts, or false reporting may result in account suspension.
         </p>
       </section>
+
+      <section className="space-y-2 rounded-2xl border border-purple-200 bg-[#FAF7FD] p-5">
+        <h2 className="text-lg font-extrabold text-[#26043A]">
+          5. Contact Support
+        </h2>
+        <p className="text-sm leading-relaxed text-slate-600">
+          For support or questions, contact{' '}
+          <a
+            href="mailto:kidt.support@gmail.com"
+            className="font-bold text-[#059669] underline"
+          >
+            kidt.support@gmail.com
+          </a>
+          , call{' '}
+          <a
+            href="tel:+917680980647"
+            className="font-bold text-[#059669] underline"
+          >
+            +91 7680980647
+          </a>
+          , or visit{' '}
+          <a
+            href="https://kidt.in"
+            target="_blank"
+            rel="noreferrer"
+            className="font-bold text-[#059669] underline"
+          >
+            kidt.in
+          </a>
+          .
+        </p>
+      </section>
     </LegalPageShell>
   );
 }

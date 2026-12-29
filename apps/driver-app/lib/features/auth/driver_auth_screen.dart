@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:kid_t_flutter_kit/kid_t_flutter_kit.dart';
 import '../../core/theme/driver_theme.dart';
 
@@ -24,7 +26,9 @@ class DriverAuthScreen extends StatefulWidget {
   }) onMobileOtpAuthenticated;
 
   final Future<void> Function({
-    required String email,
+    String? idToken,
+    String? email,
+    String? displayName,
   }) onGoogleAuthenticated;
 
   final VoidCallback? onReplayIntro;
@@ -96,60 +100,37 @@ class _DriverAuthScreenState extends State<DriverAuthScreen> {
   }
 
   Future<void> _openGoogleSheet() async {
-    final emailCtrl = TextEditingController();
-    final email = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text(
-          'Continue with Google Email',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Enter your Google email address to sign in, or use Mobile OTP on the previous screen.',
-              style: TextStyle(fontSize: 12.5, color: Color(0xFF6B7280)),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              key: const Key('google_email_field'),
-              controller: emailCtrl,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(
-                labelText: 'Google Email Address',
-                prefixIcon: Icon(Icons.email_outlined),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            key: const Key('btn_confirm_google_email'),
-            style: FilledButton.styleFrom(
-              backgroundColor: DriverTheme.deepPlum,
-              shape: DriverTheme.pillShape,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(emailCtrl.text.trim()),
-            child: const Text('Continue'),
-          ),
-        ],
-      ),
-    );
-    emailCtrl.dispose();
-    if (email == null || email.isEmpty || !email.contains('@')) return;
-
+    const clientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
     setState(() {
       _localError = null;
       _isLoading = true;
     });
     try {
-      await widget.onGoogleAuthenticated(email: email.toLowerCase());
+      final googleSignIn = GoogleSignIn(
+        scopes: const ['email', 'profile'],
+        clientId: kIsWeb && clientId.isNotEmpty ? clientId : null,
+        serverClientId: !kIsWeb && clientId.isNotEmpty ? clientId : null,
+      );
+      final account = await googleSignIn.signIn();
+      if (account == null) return;
+      final auth = await account.authentication;
+      await widget.onGoogleAuthenticated(
+        idToken: auth.idToken,
+        email: account.email.toLowerCase(),
+        displayName: account.displayName,
+      );
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _localError = e.message?.isNotEmpty == true
+            ? 'Google Sign-In failed: ${e.message}'
+            : 'Google Sign-In failed. Please check OAuth configuration or use Mobile OTP.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _localError = 'Google Sign-In unavailable: $e';
+      });
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

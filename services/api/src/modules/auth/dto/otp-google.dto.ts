@@ -36,9 +36,18 @@ export class VerifyOtpDto {
 }
 
 export class GoogleAuthDto {
-  @ApiProperty({ example: 'driver1@kidt-auto.example' })
+  @ApiPropertyOptional({
+    description: 'Verified Google OAuth ID token from Google Sign-In SDK (required in production)',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(20)
+  idToken?: string;
+
+  @ApiPropertyOptional({ example: 'driver1@kidt-auto.example' })
+  @IsOptional()
   @IsEmail()
-  email!: string;
+  email?: string;
 
   @ApiPropertyOptional({ example: 'Ramesh Kumar' })
   @IsOptional()

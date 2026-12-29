@@ -564,14 +564,18 @@ export const adminApi = {
       },
     );
   },
-  loginWithGoogle(email: string, role: StaffAuthRole = 'ORG_ADMIN') {
-    return apiRequest<StaffAuthResult>(
-      '/auth/google',
-      {
-        method: 'POST',
-        body: JSON.stringify({ email, role }),
-      },
-    );
+  loginWithGoogle(
+    input: string | { idToken?: string; email?: string; displayName?: string },
+    role: StaffAuthRole = 'ORG_ADMIN',
+  ) {
+    const body =
+      typeof input === 'string'
+        ? { email: input, role }
+        : { ...input, role };
+    return apiRequest<StaffAuthResult>('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
   },
   completeTwoFactorChallenge(challengeToken: string, code: string) {
     return apiRequest<AuthTokenResponse>('/auth/2fa/challenge', {

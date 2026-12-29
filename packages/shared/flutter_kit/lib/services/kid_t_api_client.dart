@@ -163,7 +163,8 @@ class KidTApiClient {
   }
 
   Future<AuthSession> loginWithGoogle({
-    required String email,
+    String? idToken,
+    String? email,
     String role = 'GUARDIAN',
     String? displayName,
   }) async {
@@ -171,7 +172,8 @@ class KidTApiClient {
       Uri.parse('$baseUrl/auth/google'),
       headers: _headers(),
       body: jsonEncode({
-        'email': email,
+        if (idToken != null && idToken.isNotEmpty) 'idToken': idToken,
+        if (email != null && email.isNotEmpty) 'email': email,
         'role': role,
         if (displayName != null && displayName.isNotEmpty)
           'displayName': displayName,

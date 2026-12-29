@@ -16,6 +16,7 @@ import {
   EstimateCampaignAudienceDto,
   RegisterDeviceTokenDto,
 } from './dto/notification.dto';
+import { FcmPushService } from './fcm-push.service';
 
 export interface PushCampaignRecord {
   id: string;
@@ -46,6 +47,7 @@ export class NotificationsService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly audit?: AuditService,
+    @Optional() private readonly fcmPush?: FcmPushService,
   ) {}
 
   private getOrgCampaigns(organizationId: string): PushCampaignRecord[] {
@@ -144,7 +146,7 @@ export class NotificationsService {
     };
 
     const template = copy[input.eventType];
-    return this.prisma.notification.create({
+    const created = await this.prisma.notification.create({
       data: {
         organizationId: input.organizationId,
         userId: input.userId,
@@ -154,6 +156,29 @@ export class NotificationsService {
         body: template.body,
       },
     });
+
+    if (this.fcmPush) {
+      await this.fcmPush
+        .sendToUsers({
+          organizationId: input.organizationId,
+          userIds: [input.userId],
+          title: template.title,
+          body: template.body,
+          priority:
+            input.eventType === 'ARRIVING_SOON' ||
+            input.eventType === 'PICKUP' ||
+            input.eventType === 'DROP'
+              ? 'HIGH'
+              : 'NORMAL',
+          data: {
+            eventType: input.eventType,
+            journeyId: input.journeyId,
+          },
+        })
+        .catch(() => {});
+    }
+
+    return created;
   }
 
   /**
@@ -367,6 +392,23 @@ export class NotificationsService {
         },
       });
       delivered += 1;
+    }
+
+    if (this.fcmPush && resolved.userIds.length > 0) {
+      await this.fcmPush
+        .sendToUsers({
+          organizationId: principal.organizationId,
+          userIds: resolved.userIds,
+          title: campaign.title,
+          body: campaign.body,
+          priority: campaign.priority,
+          data: {
+            campaignId: campaign.id,
+            deepLink: campaign.deepLink,
+            audience: campaign.audience,
+          },
+        })
+        .catch(() => {});
     }
 
     const nowIso = new Date().toISOString();

@@ -1095,12 +1095,18 @@ class _ParentHomeScreenState extends State<ParentHomeScreen> {
                           setState(() => _error = e.toString());
                         }
                       },
-                      onGoogleSignIn: (email) async {
+                      onGoogleSignIn: ({
+                        String? idToken,
+                        String? email,
+                        String? displayName,
+                      }) async {
                         setState(() => _error = null);
                         try {
                           final session =
                               await widget.apiClient.loginWithGoogle(
+                            idToken: idToken,
                             email: email,
+                            displayName: displayName,
                             role: 'GUARDIAN',
                           );
                           await _applyLiveSession(session);

@@ -132,11 +132,28 @@ export default function PaymentPolicyPage() {
           For any Parent payment inquiry or Driver UPI payout question, raise a
           ticket in-app or email{' '}
           <a
-            href="mailto:support@kidt.app"
+            href="mailto:kidt.support@gmail.com"
             className="font-bold text-[#059669] underline"
           >
-            support@kidt.app
+            kidt.support@gmail.com
           </a>{' '}
+          or call{' '}
+          <a
+            href="tel:+917680980647"
+            className="font-bold text-[#059669] underline"
+          >
+            +91 7680980647
+          </a>{' '}
+          (website:{' '}
+          <a
+            href="https://kidt.in"
+            target="_blank"
+            rel="noreferrer"
+            className="font-bold text-[#059669] underline"
+          >
+            kidt.in
+          </a>
+          ){' '}
           with your registered mobile number and receipt / UTR reference.
         </p>
       </section>

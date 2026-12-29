@@ -66,12 +66,15 @@ export class AuthController {
 
   @Post('google')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Continue with Google (sign in existing email or auto sign up new email)' })
+  @ApiOperation({ summary: 'Continue with Google (verifies Google ID token when provided)' })
   googleAuth(@Body() dto: GoogleAuthDto, @Req() req: Request) {
     return this.authService.loginWithGoogle(
-      dto.email,
-      dto.displayName,
-      dto.role,
+      {
+        idToken: dto.idToken,
+        email: dto.email,
+        displayName: dto.displayName,
+        role: dto.role,
+      },
       {
         ipAddress: req.ip,
         userAgent: req.headers['user-agent'],
