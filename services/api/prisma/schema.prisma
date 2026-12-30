@@ -12,6 +12,26 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum OtpChallengePurpose {
+  REGISTER
+  LOGIN
+  EMAIL_VERIFY
+  PHONE_VERIFY
+  IDENTITY_LINK
+  ACCOUNT_RECOVERY
+}
+
+enum OtpChannel {
+  SMS
+  EMAIL
+}
+
+enum IdentityVerificationMethod {
+  SMS_OTP
+  EMAIL_OTP
+  GOOGLE_OAUTH
+}
+
 enum UserIdentityType {
   EMAIL
   PHONE
@@ -240,6 +260,8 @@ model UserIdentity {
   encryptedValue String
   blindIndex     String
   verifiedAt     DateTime?
+  verificationMethod IdentityVerificationMethod?
+  lastUsedAt     DateTime?
   isPrimary      Boolean          @default(false)
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
@@ -1151,18 +1173,24 @@ model NotificationDelivery {
 model OtpChallenge {
   id                    String    @id @default(uuid())
   userId                String?
-  purpose               String
-  channel               String
+  purpose               OtpChallengePurpose
+  channel               OtpChannel
   destinationBlindIndex String
   codeHash              String
   expiresAt             DateTime
   consumedAt            DateTime?
-  attemptCount          Int       @default(0)
-  createdAt             DateTime  @default(now())
+  supersededAt          DateTime?
+  lockedAt              DateTime?
+  attemptCount          Int                 @default(0)
+  maxAttempts           Int                 @default(5)
+  resendAvailableAt     DateTime?
+  requestIpHash         String?
+  requestDeviceHash     String?
+  createdAt             DateTime            @default(now())
 
   user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([destinationBlindIndex, expiresAt(sort: Desc)])
+  @@index([destinationBlindIndex, channel, purpose, expiresAt(sort: Desc)])
   @@index([userId, createdAt(sort: Desc)])
   @@map("otp_challenges")
 }
