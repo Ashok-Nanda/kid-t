@@ -26,6 +26,9 @@ CREATE INDEX "sessions_userId_revokedAt_expiresAt_idx"
 CREATE INDEX "device_tokens_userId_revokedAt_isActive_idx"
   ON "device_tokens"("userId", "revokedAt", "isActive");
 
+CREATE INDEX "device_tokens_userId_isActive_idx"
+  ON "device_tokens"("userId", "isActive");
+
 ALTER TABLE "device_tokens"
   ADD CONSTRAINT "device_tokens_userId_fkey"
   FOREIGN KEY ("userId") REFERENCES "users"("id")
