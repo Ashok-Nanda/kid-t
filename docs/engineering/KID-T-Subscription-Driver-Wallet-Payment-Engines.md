@@ -348,6 +348,23 @@ The table design can be prepared now, but these policy choices affect constraint
 9. Test duplicate webhooks, concurrent withdrawals, payment refunds, driver reassignment, provider timeout and failed payout in a disposable database.
 10. Only after tests pass, prepare deployment instructions. No production database changes are implied by this design.
 
+## 8A. Owner-confirmed driver replacement and 30-day earning rules
+
+The following clarified requirements supersede any conflicting generic examples above:
+
+- The subscription cycle is 30 consecutive days from that subscription's own start date/time, like a recharge validity period. It is not a calendar month. Weekends, weekdays and holidays all count.
+- The parent decides whether to stop the child's current driver association. The driver does not decide on the parent's behalf.
+- Preserve each driver assignment as a separate effective-dated record. A parent-authorized stop closes that driver's eligible period; a replacement driver gets a new assignment record.
+- A stopped driver earns only the prorated coins for their eligible duration. The unearned remainder is retained by the platform/organization and must not automatically be transferred to the replacement driver.
+- Do not generate a fresh full-cycle reward for each replacement driver.
+- The owner requested an Admin **Configuration → Driver Coins & Wallet** section for all coin and wallet settings, with clear labels, calculation preview, settlement controls, withdrawal settings, history and audit. Detailed UX and controls are specified in `KID-T-Admin-Driver-Coins-Wallet-Configuration.md`.
+
+Two implementation-critical decisions remain open and must not be guessed:
+1. For replacement drivers, confirm whether the daily rate is the original full-cycle reward divided by 30, with all drivers' total capped at the original pool, or another explicitly defined rule. A shared pool is the safer interpretation; otherwise total payouts can exceed the configured reward.
+2. Confirm whether a stopped driver's finalized coins become available immediately at parent stop or are held until the original 30-day cycle ends. Admin should expose this policy, but the production default needs owner approval.
+
+Assignment day rounding (exact elapsed 24-hour periods versus calendar-day counting) and exact stop-time boundary also require explicit policy before implementation.
+
 ## 9. Current scope boundary
 
 This is a proposal and table-list addition only. No Prisma models or SQL migrations for these eight tables have been written in this document commit. No database was accessed or changed.
