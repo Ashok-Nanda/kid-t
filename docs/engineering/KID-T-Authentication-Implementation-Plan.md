@@ -239,3 +239,19 @@ Before writing migrations or changing behavior, inspect and record:
 ### 11.4 Phase A decision
 
 Do not start a destructive or nullable-column migration yet. First complete the repository-wide reference inventory and obtain a read-only production database report. The immediate highest-priority security fix is to prevent public OTP and Google endpoints from creating privileged staff memberships; this must be addressed before enabling those endpoints for staff sign-in.
+
+
+## 12. Schema-only work completed (2026-12-30)
+
+Per the instruction to work on repository schemas only and not access any database:
+
+- Added `UserIdentityType` (`EMAIL`, `PHONE`) to the Prisma schema.
+- Added `UserIdentity` with encrypted identity value, blind index, nullable verification timestamp, primary marker, user relation, unique identity constraint and lookup index.
+- Added additive SQL migration `20261230000000_user_identity_registry`.
+- Retained all existing User email/phone/password columns and Driver phone columns to avoid breaking current application code before the service/client migration is implemented.
+- Did not inspect, connect to, query, or modify any database.
+- Did not modify backend authentication service, API DTOs, controllers, or frontend code.
+
+### Schema-only validation still required
+
+Before deployment, run Prisma schema validation and migration diff checks in a development environment, inspect the generated SQL, and test migration apply/rollback against a disposable database. This repository change does not prove that the migration has been applied or that the live schema matches.
