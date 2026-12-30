@@ -145,6 +145,20 @@ For each earning show:
 
 Admin adjustments require a permission check, mandatory reason and immutable audit event. Posted wallet ledger entries must never be edited or deleted; corrections use compensating entries.
 
+## 8A. Admin permissions
+
+Use the existing KID-T role/permission system; do not create a parallel authentication mechanism. Add or map these permission keys:
+
+- `driver_coins.config.view` — view coin and wallet configuration.
+- `driver_coins.config.manage` — create, edit, activate, pause and retire earning rules.
+- `driver_coins.subscription.toggle` — enable/disable earning for an individual subscription.
+- `driver_coins.earnings.view` — view driver earning calculations and history.
+- `driver_wallets.view` — view wallet balances and ledger.
+- `driver_wallets.adjust` — issue audited manual credit/debit adjustments.
+- `driver_payouts.review` — approve/reject payout requests and reconcile payout exceptions.
+
+Every write action must validate organization membership and permission on the server. UI hiding is not authorization. Manual wallet adjustments and payout approvals must record actor, reason and audit event.
+
 ## 9. Backend and financial safety requirements
 
 - Only server-authoritative parent stop/assignment events can close an earning period. Do not trust a client-side event alone.
