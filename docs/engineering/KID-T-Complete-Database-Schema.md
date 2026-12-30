@@ -419,3 +419,44 @@ Do not immediately drop `password` from the database.
 6. What legal/operational vehicle capacity fields and document checks are required for the launch geography?
 
 **Do not generate production SQL migrations from this proposal until the current repository schema is inventoried and these product decisions are resolved.**
+
+
+## 15. Repository schema audit — source inspection on 2026-12-30
+
+The following findings were checked against the current `main` branch's `services/api/prisma/schema.prisma`, `docs/engineering/database-schema-catalogue.md`, and the foundation/user-profile migrations. These are repository-source findings only; the deployed database has not been queried.
+
+### Confirmed existing models
+
+- `users`: `id`, `displayName`, `emailEncrypted`, `emailBlindIndex`, optional `phoneEncrypted`, optional unique `phoneBlindIndex`, avatar key, language, 2FA fields, `lastLoginAt`, required `passwordHash`, active flag, timestamps.
+- `organization_memberships`: user/organization membership, role and status. Existing roles include platform admin, organization admin, transport coordinator, safety reviewer, support agent, driver and guardian.
+- `sessions`: user and organization, unique refresh-token hash, expiry, revocation and replacement-session linkage.
+- `otp_challenges`: optional user, purpose, channel, destination blind index, code hash, expiry, consumed time and attempt count.
+- `parent_profiles`: one-to-one user profile, organization, encrypted full name and preferred language.
+- `children`: organization, display code, encrypted full name, optional grade/date of birth/photo, student-card status and active flag. No parent mobile field is present.
+- `guardian_children`: guardian user to child relationship, status, proof reference, verifier and timestamps.
+- `drivers`: user link, encrypted licence number, optional display name, **separate optional encrypted phone and phone blind index**, profile photo, availability and verification status.
+- `audit_events`: organization, actor, role, action, resource, outcome, metadata and IP address.
+
+### Important gaps / conflicts against the newly confirmed requirements
+
+1. **Passwordless conflict:** `User.passwordHash` is currently required in Prisma and the foundation SQL migration. The current repository is not yet passwordless. Do not drop it until auth code, API contracts, tests, existing accounts and deployment sequence are reviewed.
+2. **Email-first onboarding conflict:** `User.emailEncrypted` and `emailBlindIndex` are currently required. The target requirement allows mobile-first users to omit email. This needs an additive, carefully planned nullability migration and review of every code path that assumes email exists.
+3. **Phone verification state:** the current `User` model has encrypted phone and blind index, but the inspected model does not show a dedicated `phoneVerifiedAt` field. Add an explicit verification state/timestamp before treating a phone as a verified login identity.
+4. **Email verification state:** the inspected `User` model does not show an explicit email verification timestamp/state. Add one before allowing optional email to become a login identity.
+5. **Duplicate driver phone:** `Driver.phoneEncrypted` and `Driver.phoneBlindIndex` duplicate the proposed account-holder phone on `User`. Decide a compatibility migration: use `User` as canonical identity phone, backfill/compare existing driver values, update driver search queries to use the user blind index, then deprecate/remove driver phone columns only after safe migration and code updates.
+6. **Staff access:** `OrganizationMembership` already provides roles and status; a separate proposed `staff_roles` system may be redundant. Reuse the existing RBAC model unless a concrete permission gap is proven. Ensure only admin-provisioned staff receive staff roles and no public staff sign-up path exists.
+7. **OTP challenge exists:** `OtpChallenge` already contains challenge hash, expiry, consumption and attempt count. Extend it only if required for resend throttling, purpose/channel constraints or audit needs; do not create a duplicate OTP table.
+8. **Parent-child relation exists:** `GuardianChild` is the existing relationship model. Reuse it rather than introducing a second `child_guardians` table.
+9. **Parent/driver profile separation:** `ParentProfile` and `Driver` already extend `User`; keep this architecture. The user account may have one or both profiles only if product policy allows it.
+10. **Tenant boundary:** the existing `organizations` and `organization_memberships` model is part of the schema. It is an operating/account boundary, not a school entity. Preserve organization scoping and enforce it in authorization.
+
+### Immediate audit actions still required
+
+- Inspect all authentication controllers/services/guards, DTOs, mobile and admin login screens, and tests for `passwordHash`, email requiredness, phone lookup, OTP, 2FA, sessions and staff role checks.
+- Inspect all migration SQL in timestamp order, including the catalogue-alignment migration and any later auth-related migrations.
+- Compare Prisma schema with generated SQL and actual staging/production schema using read-only introspection.
+- Produce a field-by-field current-versus-target diff before authoring migrations.
+- Verify whether phone/email blind-index encryption utilities and unique constraints support nullable email and verified-only identity uniqueness.
+- Confirm whether 2FA is an additional security factor or the existing OTP login path; do not conflate the two.
+
+**Audit status:** Prisma models and selected migration/catalogue files inspected. Application-code audit and deployed-database verification remain outstanding. No production migration or runtime code was changed as part of this documentation update.
