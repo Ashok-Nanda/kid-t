@@ -89,8 +89,8 @@ Example display:
 ## 6. Settlement and wallet controls
 
 Admin-configurable controls:
-- Earning settlement timing: at parent-authorized driver stop, or at the end of the 30-day subscription cycle.
-- Whether finalized earnings are credited immediately or held for admin review.
+- **Owner-confirmed settlement timing:** For a driver who remains assigned through the subscription cycle, credit finalized coins at the end of that 30-day cycle. If the parent stops the driver before the cycle ends, calculate that driver's eligible coins and credit them immediately at the stop event; do not wait for cycle end.
+- Whether finalized earnings are held for admin review or become available immediately after the applicable settlement event. The owner-confirmed timing above determines when to finalize and credit; any additional review hold must be explicitly enabled and communicated.
 - Minimum withdrawal amount.
 - Maximum withdrawal amount (optional).
 - Withdrawal fee: fixed paise or percentage, with explicit preview.
@@ -98,7 +98,7 @@ Admin-configurable controls:
 - Allowed payout methods and verification requirements.
 - Wallet freeze/unfreeze permission and reason requirement.
 
-Do not silently assume when coins become withdrawable. The owner has described end-of-cycle credit for a completed cycle and also asked to calculate a stopped driver's earnings at the stop event. Therefore expose settlement timing as an explicit admin policy and show the selected policy in the earning record. The selected production default still requires owner confirmation.
+Record the settlement reason and timestamp on every earning. Normal completion is credited at cycle end; parent-authorized early stop is credited immediately after the stop event and prorated calculation.
 
 ## 7. Driver wallet view
 
