@@ -367,3 +367,44 @@ Create separate videos for the two audiences, plus a short general introduction:
 - Do not show real children's personal information, phone numbers, home addresses, or identifiable journey data in demonstrations.
 - Update or remove videos when app workflows, prices, incentives, or policies change.
 - Do not claim that a feature is live until it has been implemented and tested.
+
+## 16. Pre-landing role selection and full-page personalization
+
+### Entry flow
+
+KID-T may show a short introductory promotional panel before the visitor enters the landing page. The current concept includes a panel that automatically closes after about three seconds. Instead of closing before the visitor can identify their role, use this first interaction to ask:
+
+**“Are you a Parent or a Driver?”**
+
+Show two clear choices:
+
+- **I'm a Parent**
+- **I'm a Driver**
+
+The visitor's selection should be captured in the entry form or introductory panel and passed into the landing page. Do not ask the same role question again immediately after the landing page loads.
+
+### Personalize the complete landing page
+
+Use the selected role to adapt the landing page from the first visible section, not merely to filter one section.
+
+**If Parent is selected:**
+- Lead with parent problems such as uncertainty about pickup time, waiting, and finding a suitable driver.
+- Prioritise direct driver search and open transport requests.
+- Explain journey updates, pickup/drop confirmation, and live tracking where available.
+- Show parent benefits, relevant FAQs, parent-focused video content, and the parent call to action.
+
+**If Driver is selected:**
+- Lead with driver opportunities such as available vehicle capacity and relevant nearby family requests.
+- Prioritise route matching, request review and acceptance, and schedule fit.
+- Explain additional-trip opportunities, flexible pickup-time agreements, and loyalty incentives only where the relevant programme is implemented.
+- Show driver benefits, relevant FAQs, driver-focused video content, and the driver call to action.
+
+### Behaviour and fallback
+
+- Keep the role choice available through a visible switcher so visitors can change from Parent to Driver or vice versa.
+- If the visitor does not choose a role, show a neutral KID-T introduction with both paths rather than guessing.
+- Do not treat a child as a separate landing-page role. The intended audience choices are Parent and Driver; the parent is the person arranging the child's transport.
+- Do not make the promotional panel disappear before the visitor has had a reasonable chance to select a role. If the panel can be dismissed, provide a clear close or skip action and retain the neutral landing-page fallback.
+- Preserve the visitor's selected language when changing role.
+- Keep the role selection lightweight. Do not ask for child names, phone numbers, addresses, or other personal details just to personalize public landing-page content.
+- If a separate form is already shown before the landing page, collect the role there and pass it forward, avoiding duplicate questions.
