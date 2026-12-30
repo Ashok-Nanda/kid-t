@@ -184,7 +184,6 @@ model Organization {
   updatedAt DateTime           @updatedAt
 
   memberships         OrganizationMembership[]
-  rolePermissions     OrganizationRolePermission[]
   staffInvitations    StaffInvitation[]
   sessions            Session[]
   auditEvents         AuditEvent[]
