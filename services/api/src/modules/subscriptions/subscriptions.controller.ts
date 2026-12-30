@@ -123,6 +123,29 @@ export class SubscriptionsController {
     return this.service.getAdminExpiryMonitor(principal);
   }
 
+  @Get('admin/driver-coins/settings')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth()
+  @RequirePermissions(Permission.ORG_MANAGE)
+  @ApiOperation({ summary: 'Read organization driver coin earning configuration' })
+  getDriverCoinSettings(@CurrentPrincipal() principal: AuthenticatedPrincipal) {
+    return this.service.getDriverCoinSettings(principal);
+  }
+
+  @Post('admin/driver-coins/settings')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @ApiBearerAuth()
+  @RequirePermissions(Permission.ORG_MANAGE)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Enable or disable driver coin earning for future assignments' })
+  updateDriverCoinSettings(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Body() dto: { isEnabled: boolean; coinsPer30DayCycle: number },
+    @Req() req: Request,
+  ) {
+    return this.service.updateDriverCoinSettings(principal, dto, req.ip);
+  }
+
   @Post('admin/subscriptions/activate-manual')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @ApiBearerAuth()
