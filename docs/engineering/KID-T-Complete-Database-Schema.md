@@ -597,3 +597,14 @@ Initial mappings:
 - `SUPPORT_AGENT`: support operations and limited read access.
 
 These are baseline defaults, not a substitute for endpoint-level authorization. API guards must check active membership, organization scope and permission on every protected request. Never trust roles or permissions supplied by the client. `PLATFORM_ADMIN` requires a separate platform-scoped authorization policy; it is not granted organization permissions by this mapping. Driver and guardian self-service permissions must be enforced through their own account/resource ownership checks.
+
+
+## 21. Session and device security metadata (2026-12-30)
+
+`Session` retains hashed refresh-token storage, expiry, revocation and replacement-chain fields, and adds optional device ID/name/platform, last-seen time, revocation reason, and IP/user-agent hashes. These hashes are risk/audit signals, not authentication factors.
+
+`DeviceToken` adds optional token hash, encrypted token, device ID, last-seen and revocation timestamp, plus an explicit User relation. The existing raw token field remains temporarily for compatibility; do not remove it until push-provider and application read/write paths are migrated and verified.
+
+## 22. Passwordless transition compatibility
+
+Do not drop or relax `User.passwordHash` in the current schema-only stage. Existing API login code still reads it and the foundation migration requires it. Implement passwordless OTP paths and migrate all API/client/test dependencies first. Make the column nullable and remove it only through later, separately verified migrations after a compatibility window. TOTP two-factor remains distinct from first-factor passwordless OTP.
