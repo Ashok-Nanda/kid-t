@@ -5,6 +5,7 @@
 CREATE TYPE "OtpChallengePurpose" AS ENUM (
   'REGISTER',
   'LOGIN',
+  'PHONE_CHANGE', -- Legacy purpose retained so existing rows can be converted safely.
   'EMAIL_VERIFY',
   'PHONE_VERIFY',
   'IDENTITY_LINK',
