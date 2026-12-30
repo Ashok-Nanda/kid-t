@@ -184,6 +184,7 @@ model Organization {
   updatedAt DateTime           @updatedAt
 
   memberships         OrganizationMembership[]
+  rolePermissions     OrganizationRolePermission[]
   staffInvitations    StaffInvitation[]
   sessions            Session[]
   auditEvents         AuditEvent[]
@@ -297,6 +298,31 @@ model UserIdentity {
   @@unique([type, blindIndex])
   @@index([userId, type, verifiedAt])
   @@map("user_identities")
+}
+
+model Permission {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  description String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  roleAssignments OrganizationRolePermission[]
+
+  @@map("permissions")
+}
+
+model OrganizationRolePermission {
+  id           String           @id @default(uuid())
+  role         OrganizationRole
+  permissionId String
+  createdAt    DateTime         @default(now())
+
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([role, permissionId])
+  @@index([role])
+  @@map("organization_role_permissions")
 }
 
 model OrganizationMembership {
