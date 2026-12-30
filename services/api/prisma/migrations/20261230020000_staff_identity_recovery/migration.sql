@@ -21,6 +21,7 @@ CREATE TABLE "staff_invitations" (
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "staff_invitations_pkey" PRIMARY KEY ("id"),
+  CONSTRAINT "staff_invitations_staff_role_check" CHECK ("role" IN ('ORG_ADMIN', 'TRANSPORT_COORDINATOR', 'SAFETY_REVIEWER', 'SUPPORT_AGENT')),
   CONSTRAINT "staff_invitations_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "organizations"("id") ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT "staff_invitations_invitedByUserId_fkey" FOREIGN KEY ("invitedByUserId") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "staff_invitations_acceptedByUserId_fkey" FOREIGN KEY ("acceptedByUserId") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE
