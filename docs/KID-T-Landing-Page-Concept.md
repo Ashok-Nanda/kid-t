@@ -459,3 +459,45 @@ Avoid claiming that KID-T guarantees safety, guarantees an exact arrival time, o
 - Confirm whether taxes, renewals, refunds, and cancellation conditions apply before publishing them.
 - List only journey features that are implemented and tested.
 - Do not imply that the fee guarantees a safe journey or continuous live GPS coverage.
+
+## 18. Senior developer implementation brief and working standards
+
+### Role expected
+
+Implement this landing page as an experienced senior full-stack engineer (roughly ten years of professional engineering experience), not as a code-generation agent that makes assumptions. Take ownership of understanding the existing KID-T repository, architecture, conventions, and current implementation before changing code.
+
+### Mandatory workflow
+
+1. **Inspect before editing.** Read the repository structure, package scripts, framework versions, existing landing-page routes, shared layouts, components, styling system, assets, localization setup, analytics, and tests. Identify the actual app entry point and existing patterns.
+2. **Understand the current state.** Run the relevant development/build/test commands before changes where practical. Record existing failures separately so they are not incorrectly attributed to the landing-page work.
+3. **Plan the implementation.** Break work into small tasks: entry/role selection, parent landing content, driver landing content, language handling, pricing presentation, video section, accessibility, responsive behaviour, and verification.
+4. **Preserve architecture.** Reuse existing components, dependencies, design tokens, routing, state management, and conventions. Do not introduce a new library or restructure unrelated areas without a clear technical reason.
+5. **Implement incrementally.** Keep components readable and maintainable. Separate content/data from presentation where useful. Avoid duplicated Parent and Driver page implementations when a shared role-aware composition is appropriate.
+6. **Handle states explicitly.** Support Parent, Driver, and neutral/skip states; loading and error states where data is involved; mobile and desktop layouts; language changes; and role switching without losing the visitor's language choice.
+7. **Protect privacy and safety.** Do not collect child personal information on the public landing page merely to personalize content. Never expose real child details in demo content. Do not imply guaranteed safety or continuous GPS availability.
+8. **Verify claims.** Advertise only features that exist and have been tested. Keep pricing clearly stated as ₹29 per child for 30 days, approximately ₹1 per day, only after the fee and inclusions are confirmed. Treat the ₹10/₹7 flexible fare as an illustrative example, not an official tariff.
+9. **Test the result.** Run lint, type checks, tests, and production build using the repository's actual scripts. Test role selection, role switching, language switching, keyboard navigation, mobile responsiveness, video embeds/fallbacks, and accessible labels.
+10. **Report clearly.** Summarize files changed, behaviour implemented, commands run and their results, known limitations, assumptions requiring product confirmation, and any follow-up tasks. Do not claim a check passed unless it was actually run and passed.
+
+### Product acceptance criteria
+
+- Before or at landing-page entry, ask whether the visitor is a Parent or Driver. If the visitor already selected a role in a preceding form, reuse it and do not ask again.
+- A short promotional panel must not disappear before the visitor can reasonably make the role choice. Provide a skip/close path to a neutral landing page.
+- Parent selection personalizes the complete page around parent problems, driver discovery, open requests, journey visibility, pickup/drop updates, parent FAQs, parent videos, and parent call to action.
+- Driver selection personalizes the complete page around route-relevant requests, available legal capacity, request acceptance, flexible schedules, possible additional trips, driver FAQs, driver videos, and driver call to action.
+- Keep a visible role switcher. If no role is selected, show a balanced general introduction.
+- Keep the selected language consistent across page content, voice assistant, role switching, FAQs, and video labels wherever translations are available. Do not advertise untested language/voice support.
+- Include a concise “See it in 60 seconds” introduction video and role-specific video content when actual videos are available. Use YouTube embeds with privacy-conscious loading and a clear open-on-YouTube link.
+- Explain parent value using the proposed ₹29 per child for 30 days price, described as approximately ₹1 per day, only after confirming the commercial terms and inclusions.
+- Explain driver income opportunities as conditional on available seats, route fit, accepted requests, actual trips, and agreed prices. Do not promise earnings.
+- Ensure all content remains accurate to the parent–driver model. Schools are not part of the KID-T operating model.
+
+### Copy-ready implementation prompt
+
+“You are the senior full-stack engineer responsible for implementing the KID-T landing page. Work as an experienced engineer with approximately ten years of professional experience. First inspect the existing repository and understand its architecture, conventions, components, dependencies, and current landing-page implementation. Do not guess the stack or create a parallel architecture. Before coding, report a concise implementation plan and any blockers. Then implement the approved KID-T landing-page experience using existing project patterns.
+
+The landing experience must personalize the complete page based on the visitor's role: Parent or Driver. Reuse a role selected in any pre-landing form; otherwise ask once at entry. Do not force a three-second auto-close before the visitor can choose. Provide a neutral skip path and a visible role switcher. Parent content must focus on reduced waiting uncertainty, finding a known driver or posting an open request, pickup/drop updates, journey visibility, and the proposed ₹29 per child for 30 days value proposition (approximately ₹1 per day, subject to confirmed pricing terms). Driver content must focus on route-relevant open requests, available legal vehicle capacity, request acceptance, possible additional trips, flexible pickup arrangements, and clearly qualified earning opportunities. Keep parent and driver CTAs, FAQs, and videos relevant to the selected role.
+
+Preserve language selection across the full page and voice assistant. Include the short introductory video and relevant YouTube content only when actual video URLs are supplied. Do not invent links, pricing rules, verification claims, safety guarantees, or product capabilities. Keep public landing-page personalization free of child-sensitive data collection. Build responsive, accessible UI with keyboard support, semantic controls, clear loading/error/empty states, and graceful fallbacks.
+
+Implement in small, reviewable steps. Run the repository's relevant lint, type-check, tests, and production build. Fix issues introduced by your changes. Do not conceal pre-existing failures. At completion, provide a precise report of changed files, implemented behaviour, validation commands and actual outcomes, remaining limitations, and product decisions still needing confirmation. Do not claim completion or successful tests without evidence.”
