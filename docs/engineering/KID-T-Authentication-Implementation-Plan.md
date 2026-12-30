@@ -197,3 +197,45 @@ Rollback must not delete newly verified identities or invalidate all sessions un
 ## 10. Current execution boundary
 
 This document is an implementation plan based on repository source inspection. It does not claim that the plan has been implemented, that migrations have run, or that the deployed database matches the repository. The next engineering action is Phase A discovery and preflight, not a production schema change.
+
+
+## 11. Phase A — verified source-code findings (2026-12-30)
+
+The following findings were confirmed by re-reading the current `main` branch files. They are repository findings, not live-database findings.
+
+### 11.1 Blocking issues confirmed
+
+- `User.emailEncrypted`, `emailBlindIndex`, and `passwordHash` are currently required in the Prisma `User` model. Mobile-only users cannot be represented cleanly without a staged schema and application change.
+- `POST /auth/login` still accepts email and password. `LoginDto` requires both.
+- `POST /auth/otp/send` and `POST /auth/otp/verify` accept role values including `ORG_ADMIN` and `SUPPORT_AGENT`.
+- `verifyOtp()` creates a user and active organization membership using the requested role when the phone is not found. Therefore an unknown phone can currently create a staff-role membership if the endpoint accepts that role.
+- `loginWithGoogle()` also accepts a requested role and creates an active membership for a new user. Its non-production fallback accepts a plain email without a Google ID token. This fallback must never be available in production or treated as verified email.
+- `sendOtp()` currently uses the service's debug OTP value and creates an OTP challenge, but the inspected method does not show an SMS provider delivery call. Delivery integration and production OTP generation must be verified separately.
+- OTP verification currently finds the latest unconsumed, unexpired challenge by destination only. It does not visibly bind verification to a requested purpose/channel, and the read-then-update consumption is not atomic. Attempt count is incremented, but an enforced maximum is not visible in the inspected method.
+- The controller Swagger summary explicitly documents a common non-production debug OTP. Ensure this behavior is impossible in production and remove misleading public API documentation before release.
+- `updateProfile()` writes email and phone blind indexes directly without verification timestamps or a verification challenge. Under the target design, changing an identity must not make it login-eligible until ownership is verified.
+- `getProfile()` decrypts `emailEncrypted` unconditionally. Making email nullable requires null-safe reads in this and every other consumer.
+- `updateProfile()` still supports password changes and requires `passwordHash`; passwordless cutover must cover profile DTOs, service methods, frontend callers, tests, seeds and any admin workflows.
+- `restoreLocalSession()` accepts a requested role and selects a session based on that role. Although guarded to non-production loopback, it needs explicit test coverage and must remain impossible to activate in production.
+
+### 11.2 Existing useful foundations
+
+- `OrganizationMembership` already carries organization, role and status and has a unique organization/user constraint.
+- `Session` already stores hashed refresh tokens, expiry, revocation and replacement linkage.
+- `OtpChallenge` already stores purpose, channel, destination blind index, code hash, expiry, consumption and attempt count.
+- `AuditEvent` and the audit service are available for authentication outcomes.
+- The auth service already validates Google ID tokens against configured audiences in production and checks the verified-email claim condition before using the email. Preserve server-side token validation.
+
+### 11.3 Required Phase A follow-up inventory
+
+Before writing migrations or changing behavior, inspect and record:
+
+1. All references to `passwordHash`, `emailEncrypted`, `emailBlindIndex`, `phoneEncrypted`, and `phoneBlindIndex` across the complete repository, including generated/shared types, seeds, fixtures, jobs and all client applications.
+2. All DTOs and frontend request payloads that send `role` to OTP and Google endpoints.
+3. Every call site for `/auth/login`, `/auth/otp/send`, `/auth/otp/verify`, `/auth/google`, `/auth/profile`, and local session restore.
+4. The complete migration chain and production `_prisma_migrations` state, plus null/duplicate/conflicting identity counts from a read-only live DB inspection.
+5. Whether SMS delivery, email delivery, provider credentials, rate limiting, and OTP throttling are implemented elsewhere in the repository or deployment.
+
+### 11.4 Phase A decision
+
+Do not start a destructive or nullable-column migration yet. First complete the repository-wide reference inventory and obtain a read-only production database report. The immediate highest-priority security fix is to prevent public OTP and Google endpoints from creating privileged staff memberships; this must be addressed before enabling those endpoints for staff sign-in.
