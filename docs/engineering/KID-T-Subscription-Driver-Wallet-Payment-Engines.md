@@ -361,7 +361,7 @@ The following clarified requirements supersede any conflicting generic examples 
 
 Two implementation-critical decisions remain open and must not be guessed:
 1. For replacement drivers, confirm whether the daily rate is the original full-cycle reward divided by 30, with all drivers' total capped at the original pool, or another explicitly defined rule. A shared pool is the safer interpretation; otherwise total payouts can exceed the configured reward.
-2. Confirm whether a stopped driver's finalized coins become available immediately at parent stop or are held until the original 30-day cycle ends. Admin should expose this policy, but the production default needs owner approval.
+2. **Settlement timing is confirmed:** if the driver remains assigned through the full 30-day cycle, credit at cycle end. If the parent stops the driver before cycle end, calculate the driver's eligible coins and credit immediately at the stop event. Admin should expose this policy, but the production default needs owner approval.
 
 Assignment day rounding (exact elapsed 24-hour periods versus calendar-day counting) and exact stop-time boundary also require explicit policy before implementation.
 
