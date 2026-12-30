@@ -685,6 +685,31 @@ export const adminApi = {
       accessToken,
     );
   },
+  getDriverCoinSettings(accessToken: string) {
+    return apiRequest<{
+      isEnabled: boolean;
+      coinsPer30DayCycle: number;
+      coinValuePaise: number;
+      version: number;
+      updatedAt: string | null;
+    }>('/admin/driver-coins/settings', {}, accessToken);
+  },
+  updateDriverCoinSettings(
+    accessToken: string,
+    payload: { isEnabled: boolean; coinsPer30DayCycle: number },
+  ) {
+    return apiRequest<{
+      isEnabled: boolean;
+      coinsPer30DayCycle: number;
+      coinValuePaise: number;
+      version: number;
+      updatedAt: string | null;
+    }>(
+      '/admin/driver-coins/settings',
+      { method: 'POST', body: JSON.stringify(payload) },
+      accessToken,
+    );
+  },
   getAnalytics(accessToken: string, range: '7d' | '30d' | '90d' = '7d') {
     return apiRequest<AdminAnalyticsResponse>(
       `/admin/analytics?range=${range}`,
