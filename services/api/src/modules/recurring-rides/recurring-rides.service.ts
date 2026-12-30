@@ -103,6 +103,17 @@ export class RecurringRidesService {
     private readonly notifications: NotificationsService,
   ) { }
 
+  private async getCoinEarningAssignmentSnapshot(organizationId: string) {
+    const settings = await this.prisma.driverCoinSettings.findUnique({
+      where: { organizationId },
+    });
+    return {
+      coinEarningEligible: settings?.isEnabled ?? false,
+      coinEarningSettingsVersion: settings?.version ?? 0,
+      coinEarningEnabledAt: settings?.isEnabled ? new Date() : null,
+    };
+  }
+
   private normalizeMobile(raw: string): string {
     return raw.replace(/[\s-]/g, '').trim();
   }
@@ -697,6 +708,20 @@ export class RecurringRidesService {
     });
 
     const now = new Date();
+    const assignmentKey = {
+      driverId_childId: {
+        driverId: existing.driverId,
+        childId: existing.childId,
+      },
+    };
+    const priorAssignment = await this.prisma.driverChildAssignment.findUnique({
+      where: assignmentKey,
+    });
+    const coinSnapshot =
+      priorAssignment?.status === 'ACCEPTED' && !priorAssignment.endedAt
+        ? {}
+        : await this.getCoinEarningAssignmentSnapshot(principal.organizationId);
+
     await this.prisma.parentDriverLink.upsert({
       where: {
         parentUserId_driverId: {
@@ -720,7 +745,7 @@ export class RecurringRidesService {
           childId: existing.childId,
         },
       },
-      update: { status: 'ACCEPTED', acceptedAt: now },
+      update: { status: 'ACCEPTED', acceptedAt: now, endedAt: null, ...coinSnapshot },
       create: {
         organizationId: principal.organizationId,
         driverId: existing.driverId,
@@ -728,6 +753,7 @@ export class RecurringRidesService {
         parentUserId: existing.parentUserId,
         status: 'ACCEPTED',
         acceptedAt: now,
+        ...coinSnapshot,
       },
     });
 
@@ -991,14 +1017,22 @@ export class RecurringRidesService {
       include: { driver: true },
     });
 
-    const assignment = await this.prisma.driverChildAssignment.upsert({
-      where: {
-        driverId_childId: {
-          driverId: link.driverId,
-          childId,
-        },
+    const assignmentKey = {
+      driverId_childId: {
+        driverId: link.driverId,
+        childId,
       },
-      update: { status: 'ACCEPTED' },
+    };
+    const priorAssignment = await this.prisma.driverChildAssignment.findUnique({
+      where: assignmentKey,
+    });
+    const coinSnapshot =
+      priorAssignment?.status === 'ACCEPTED' && !priorAssignment.endedAt
+        ? {}
+        : await this.getCoinEarningAssignmentSnapshot(principal.organizationId);
+    const assignment = await this.prisma.driverChildAssignment.upsert({
+      where: assignmentKey,
+      update: { status: 'ACCEPTED', endedAt: null, ...coinSnapshot },
       create: {
         organizationId: principal.organizationId,
         driverId: link.driverId,
@@ -1006,6 +1040,7 @@ export class RecurringRidesService {
         parentUserId: principal.userId,
         status: 'ACCEPTED',
         acceptedAt: new Date(),
+        ...coinSnapshot,
       },
     });
     const today = new Date();
