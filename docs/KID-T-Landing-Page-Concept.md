@@ -194,3 +194,55 @@ The assistant should:
 ## 11. One-sentence positioning
 
 **KID-T helps parents find and connect with nearby child-transport drivers, reduce the uncertainty of daily travel, and gives drivers opportunities to serve families along their routes.**
+
+
+## 12. Multilingual experience and language preference
+
+### Goal
+
+KID-T should explain the landing page and its voice assistant in the language the visitor understands best. The selected language should apply consistently to the website content, navigation labels, FAQs, and AI voice assistant responses wherever translations and voice support are available.
+
+### First-visit language selection
+
+- On the first visit, show a simple language-selection prompt before starting the voice assistant or its explanation.
+- Ask: **“Which language would you like to use?”**
+- Show the languages that are actually supported by the website and assistant. For the initial release, Telugu, English, and any other completed translations can be listed.
+- If the browser language is supported, it may be preselected as a convenience, but the visitor must be able to choose another language.
+- Do not ask for the visitor's age as a prerequisite for language selection. Age is not needed to choose a language or explain the service.
+- Do not force visitors to use voice. They should be able to read, type, or listen.
+
+### Changing the language
+
+- Keep a visible language control in the website header or menu.
+- Let visitors change language at any time, including before opening the voice assistant.
+- When the language changes, update the page content and assistant language together.
+- If a visitor changes language during a conversation, tell them briefly and continue in the newly selected language.
+- Keep the chosen language for the current visit. If the product later stores a preference across visits, explain that choice clearly and provide a way to change it.
+
+### Voice assistant language behaviour
+
+- Start the assistant in the currently selected website language.
+- Answer in that language by default, using simple and natural spoken wording.
+- If the visitor asks to switch languages, switch without making them restart the conversation.
+- If speech recognition or voice output is unavailable for a selected language, explain the limitation and offer text responses or another supported language.
+- Do not silently switch languages or pretend to support a language that has not been tested.
+- Keep product names and essential interface terms consistent across translations.
+- Review translations with fluent speakers, especially safety, payment, and transport-related wording.
+
+### Example
+
+**Assistant:** “KID-T గురించి ఏ భాషలో వివరించాలి? తెలుగు, English లేదా అందుబాటులో ఉన్న ఇతర భాషల్లో ఒకటి ఎంచుకోండి.”
+
+**Visitor:** “తెలుగులో చెప్పండి.”
+
+**Assistant:** “సరే. KID-T గురించి తెలుగులో వివరిస్తాను. మీకు ఏమైనా సందేహాలు ఉంటే మధ్యలో అడగవచ్చు.”
+
+### Implementation checklist
+
+- Provide a first-visit language prompt.
+- Add a persistent language switcher.
+- Connect the selected language to the page translation system.
+- Pass the same language preference to the AI assistant.
+- Support text and voice interaction independently.
+- Test translated page content, speech recognition, and voice output separately for each advertised language.
+- Provide a graceful fallback when a translation or voice capability is unavailable.
