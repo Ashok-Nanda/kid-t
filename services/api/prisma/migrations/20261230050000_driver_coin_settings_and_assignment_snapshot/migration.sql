@@ -33,3 +33,24 @@ ALTER TABLE "driver_child_assignments"
 
 CREATE INDEX "driver_child_assignments_coinEarningEligible_idx"
   ON "driver_child_assignments"("organizationId", "coinEarningEligible");
+
+CREATE TABLE "driver_coin_assignment_snapshots" (
+  "id" TEXT NOT NULL,
+  "organizationId" TEXT NOT NULL,
+  "driverChildAssignmentId" TEXT NOT NULL,
+  "coinEarningEligible" BOOLEAN NOT NULL,
+  "settingsVersion" INTEGER NOT NULL,
+  "coinEarningEnabledAt" TIMESTAMP(3),
+  "acceptedAt" TIMESTAMP(3) NOT NULL,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "driver_coin_assignment_snapshots_pkey" PRIMARY KEY ("id"),
+  CONSTRAINT "driver_coin_assignment_snapshots_organizationId_fkey"
+    FOREIGN KEY ("organizationId") REFERENCES "organizations"("id")
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT "driver_coin_assignment_snapshots_driverChildAssignmentId_fkey"
+    FOREIGN KEY ("driverChildAssignmentId") REFERENCES "driver_child_assignments"("id")
+    ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE INDEX "driver_coin_assignment_snapshots_org_assignment_accepted_idx"
+  ON "driver_coin_assignment_snapshots"("organizationId", "driverChildAssignmentId", "acceptedAt");
