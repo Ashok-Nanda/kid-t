@@ -1,0 +1,196 @@
+# KID-T — Landing Page Concept & Content Guidelines
+
+## 1. Product overview
+
+**KID-T connects parents with nearby child-transport drivers.**
+
+KID-T is a parent-to-driver transportation platform. Parents add their child and pickup details, find and choose a driver, arrange the service, and follow the journey. Drivers can receive relevant nearby requests, accept suitable trips, and earn additional income.
+
+**Schools are not part of the KID-T operating model.** The relationship is between the parent and the driver, supported by the KID-T platform.
+
+### Core message
+
+**Less waiting. Easier school travel. More opportunities for drivers.**
+
+KID-T should be explained as a practical way to discover and arrange child transportation—not simply as a GPS tracking app.
+
+## 2. The problem we solve
+
+### For parents
+
+Every school morning can involve a lot of preparation. Parents get their children ready, organise their belongings, and try to make sure the child reaches school on time.
+
+Families use different transport arrangements:
+- Some have a school-provided vehicle.
+- Some parents take their children themselves.
+- Some older children use a bicycle or scooter, where appropriate.
+- Some families depend on a local auto or other independent transport driver.
+
+KID-T primarily addresses families who depend on an auto or local driver and may face these problems:
+
+1. **Uncertain arrival time:** Parents do not know exactly when the auto will arrive.
+2. **Waiting:** A parent or child may have to wait outside for the vehicle.
+3. **Finding a driver:** Parents may not know a suitable driver who serves their route.
+4. **Daily coordination:** Parents need to contact and coordinate with the driver.
+5. **Limited local availability:** A nearby driver may not know that a family needs transport.
+
+### For drivers
+
+Drivers may travel along a route with available capacity but not know that families nearby need child transportation. This can mean missed opportunities to serve additional children and earn additional income.
+
+## 3. The KID-T solution
+
+KID-T helps parents discover and connect with drivers whose routes and stops are relevant to the child's pickup location.
+
+### Parent benefits
+
+- Add a child and the required pickup and destination details.
+- Search for a driver using the driver's mobile number when the parent already knows whom they want.
+- If the parent does not know a driver, publish an **open transport request**.
+- See relevant driver suggestions based on pickup location and driver route or stops.
+- Arrange the service with the selected or accepting driver.
+- Receive journey updates and pickup/drop notifications.
+- Follow the vehicle's live location when the driver is on an active journey and location sharing is available.
+- Plan the morning routine with better information about the journey.
+
+KID-T should communicate that it helps reduce uncertainty and unnecessary waiting. Do not promise an exact arrival time unless the app can calculate and reliably support that estimate.
+
+### Driver benefits
+
+- Receive open requests relevant to their route and stops.
+- Review pickup locations and request details before accepting.
+- Accept requests that fit their route and available capacity.
+- Serve more nearby families without making unnecessary route detours.
+- Earn additional income from accepted transportation arrangements.
+
+## 4. Two ways to connect a parent with a driver
+
+KID-T supports two matching paths.
+
+### Model A — Parent directly chooses a known driver
+
+1. The parent searches using the driver's mobile number.
+2. The parent views the matching driver profile and relevant details.
+3. The parent selects the driver and sends or confirms the transport request.
+4. The driver responds to the request.
+5. Once the request is accepted and the arrangement is active, the child is linked to that driver for the agreed service.
+
+**Simple explanation:** “Already know your driver? Search by mobile number and connect directly.”
+
+### Model B — Open request for nearby drivers
+
+1. The parent adds the child's details and pickup location, then publishes an open transport request.
+2. KID-T compares the pickup location with drivers' registered routes and stops.
+3. Relevant nearby drivers receive a request notification or see the request in their Driver App.
+4. Drivers review the request, route fit, and available capacity.
+5. A suitable driver can accept the request.
+6. The accepted request is assigned according to the platform's assignment rules, and the parent is informed.
+
+**Simple explanation:** “Don't know a driver? Post an open request. KID-T helps notify drivers whose routes are nearby.”
+
+The app should clearly show whether a request is open, accepted, assigned, or awaiting action. Do not imply that every nearby driver receives every request; matching should be based on route relevance, distance, service area, and capacity.
+
+## 5. How a journey works
+
+1. **Parent adds a child:** Enter the child's basic details and transport requirements.
+2. **Parent adds locations:** Set the pickup point and destination, with any relevant schedule.
+3. **Driver connection:** Choose a known driver or publish an open request.
+4. **Driver accepts:** The driver reviews and accepts a suitable request.
+5. **Service is arranged:** The parent can see the assigned driver and agreed service details.
+6. **Pickup update:** The driver records pickup; the parent receives an update.
+7. **Journey tracking:** The parent can view live location and journey status when enabled.
+8. **Drop update:** The driver records drop-off; the parent receives confirmation.
+9. **Payment:** The parent pays for the agreed transportation service through the supported KID-T payment flow.
+
+## 6. Trust and child-safety communication
+
+Child safety must be presented carefully and honestly. KID-T can support safer coordination through features such as:
+
+- Driver identity and profile information.
+- Driver and vehicle document verification, where implemented.
+- Pickup and drop-off status updates.
+- Parent notifications.
+- Live journey visibility, where enabled.
+- Emergency contact and support processes, where implemented.
+
+Do not claim that KID-T guarantees safety or prevents accidents. Do not claim a driver or vehicle is verified unless the relevant verification has actually been completed. Explain the specific checks and safeguards that are available in the product.
+
+## 7. Community and environmental value
+
+When multiple families share suitable transport routes, fewer separate trips may be needed. This can help reduce unnecessary vehicle movement, congestion, and fuel use.
+
+Use this as a potential benefit, not a guaranteed result. Actual impact depends on passenger occupancy, route planning, distances, and the number of trips replaced. Avoid unsupported numerical claims such as a fixed reduction in vehicles or emissions.
+
+## 8. AI voice assistant on the landing page
+
+### Purpose
+
+Some visitors may find long written explanations difficult to read or understand. The landing page should offer an optional voice assistant that explains KID-T in simple, conversational language.
+
+The assistant should:
+- Explain the parent problem and KID-T solution in everyday language.
+- Explain how parents find a driver.
+- Explain the open-request option when a parent does not know a driver.
+- Explain what drivers see and how they can accept a suitable request.
+- Explain pickup updates, live tracking, drop-off updates, and payments.
+- Invite visitors to ask questions in their preferred supported language.
+- Give short answers first and offer more detail when asked.
+- Use the approved landing-page content as its knowledge source.
+- Admit when it does not know an answer and direct the visitor to support rather than inventing a policy or feature.
+
+### Example conversation
+
+**Visitor:** “I don't know any auto driver. How can KID-T help me?”
+
+**KID-T voice assistant:** “You can add your child and pickup location, then post an open transport request. KID-T looks for drivers whose routes or stops are near your location. Relevant drivers can review your request and accept it if it suits their route and capacity.”
+
+**Visitor:** “Will I know when the driver is coming?”
+
+**KID-T voice assistant:** “You can receive journey updates, and you can view the driver's live location when tracking is active. The app can help you plan, but the actual arrival time may change with traffic and route conditions.”
+
+**Visitor:** “I already know a driver.”
+
+**KID-T voice assistant:** “You can search for that driver using their mobile number and connect directly.”
+
+### Voice assistant experience requirements
+
+- Provide a clearly visible **Talk to KID-T** control.
+- Let visitors start, pause, resume, and end a conversation.
+- Show the assistant's spoken response as readable text too.
+- Offer text input as an alternative to speaking.
+- Ask for microphone permission only when the visitor chooses voice input.
+- Provide language selection and make supported languages clear.
+- Keep answers short, accessible, and free of technical jargon.
+- Never request or expose a child's sensitive details in a public landing-page conversation.
+- Do not allow the assistant to make bookings, confirm assignments, or take payments unless a separately authenticated and approved workflow supports those actions.
+
+## 9. Suggested landing-page structure
+
+1. **Hero:** “Less Waiting. Easier School Travel.” Explain in one or two sentences that KID-T connects parents with nearby child-transport drivers.
+2. **The morning problem:** Show the uncertainty and waiting families can experience when depending on local transport.
+3. **How KID-T helps:** Explain driver search, open requests, route-based suggestions, and journey updates.
+4. **Two ways to find a driver:** Clearly compare direct driver search and open transport requests.
+5. **How it works:** A simple parent-to-driver journey flow.
+6. **For parents:** Time, coordination, and journey visibility benefits.
+7. **For drivers:** Relevant nearby requests and additional earning opportunities.
+8. **Trust and safety:** Describe only the safeguards that are actually implemented.
+9. **Shared transport benefits:** Explain possible community and environmental benefits without unsupported guarantees.
+10. **Talk to KID-T:** Introduce the optional AI voice assistant and sample questions.
+11. **Call to action:** Separate actions for parents and drivers, such as “Find a Driver” and “Join as a Driver.”
+12. **FAQs and support:** Answer common questions in simple language and provide a human support route.
+
+## 10. Content and product accuracy guidelines
+
+- Keep the parent–driver relationship central. Do not introduce schools as customers, administrators, or required participants.
+- Do not describe KID-T as a school bus management or school management platform.
+- Make the two driver-connection models easy to distinguish.
+- Explain route-based suggestions as matching support, not a guarantee that a driver is available.
+- Explain that driver acceptance, capacity, schedule, and service terms matter.
+- State payment amounts, billing frequency, cancellation terms, and refunds only after the actual product policies are confirmed.
+- Do not advertise a fixed monthly driver earning amount as guaranteed. Earnings depend on accepted requests and agreed fees.
+- Do not promise exact arrival times, guaranteed safety, or guaranteed reductions in traffic or emissions.
+- Keep the main message simple. Use illustrations, short steps, spoken explanations, and FAQs instead of long blocks of text.
+
+## 11. One-sentence positioning
+
+**KID-T helps parents find and connect with nearby child-transport drivers, reduce the uncertainty of daily travel, and gives drivers opportunities to serve families along their routes.**
