@@ -519,3 +519,29 @@ The repository schema now includes a normalized `UserIdentity` model and `UserId
 **Migration file:** `services/api/prisma/migrations/20261230000000_user_identity_registry/migration.sql`
 
 This is an additive migration artifact only. It has not been applied to any database. The earlier audit statement that no SQL migration was generated describes the audit stage; the new identity-registry migration was subsequently authored as a repository schema artifact, not executed.
+
+
+## 18. Identity verification and OTP challenge refinement (2026-12-30)
+
+### Identity registry refinements
+
+`UserIdentity` now records:
+- `verificationMethod`: `SMS_OTP`, `EMAIL_OTP`, or `GOOGLE_OAUTH`.
+- `lastUsedAt`: last successful use of this identity, maintained by the authentication service.
+
+A verified identity requires a non-null `verifiedAt` and a valid verification method. Google identity must only be marked verified after server-side ID-token validation and verified-email claim validation. The schema does not itself authenticate a Google token.
+
+### Existing OTP challenge refinements
+
+The existing `OtpChallenge` model is retained and strengthened:
+- Typed `purpose`: `REGISTER`, `LOGIN`, `EMAIL_VERIFY`, `PHONE_VERIFY`, `IDENTITY_LINK`, `ACCOUNT_RECOVERY`.
+- Typed `channel`: `SMS` or `EMAIL`.
+- `maxAttempts` with a default of five.
+- `supersededAt` and `lockedAt` for invalidating old challenges and locking exhausted challenges.
+- `resendAvailableAt` for resend cooldown enforcement.
+- `requestIpHash` and `requestDeviceHash` for privacy-preserving abuse correlation; store hashes only, never raw IP/device identifiers in these fields.
+- An active lookup index scoped to destination, channel, purpose and expiry.
+
+The client must verify using the exact challenge ID returned by the send endpoint, not by selecting the latest challenge for a destination. The service must atomically consume a challenge and enforce `attemptCount < maxAttempts`, expiry, purpose, channel, destination, and non-superseded/non-locked state. Resend must supersede the prior active challenge and enforce cooldown/rate limits. These are service-layer requirements; schema fields alone do not enforce them.
+
+**Migration:** `20261230010000_identity_otp_hardening/migration.sql`. It adds typed enums and columns to the existing OTP table; it does not create a second OTP table.
