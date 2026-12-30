@@ -225,6 +225,7 @@ model Organization {
   parentSubscriptions        ParentSubscription[]
   paymentTransactions        PaymentTransaction[]
   driverCoinSettings         DriverCoinSettings?
+  driverCoinAssignmentSnapshots DriverCoinAssignmentSnapshot[]
 
   @@map("organizations")
 }
@@ -1141,6 +1142,7 @@ model DriverChildAssignment {
   parent                User                   @relation("DriverChildAssignmentParent", fields: [parentUserId], references: [id], onDelete: Restrict)
   parentDriverLink      ParentDriverLink?      @relation(fields: [parentDriverLinkId], references: [id], onDelete: SetNull)
   childRouteAssignments ChildRouteAssignment[]
+  coinEarningSnapshots  DriverCoinAssignmentSnapshot[]
 
   @@unique([driverId, childId])
   @@index([driverId, status])
@@ -1424,6 +1426,23 @@ model OrganizationIntegration {
   @@unique([organizationId, category])
   @@index([organizationId, isEnabled])
   @@map("organization_integrations")
+}
+
+model DriverCoinAssignmentSnapshot {
+  id                     String   @id @default(uuid())
+  organizationId         String
+  driverChildAssignmentId String
+  coinEarningEligible    Boolean
+  settingsVersion        Int
+  coinEarningEnabledAt   DateTime?
+  acceptedAt             DateTime
+  createdAt              DateTime @default(now())
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  assignment   DriverChildAssignment @relation(fields: [driverChildAssignmentId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, driverChildAssignmentId, acceptedAt])
+  @@map("driver_coin_assignment_snapshots")
 }
 
 model DriverCoinSettings {
