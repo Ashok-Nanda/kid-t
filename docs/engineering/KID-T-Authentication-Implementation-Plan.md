@@ -1,0 +1,199 @@
+# KID-T Authentication Implementation Plan
+
+**Status:** Approved engineering plan draft — implementation not yet started  
+**Repository baseline:** `main`  
+**Prepared:** 2026-12-30  
+**Related documents:**
+- [Authentication Engineering Specification](./KID-T-Authentication-Engineering-Spec.md)
+- [Complete Database Schema](./KID-T-Complete-Database-Schema.md)
+
+## 1. Goal
+
+Deliver one passwordless identity and session system for Parent/Guardian, Driver, and staff users without weakening role boundaries or losing existing account data.
+
+## 2. Decisions to preserve
+
+1. Parent/Guardian and Driver can register through verified mobile OTP.
+2. Email-first registration/sign-in is supported only after verified Google identity or email OTP; an account using email-first must verify an account-holder mobile during onboarding before transport operations that require mobile contact.
+3. Email is optional for mobile-first accounts. An email address is not a login identity until verified.
+4. The account-holder mobile is stored canonically on `users`. A child's record never owns the guardian's phone number.
+5. Staff accounts are provisioned by an authorized administrator. Public OTP or Google login must never create staff memberships or elevate a role.
+6. Existing `OtpChallenge`, `Session`, `OrganizationMembership`, `GuardianChild`, `ParentProfile`, and `Driver` models are reused and evolved; do not create duplicate equivalents.
+7. TOTP/backup-code 2FA remains a second factor and is separate from first-factor OTP delivery.
+8. Never auto-merge accounts solely because email or phone strings appear similar. Identity linking requires proof of control and conflict handling.
+
+## 3. Target authentication flows
+
+### 3.1 Mobile-first Parent/Guardian
+
+1. Enter mobile number.
+2. API normalizes the number and sends a purpose-bound SMS OTP.
+3. Verify OTP with expiry, attempt limit, resend cooldown, and atomic single-use consumption.
+4. Existing verified phone: authenticate the existing account.
+5. New phone: create a Parent/Guardian user and the correct organization membership; provision ParentProfile as required.
+6. Return access and refresh tokens only after the role and organization context are validated.
+7. Email can be added later; it remains unverified and unusable as a login identity until email verification succeeds.
+
+### 3.2 Mobile-first Driver
+
+1. Driver enters mobile and verifies SMS OTP.
+2. Existing verified phone: authenticate existing Driver account.
+3. New phone: create a Driver user and Driver profile, with a pending verification status where applicable.
+4. Driver approval and vehicle/permit verification remain separate from authentication.
+5. Use `users.phoneEncrypted/phoneBlindIndex` as canonical phone identity. Reconcile legacy `drivers.phoneEncrypted/phoneBlindIndex` before deprecating those fields.
+
+### 3.3 Email-first Parent/Guardian or Driver
+
+1. User completes Google sign-in with a verified Google ID token, or verifies an email OTP.
+2. API finds or creates the user using a verified email identity.
+3. User is required to add and verify an account-holder mobile during onboarding before the account is considered fully onboarded for transport operations.
+4. If that mobile is already linked to another account, stop and route to a secure account-recovery/linking process; never merge automatically.
+5. Role profile and organization membership are created only for permitted public roles.
+
+### 3.4 Staff sign-in
+
+1. Staff enters the provisioned mobile or verified email identity and completes OTP / Google identity verification according to enabled staff policy.
+2. API looks up an existing user and active staff membership.
+3. Unknown user, inactive user, missing membership, or non-staff role is denied. No user or membership is created by public staff login.
+4. Organization and role are derived from trusted server-side membership and selected organization context, never accepted as an authority from the client.
+5. TOTP challenge is applied if enabled.
+6. Authorized administrator provisions, changes, suspends, and revokes staff membership through a separately guarded admin workflow with audit events.
+
+## 4. Data model and migration plan
+
+Migrations must be additive and staged. Do not combine schema changes, destructive cleanup, and auth behavior changes in one release.
+
+### Phase A — discovery and preflight
+
+- Inventory every read/write of `User.emailEncrypted`, `emailBlindIndex`, `phoneEncrypted`, `phoneBlindIndex`, `passwordHash`, and Driver phone fields across API, web apps, mobile apps, jobs, seeds, tests, and admin tools.
+- Capture production counts: users with/without email and phone, duplicate/conflicting driver/user phone blind indexes, existing password hashes, memberships by role/status, and OTP/session records.
+- Confirm current deployed schema and migration history from the live database before generating SQL.
+- Take a verified backup and test restore.
+
+**Exit:** dependency inventory and data report reviewed; no unresolved ownership conflicts.
+
+### Phase B — identity verification fields
+
+- Add explicit `emailVerifiedAt` and `phoneVerifiedAt` timestamps, or an equivalent normalized identity-verification model if the codebase needs multiple identities per user.
+- Make email columns nullable only after every consumer has been updated to handle null.
+- Keep blind indexes unique when present; use partial unique indexes for nullable identities.
+- Ensure phone OTP only marks the exact normalized phone as verified after successful challenge consumption.
+- Ensure Google identity is verified from the server-validated ID token; do not trust client-supplied `email_verified`.
+- Email OTP must be purpose-bound and use the same hardened OTP challenge infrastructure.
+
+**Exit:** schema migration and backfill tests pass; all login queries require verified identity.
+
+### Phase C — OTP and identity service hardening
+
+- Bind each OTP challenge to purpose, channel, destination, and account/registration context.
+- Enforce expiration, maximum attempts, resend cooldown, per-destination and per-IP/device rate limits, and abuse monitoring.
+- Consume challenges atomically to prevent concurrent replay.
+- Do not reveal whether an account exists in public responses where that would enable account enumeration.
+- Make OTP generation cryptographically secure; remove fixed/default debug OTP from any production-capable path.
+- Add audit events for successful and denied login, registration, identity verification, linking, and staff provisioning.
+
+**Exit:** negative, replay, brute-force, enumeration, and concurrency tests pass.
+
+### Phase D — role-safe registration and staff policy
+
+- Split public Parent/Driver registration from staff authentication in service-level APIs.
+- Public registration accepts only explicitly allowed roles and ignores/rejects client attempts to request staff roles.
+- Staff login is lookup-only and requires a pre-existing active staff membership.
+- Move staff role assignment to an admin-guarded provisioning operation.
+- Resolve organization membership deterministically; require explicit organization selection when a user has multiple eligible memberships.
+- Never silently select the first membership when the result is ambiguous.
+
+**Exit:** tests prove unknown staff cannot create accounts or memberships, and users cannot self-assign privileged roles.
+
+### Phase E — passwordless cutover
+
+- Remove password mode from Admin Panel and all user-facing clients.
+- Remove or deprecate password login endpoint only after all known clients have migrated and telemetry shows no supported usage.
+- Retain `passwordHash` temporarily during compatibility period; do not immediately drop or overwrite existing hashes.
+- After confirmed no dependencies and an approved retention decision, create a separate migration to remove password storage and password-only code.
+- Remove password DTO, service methods, validation, UI, tests, and documentation consistently.
+
+**Exit:** all clients use approved passwordless methods; no password login requests remain in telemetry; rollback plan is tested.
+
+### Phase F — canonical Driver phone
+
+- Compare Driver phone fields against related User phone fields using keyed blind indexes.
+- Produce a conflict report; do not overwrite conflicting values automatically.
+- Backfill missing User phone values only when ownership is verified.
+- Update all lookups and writes to use User phone identity.
+- Keep legacy Driver columns read-only during a compatibility window.
+- Drop legacy columns only in a later migration after no code reads or writes them and backup/rollback checks pass.
+
+**Exit:** no active application path depends on Driver-level phone fields; conflict report is resolved.
+
+## 5. API contract changes
+
+Proposed route grouping (final names must match existing API conventions):
+
+- Public identity: send/verify mobile OTP; send/verify email OTP; Google ID-token exchange.
+- Session: refresh, logout, current session, revoke session(s).
+- Staff: sign-in only; no public registration endpoint.
+- Admin-only staff provisioning: create/invite staff, assign role, suspend/revoke membership.
+
+For all authentication responses:
+- Never return raw OTP, password hash, encrypted identity fields, blind indexes, or refresh-token hashes.
+- Return tokens only after identity, user status, membership status, role, and organization checks.
+- Use consistent generic failure messages where account enumeration is a concern.
+- Apply request validation and throttling at controller and service boundaries.
+
+## 6. Frontend work
+
+- Parent app: mobile OTP registration/login; email OTP and Google sign-in; verified mobile onboarding gate for email-first.
+- Driver app: mobile OTP login/registration; email identity support if enabled; driver verification remains a separate workflow.
+- Admin Panel: remove public staff registration and password mode; allow only approved staff sign-in; show clear denial for unprovisioned staff without revealing account existence.
+- All apps: handle expired OTP, resend cooldown, session expiry, refresh failure, logout, and 2FA challenge consistently.
+- Do not store refresh tokens in insecure browser storage; follow the existing platform secure-storage design.
+
+## 7. Test matrix
+
+| Scenario | Expected result |
+|---|---|
+| New Parent mobile + valid OTP | Parent account and permitted membership created |
+| Existing Parent verified mobile + valid OTP | Existing account signs in |
+| New Driver mobile + valid OTP | Driver account created; profile starts in required verification state |
+| Unknown staff mobile + valid OTP | Denied; no user or staff membership created |
+| Existing staff without active membership | Denied |
+| Parent attempts staff role in request | Rejected or safely ignored; no privilege elevation |
+| Verified Google email | Correct account signs in or eligible public account is created |
+| Unverified Google email / invalid token | Denied |
+| Email-first account without verified mobile | Onboarding incomplete; restricted from required transport actions |
+| Email already owned by another account | Conflict; no auto-merge |
+| OTP expired, replayed, or over attempt limit | Denied |
+| Concurrent OTP verification | Exactly one successful consumption |
+| Refresh token replay/reuse | Old session rejected and rotation policy enforced |
+| Revoked user or membership | New session denied |
+| Multiple memberships | Explicit, authorized organization context required |
+| 2FA enabled | First factor followed by valid TOTP/backup-code challenge |
+
+## 8. Deployment and rollback
+
+1. Verify backup and restore procedure.
+2. Deploy additive schema migration first.
+3. Deploy backend supporting old and new identity records.
+4. Deploy Parent, Driver, and Admin clients in a coordinated sequence.
+5. Monitor auth success/failure, OTP delivery, throttling, account conflicts, staff denials, refresh failures, and 2FA completion.
+6. Keep legacy password and Driver phone fields until the compatibility window closes.
+7. Remove deprecated fields only in separate reviewed migrations.
+
+Rollback must not delete newly verified identities or invalidate all sessions unexpectedly. Prefer rolling back application behavior while retaining additive columns/tables. Destructive cleanup is a later, separately approved operation.
+
+## 9. Definition of done
+
+- Passwordless Parent/Guardian and Driver flows pass end-to-end tests.
+- Email-first and mobile-first onboarding both work with explicit verification.
+- Staff cannot self-register or self-assign roles.
+- No unverified identity can be used as a login identity.
+- Session rotation, revocation, logout, and 2FA tests pass.
+- Driver phone conflicts are reconciled and legacy references removed before column deletion.
+- All migrations are tested against a production-like database snapshot.
+- Live deployed schema and migration history are verified.
+- Security review and operational handover are complete.
+
+## 10. Current execution boundary
+
+This document is an implementation plan based on repository source inspection. It does not claim that the plan has been implemented, that migrations have run, or that the deployed database matches the repository. The next engineering action is Phase A discovery and preflight, not a production schema change.
