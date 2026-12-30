@@ -93,6 +93,24 @@
 | `parent_subscriptions` | Parent's child-specific service subscription | Organization + parent + child |
 | `payment_transactions` | Payment provider order/payment lifecycle | Organization + parent + child + optional subscription |
 
+## 2A. Subscription collection, driver coin wallet and payout engines
+
+The existing `parent_subscriptions` and `payment_transactions` cover the parent subscription and payment side. They do not, by themselves, represent driver earnings or bank withdrawals.
+
+The proposed financial design separates three engines:
+
+- **Subscription collection:** existing `parent_subscriptions` and `payment_transactions`.
+- **Driver earnings and wallet:** proposed `subscription_driver_assignments`, `driver_earning_rules`, `driver_subscription_earnings`, `driver_wallets`, and `driver_wallet_ledger_entries`.
+- **Bank payout:** proposed `driver_payout_methods`, `driver_payout_requests`, and `driver_payout_transfers`.
+
+Coin conversion proposal: 1 coin = 1 paise. Example only: an admin rule of 1,100 coins per confirmed successful monthly subscription payment credits the eligible driver's wallet with ₹11.00. This is an admin-configured reward, not an assumed percentage of the parent's payment.
+
+Only server-verified successful payments can create an earning. Each credit must be idempotent and atomic. Refunds/chargebacks use compensating ledger entries. Driver withdrawals reserve wallet balance and are completed only after provider-confirmed bank payout. The wallet ledger is append-only; integer paise and integer coins are used instead of floating-point money.
+
+**These eight tables are proposed, not yet part of the executable Prisma schema or SQL migrations.** Driver eligibility, mid-period driver changes, refund recovery, withdrawal minimum/fees and approval policy must be finalized before implementation.
+
+Detailed design: [KID-T Subscription, Driver Wallet and Payment Engines](KID-T-Subscription-Driver-Wallet-Payment-Engines.md).
+
 ## 3. Authentication and identity lifecycle
 
 ### User and identity separation
