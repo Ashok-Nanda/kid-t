@@ -246,3 +246,79 @@ KID-T should explain the landing page and its voice assistant in the language th
 - Support text and voice interaction independently.
 - Test translated page content, speech recognition, and voice output separately for each advertised language.
 - Provide a graceful fallback when a translation or voice capability is unavailable.
+
+## 13. Role-first, personalized landing-page experience
+
+### Choose a role before the explanation
+
+At the beginning of the landing-page experience, ask the visitor to choose:
+
+- **I'm a Parent**
+- **I'm a Driver**
+
+This choice should happen before the AI assistant starts its role-specific explanation. The visitor's perspective and needs are different, so the assistant should tailor its questions, examples, benefits, and calls to action to the selected role.
+
+Use one KID-T AI assistant, not two separate assistants. The assistant should retain the selected role during the visit and allow the visitor to switch roles at any time.
+
+### Parent experience
+
+Explain the problems from a parent's perspective: getting a child ready, uncertainty about the driver's arrival, waiting, finding a suitable local driver, and coordinating daily transport.
+
+Then explain how KID-T helps parents find a known driver by mobile number or publish an open request for relevant nearby drivers. Explain journey updates and live tracking only where those features are available.
+
+### Driver experience
+
+Explain the opportunity from a driver's perspective: a vehicle may have available seats, and the driver's existing route may pass families who need transport. KID-T can help surface relevant requests so the driver can review route fit and available capacity before accepting.
+
+The assistant should explain potential additional income and better use of available capacity without promising a fixed number of passengers, trips, or earnings.
+
+### Role-aware assistant behaviour
+
+- Ask the visitor to select Parent or Driver before starting the role-specific explanation.
+- Tailor examples, questions, FAQs, benefits, and calls to action to that role.
+- Do not show parent-only explanations as the main content to a driver, or driver-only explanations as the main content to a parent.
+- Keep shared information, such as platform basics, trust, safety, and support, available to both roles.
+- Allow the visitor to switch roles without restarting the entire landing page.
+- Keep the selected website language consistent when the role changes.
+
+## 14. Driver capacity, flexible pickup timing, and additional-trip opportunity
+
+### The opportunity
+
+A driver may have a vehicle with capacity for up to eight children, for example, but currently carry fewer children and have three available seats. If a nearby family posts a request that fits the driver's registered route, schedule, and remaining capacity, the driver may be able to accept that request and earn additional income.
+
+KID-T should present this as a route-and-capacity matching opportunity. The app must not encourage drivers to exceed the legal or safe passenger capacity of the vehicle, or accept trips that cannot be served reliably.
+
+### Flexible pickup timing: a possible win for parents and drivers
+
+A driver and parent may mutually agree on a pickup time that is earlier than the parent's original preferred time. If the earlier arrangement works for the family and the child's routine, it may allow the driver to complete an additional suitable trip during the time made available.
+
+For example, a driver might offer a lower agreed price for an earlier pickup. In the user's illustrative example, the usual amount is ₹10 per child for a trip, while the driver offers ₹7 if the parent agrees to an earlier pickup. The parent saves ₹3, and the driver may gain time to complete another trip before the regular trip.
+
+These figures are examples only, not confirmed KID-T prices or a published pricing policy. The actual price, service period, and payment split must be defined and shown clearly before this is promoted.
+
+### How to explain the mutual benefit
+
+**For parents:** If an earlier pickup suits the family, the parent may be able to agree on a lower fare and save money. The parent should always be free to keep the originally agreed time and price.
+
+**For drivers:** A mutually agreed earlier schedule may create time for another suitable trip, helping the driver use available capacity and time more effectively. Additional income depends on actual accepted trips and successful service.
+
+**For KID-T:** The platform may support this model through transparent trip pricing and a clearly defined driver loyalty incentive. The loyalty amount, eligibility, calculation, and payment timing must be confirmed before being advertised.
+
+### Important operating rules
+
+- Earlier pickup must be agreed by the parent and driver; it must never be imposed by the driver or platform.
+- Show the agreed pickup time, fare, and service details clearly to both parties.
+- Do not imply that every thirty-minute time saving will always create another trip. Route distance, traffic, school schedules, and availability affect feasibility.
+- Do not let a discount or incentive compromise safe driving, child supervision, vehicle capacity, or punctuality.
+- Avoid overlapping bookings and unrealistic trip schedules.
+- Explain driver loyalty rewards only after the incentive rules are implemented and confirmed.
+- Treat the ₹10 and ₹7 amounts as an illustrative scenario, not a universal or approved KID-T tariff.
+
+### Example landing-page copy
+
+**For drivers:** “Have available seats on your route? KID-T can help you discover nearby family requests that fit your route and capacity. You may also agree on flexible pickup times with parents, making better use of your schedule and creating opportunities for additional trips.”
+
+**For parents:** “Does an earlier pickup work for your family? You may be able to agree on a more affordable fare with your driver. Your pickup time and fare should always be agreed clearly in advance.”
+
+**For the AI assistant:** “If an earlier pickup suits your family, you can discuss it with your driver. The driver may offer a different fare, and the adjusted schedule may help them complete another suitable trip. Any change should be voluntary and agreed by both sides.”
