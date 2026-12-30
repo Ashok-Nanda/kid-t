@@ -224,6 +224,7 @@ model Organization {
   integrations               OrganizationIntegration[]
   parentSubscriptions        ParentSubscription[]
   paymentTransactions        PaymentTransaction[]
+  driverCoinSettings         DriverCoinSettings?
 
   @@map("organizations")
 }
@@ -1128,6 +1129,9 @@ model DriverChildAssignment {
   status             String    @default("PENDING")
   acceptedAt         DateTime?
   endedAt            DateTime?
+  coinEarningEligible Boolean  @default(false)
+  coinEarningSettingsVersion Int @default(0)
+  coinEarningEnabledAt DateTime?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
@@ -1420,6 +1424,22 @@ model OrganizationIntegration {
   @@unique([organizationId, category])
   @@index([organizationId, isEnabled])
   @@map("organization_integrations")
+}
+
+model DriverCoinSettings {
+  id                  String   @id @default(uuid())
+  organizationId      String   @unique
+  isEnabled           Boolean  @default(false)
+  coinsPer30DayCycle  Int      @default(0)
+  coinValuePaise      Int      @default(1)
+  version             Int      @default(1)
+  updatedByUserId     String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("driver_coin_settings")
 }
 
 model ParentSubscription {
