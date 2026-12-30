@@ -23,7 +23,7 @@ import {
 } from '@/components/common';
 import { usePanel } from '@/features/panel/context/PanelContext';
 
-type SettingsTab = 'general' | 'audit' | 'apps';
+type SettingsTab = 'general' | 'audit' | 'apps' | 'coins';
 
 const AUDIT_PAGE_SIZE = 10;
 
@@ -52,6 +52,11 @@ export default function SettingsPage() {
     organization?.timezone ?? 'Asia/Kolkata',
   );
   const [saving, setSaving] = useState(false);
+  const [coinEnabled, setCoinEnabled] = useState(false);
+  const [coinReward, setCoinReward] = useState('0');
+  const [coinLoading, setCoinLoading] = useState(false);
+  const [coinSaving, setCoinSaving] = useState(false);
+  const [coinVersion, setCoinVersion] = useState(0);
 
   // Audit Log filters & pagination
   const [auditSearch, setAuditSearch] = useState('');
@@ -63,6 +68,31 @@ export default function SettingsPage() {
     setOrgName(organization.name);
     setOrgTimezone(organization.timezone || 'Asia/Kolkata');
   }, [organization]);
+
+  useEffect(() => {
+    if (tab !== 'coins' || !accessToken) return;
+    let active = true;
+    setCoinLoading(true);
+    adminApi
+      .getDriverCoinSettings(accessToken)
+      .then((settings) => {
+        if (!active) return;
+        setCoinEnabled(settings.isEnabled);
+        setCoinReward(String(settings.coinsPer30DayCycle));
+        setCoinVersion(settings.version);
+      })
+      .catch((err) => {
+        if (active) {
+          setError(err instanceof Error ? err.message : 'Failed to load driver coin settings.');
+        }
+      })
+      .finally(() => {
+        if (active) setCoinLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [accessToken, tab, setError]);
 
   const filteredAudit = useMemo(() => {
     const q = auditSearch.trim().toLowerCase();
@@ -103,6 +133,39 @@ export default function SettingsPage() {
     }
   }
 
+  async function handleSaveDriverCoinSettings() {
+    if (!accessToken) return;
+    const reward = Number(coinReward);
+    if (!Number.isInteger(reward) || reward < 0) {
+      setError('Enter a valid whole-number coin reward.');
+      return;
+    }
+    if (coinEnabled && reward < 1) {
+      setError('Set a positive 30-day coin reward before enabling driver coin payments.');
+      return;
+    }
+    setCoinSaving(true);
+    setError(null);
+    try {
+      const updated = await adminApi.updateDriverCoinSettings(accessToken, {
+        isEnabled: coinEnabled,
+        coinsPer30DayCycle: reward,
+      });
+      setCoinEnabled(updated.isEnabled);
+      setCoinReward(String(updated.coinsPer30DayCycle));
+      setCoinVersion(updated.version);
+      setBanner(
+        updated.isEnabled
+          ? 'Driver coin payments enabled for new assignments.'
+          : 'Driver coin payments disabled for new assignments.',
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save driver coin settings.');
+    } finally {
+      setCoinSaving(false);
+    }
+  }
+
   async function copyText(text: string, label: string) {
     try {
       await navigator.clipboard.writeText(text);
@@ -134,6 +197,13 @@ export default function SettingsPage() {
       desc: 'Hub identity, timezone & permissions',
       Icon: SettingsIcon,
       visible: true,
+    },
+    {
+      key: 'coins',
+      label: 'Driver Coins & Wallet',
+      desc: 'Earning eligibility for new driver assignments',
+      Icon: SettingsIcon,
+      visible: canManageOrg,
     },
     {
       key: 'audit',
@@ -336,6 +406,79 @@ export default function SettingsPage() {
                   </div>
                 </div>
               </form>
+            </SectionCard>
+          )}
+
+          {tab === 'coins' && canManageOrg && (
+            <SectionCard
+              title="Driver Coins & Wallet Configuration"
+              subtitle="Control whether newly accepted driver assignments can earn subscription coins."
+              badge={<Badge tone={coinEnabled ? 'success' : 'neutral'} dot>{coinEnabled ? 'Payments ON' : 'Payments OFF'}</Badge>}
+              dividedHeader
+            >
+              {coinLoading ? (
+                <p className="py-8 text-center text-xs text-[#8C939D]">Loading driver coin settings...</p>
+              ) : (
+                <div className="space-y-5">
+                  <div className="rounded-xl border border-[#E8E8E4] bg-[#F7F7F5]/70 p-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="text-sm font-semibold text-[#111315]">Pay Drivers for New Assignments</p>
+                        <p className="mt-1 max-w-xl text-xs leading-5 text-[#5C626B]">
+                          ON: new driver assignments can earn coins. OFF: assignments accepted after saving this setting will not earn coins.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={coinEnabled}
+                        disabled={coinSaving}
+                        onClick={() => setCoinEnabled((value) => !value)}
+                        className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition ${coinEnabled ? 'bg-[#16834A]' : 'bg-[#A8ADB4]'} disabled:cursor-not-allowed disabled:opacity-50`}
+                      >
+                        <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition ${coinEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="max-w-sm">
+                    <label className="mb-1.5 block text-xs font-semibold text-[#111315]">
+                      Reward for a complete 30-day subscription cycle
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={coinReward}
+                      onChange={(event) => setCoinReward(event.target.value)}
+                      disabled={coinSaving}
+                      className="h-10 w-full rounded-lg border border-[#E8E8E4] bg-white px-3 text-sm text-[#111315] focus:border-[#26043A] focus:outline-none disabled:bg-[#F7F7F5]"
+                    />
+                    <p className="mt-1.5 text-[11px] text-[#8C939D]">
+                      1 coin = 1 paise. Example: 1,100 coins = ₹11.00. Use 0 to keep earning disabled until a reward is configured.
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-[#E8E8E4] p-3 text-xs text-[#5C626B]">
+                    <p className="font-semibold text-[#111315]">Assignment snapshot rule</p>
+                    <p className="mt-1 leading-5">
+                      The ON/OFF state is saved when a driver accepts a child assignment. Later changes affect only new assignments. Existing assignment eligibility and coins already credited are not changed.
+                    </p>
+                    <p className="mt-2 text-[10px] text-[#8C939D]">Configuration version: {coinVersion}</p>
+                  </div>
+
+                  <div className="flex justify-end border-t border-[#E8E8E4] pt-4">
+                    <button
+                      type="button"
+                      onClick={() => void handleSaveDriverCoinSettings()}
+                      disabled={coinSaving || (coinEnabled && Number(coinReward) < 1)}
+                      className="h-9 rounded-lg bg-[#26043A] px-5 text-xs font-semibold text-white transition hover:bg-[#380954] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {coinSaving ? 'Saving...' : 'Save Driver Coin Settings'}
+                    </button>
+                  </div>
+                </div>
+              )}
             </SectionCard>
           )}
 
