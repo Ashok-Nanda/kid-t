@@ -272,3 +272,15 @@ Both requested structures have now been reviewed and updated in the repository s
 The API must accept the exact OTP challenge ID when verifying. It must not search for the latest challenge by destination alone. Challenge consumption must be atomic, and verification must enforce purpose, channel, destination, expiry, attempt limit, lock and supersede state. Resend must invalidate the previous challenge and enforce the cooldown. Identity verification timestamps/methods are written only after successful proof.
 
 No database was accessed and neither migration was executed. No authentication service or frontend code was changed in this schema-only stage.
+
+
+## 14. Staff provisioning, identity linking and recovery schema (2026-12-30)
+
+Added three schema models and an additive migration:
+- `StaffInvitation`: administrator-issued, recipient-bound, hashed-token invitations; role allowlist excludes platform admin, driver and guardian.
+- `IdentityLinkRequest`: pending verified addition of an email or mobile identity; does not auto-merge accounts.
+- `AccountRecoveryRequest`: hashed one-time recovery token, expiry, attempt limit and lifecycle status.
+
+Existing `OrganizationMembership`, `UserIdentity`, and `OtpChallenge` are reused. Invitation acceptance must atomically provision membership from the stored invitation role after verifying the invited identity. Recovery must not reveal account existence and must invalidate or revoke sessions according to policy.
+
+No database was accessed. The migration was authored only and has not been executed. No API or frontend code was changed. Prisma CLI validation and migration testing remain outstanding.
