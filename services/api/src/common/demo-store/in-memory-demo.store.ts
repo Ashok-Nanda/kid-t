@@ -1218,6 +1218,13 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
         driverCoinAssignmentSnapshots.push(rec);
         return rec;
       },
+      findMany: async ({ where }: any = {}) =>
+        driverCoinAssignmentSnapshots.filter(
+          (s) =>
+            (!where?.organizationId || s.organizationId === where.organizationId) &&
+            (!where?.driverChildAssignmentId ||
+              s.driverChildAssignmentId === where.driverChildAssignmentId),
+        ),
     },
     driverChildAssignment: {
       findUnique: async ({ where }: any) => {
