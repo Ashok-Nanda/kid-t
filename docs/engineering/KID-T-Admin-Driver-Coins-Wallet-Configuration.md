@@ -34,6 +34,25 @@ Admin controls:
 
 Every earning calculation must snapshot the exact rule and coin value used. Changing a rule must not rewrite earlier earnings.
 
+## 2A. Admin payment eligibility toggle (owner-confirmed)
+
+Admin must control whether a particular subscription is eligible to pay driver coins.
+
+- Add a clear **Pay driver from this subscription** toggle to the subscription's Admin detail/configuration view.
+- **ON:** The subscription is eligible for driver coin earnings under the active earning rule and assignment/proration policy.
+- **OFF:** No driver coin earning is created for that subscription while disabled. Do not create a payable earning and do not silently queue it for later.
+- Show the current state, who changed it, when it changed and an optional mandatory reason for audit.
+- Only authorized admins can change this toggle.
+- The toggle must not retroactively erase coins already credited or alter finalized ledger entries.
+- Define an effective-time rule: changes apply prospectively from the recorded server timestamp. If a driver has already accrued eligible service before OFF, the earning treatment for that accrued period must follow the configured settlement policy; do not delete earned value silently.
+- At subscription creation, the organization default may prefill the toggle, but an authorized admin can override it per subscription. The per-subscription value is authoritative for that subscription.
+
+Recommended UI:
+- Organization Configuration: **Driver coin earning enabled by default** (master switch).
+- Subscription detail: **Pay driver from this subscription** (per-subscription switch).
+- If the organization master switch is OFF, the per-subscription switch cannot create earnings. Display why it is inactive.
+- If the per-subscription switch is OFF, show **Driver coin payment disabled for this subscription**.
+
 ## 3. Subscription cycle and driver assignment
 
 - A subscription earning cycle is **30 consecutive elapsed calendar days from that subscription's own start date/time**. It is not the calendar month.
@@ -141,7 +160,8 @@ Admin adjustments require a permission check, mandatory reason and immutable aud
 ## 10. Related database tables
 
 The proposed engine design uses:
-- `driver_earning_rules` — versioned admin reward configuration.
+- `driver_earning_rules` — versioned admin reward configuration and organization-level master enable policy.
+- `subscription_driver_earning_controls` — per-subscription admin ON/OFF decision, effective timestamp, actor and reason.
 - `subscription_driver_assignments` — effective-dated parent-authorized driver assignment history.
 - `driver_subscription_earnings` — per-driver calculation and settlement snapshot.
 - `driver_wallets` — cached wallet balances.
@@ -159,3 +179,20 @@ The existing `RewardPointsLedger` is not a cash-equivalent driver wallet and mus
 5. **Payout policy:** Minimum, fees, approval and provider are not yet confirmed.
 
 Do not implement these unresolved choices as hidden assumptions. Present them in Admin configuration where appropriate, and request owner approval for any rule that changes the amount paid to a driver.
+
+## 12. Proposed schema addition for subscription toggle
+
+Add a dedicated `subscription_driver_earning_controls` table rather than relying only on a UI toggle or a mutable boolean with no audit trail.
+
+Suggested fields:
+- `id`
+- `organizationId`
+- `subscriptionId` (unique per subscription)
+- `isEnabled` (boolean; admin-controlled eligibility)
+- `effectiveAt` (server timestamp)
+- `reason` (nullable or required by organization policy)
+- `changedByUserId`
+- `createdAt`, `updatedAt`
+
+Keep a separate immutable audit event/history for every toggle transition (ON/OFF), including previous value, new value, actor, reason and timestamp. The organization-level master switch belongs in versioned organization earning configuration; it must not overwrite individual subscription decisions. A subscription can earn only when both the organization master switch and its per-subscription toggle are ON.
+
