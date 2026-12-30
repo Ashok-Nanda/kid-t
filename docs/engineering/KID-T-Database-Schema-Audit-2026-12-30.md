@@ -28,9 +28,7 @@ This is a repository-source audit only. No Render, local, staging, or production
 
 ### A. OTP purpose enum conversion can fail
 
-The existing OTP table migration defines the purpose values as `REGISTER`, `LOGIN`, `PHONE_CHANGE`, and `ACCOUNT_RECOVERY`. The new `OtpChallengePurpose` enum contains `REGISTER`, `LOGIN`, `EMAIL_VERIFY`, `PHONE_VERIFY`, `IDENTITY_LINK`, and `ACCOUNT_RECOVERY`, but omits `PHONE_CHANGE`.
-
-The migration converts every existing `otp_challenges.purpose` value to the new enum. If even one retained row has `PHONE_CHANGE`, the cast fails. Do not run this migration until the compatibility decision is made. Preferred safe approach: preserve `PHONE_CHANGE` as a supported legacy enum value for the migration, then deprecate it in a later application-aware migration after all rows and code paths are reconciled.
+The existing OTP table migration defines the purpose values as `REGISTER`, `LOGIN`, `PHONE_CHANGE`, and `ACCOUNT_RECOVERY`. The first revision of the new enum omitted `PHONE_CHANGE`, which would make the enum cast fail if a retained row used that value. **Corrected in the current GitHub source:** `PHONE_CHANGE` is now retained in both the Prisma enum and the `20261230010000_identity_otp_hardening` SQL enum. This removes that known conversion blocker while preserving compatibility. It should only be removed in a later application-aware migration after all rows and code paths are reconciled.
 
 ### B. Duplicate migration timestamp prefix
 
@@ -82,4 +80,4 @@ These checks cannot be truthfully marked passed from source inspection alone.
 
 ## Current conclusion
 
-The repository contains a broad schema covering the major KID-T domains, but the schema/migration set is not yet proven complete or deployment-safe. The OTP enum conversion is a concrete migration blocker. No database was accessed or changed as part of this audit.
+The repository contains a broad schema covering the major KID-T domains, but the schema/migration set is not yet proven complete or deployment-safe. The OTP enum conversion omission was corrected in GitHub source; full migration replay is still required to prove deployment safety. No database was accessed or changed as part of this audit.
