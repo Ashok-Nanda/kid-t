@@ -284,3 +284,12 @@ Added three schema models and an additive migration:
 Existing `OrganizationMembership`, `UserIdentity`, and `OtpChallenge` are reused. Invitation acceptance must atomically provision membership from the stored invitation role after verifying the invited identity. Recovery must not reveal account existence and must invalidate or revoke sessions according to policy.
 
 No database was accessed. The migration was authored only and has not been executed. No API or frontend code was changed. Prisma CLI validation and migration testing remain outstanding.
+
+
+## 15. Driver phone and role-permission schema review (2026-12-30)
+
+Added a permission catalogue and role mapping migration using the existing `OrganizationRole` enum and `OrganizationMembership`; no parallel staff-role assignment table was introduced. Initial mappings are seeded for organization admin, transport coordinator, safety reviewer and support agent. Platform-admin authorization remains a separate platform-scope concern.
+
+Driver phone duplication was reviewed. `User` / verified `UserIdentity` are the canonical account identity; nullable `Driver.phoneEncrypted` and `Driver.phoneBlindIndex` remain for compatibility. They must not be dropped until all code paths and existing records have been audited and reconciled. No data backfill was attempted.
+
+No database was accessed and no migration was executed. No backend or frontend code was changed. Prisma CLI validation and migration testing remain outstanding.
