@@ -861,6 +861,88 @@ export class SubscriptionsService {
   /**
    * Admin / Ops expiry, payment required queue, and customer 360° monitoring endpoint.
    */
+  async getDriverCoinSettings(principal: AuthenticatedPrincipal) {
+    const settings = await this.prisma.driverCoinSettings.findUnique({
+      where: { organizationId: principal.organizationId },
+    });
+    return {
+      isEnabled: settings?.isEnabled ?? false,
+      coinsPer30DayCycle: settings?.coinsPer30DayCycle ?? 0,
+      coinValuePaise: settings?.coinValuePaise ?? 1,
+      version: settings?.version ?? 0,
+      updatedAt: settings?.updatedAt?.toISOString() ?? null,
+    };
+  }
+
+  async updateDriverCoinSettings(
+    principal: AuthenticatedPrincipal,
+    dto: { isEnabled: boolean; coinsPer30DayCycle: number },
+    ipAddress?: string,
+  ) {
+    if (typeof dto.isEnabled !== 'boolean') {
+      throw new BadRequestException('isEnabled must be true or false.');
+    }
+    if (
+      !Number.isInteger(dto.coinsPer30DayCycle) ||
+      dto.coinsPer30DayCycle < 0 ||
+      dto.coinsPer30DayCycle > 100000000
+    ) {
+      throw new BadRequestException('Coins per 30-day cycle must be a non-negative whole number.');
+    }
+    if (dto.isEnabled && dto.coinsPer30DayCycle < 1) {
+      throw new BadRequestException('Set a positive 30-day coin reward before enabling driver coin payments.');
+    }
+
+    const previous = await this.prisma.driverCoinSettings.findUnique({
+      where: { organizationId: principal.organizationId },
+    });
+    const nextVersion = (previous?.version ?? 0) + 1;
+    const updated = await this.prisma.driverCoinSettings.upsert({
+      where: { organizationId: principal.organizationId },
+      update: {
+        isEnabled: dto.isEnabled,
+        coinsPer30DayCycle: dto.coinsPer30DayCycle,
+        coinValuePaise: 1,
+        version: nextVersion,
+        updatedByUserId: principal.userId,
+      },
+      create: {
+        organizationId: principal.organizationId,
+        isEnabled: dto.isEnabled,
+        coinsPer30DayCycle: dto.coinsPer30DayCycle,
+        coinValuePaise: 1,
+        version: nextVersion,
+        updatedByUserId: principal.userId,
+      },
+    });
+
+    await this.audit.record({
+      organizationId: principal.organizationId,
+      actorUserId: principal.userId,
+      actorRole: principal.role,
+      action: 'admin.driver_coin_settings.updated',
+      resourceType: 'DriverCoinSettings',
+      resourceId: updated.id,
+      outcome: 'SUCCESS',
+      ipAddress,
+      metadata: {
+        previousEnabled: previous?.isEnabled ?? false,
+        isEnabled: updated.isEnabled,
+        previousCoinsPer30DayCycle: previous?.coinsPer30DayCycle ?? 0,
+        coinsPer30DayCycle: updated.coinsPer30DayCycle,
+        version: updated.version,
+      },
+    });
+
+    return {
+      isEnabled: updated.isEnabled,
+      coinsPer30DayCycle: updated.coinsPer30DayCycle,
+      coinValuePaise: updated.coinValuePaise,
+      version: updated.version,
+      updatedAt: updated.updatedAt.toISOString(),
+    };
+  }
+
   async getAdminExpiryMonitor(principal: AuthenticatedPrincipal) {
     const [subs, payments, children, guardianMembers] = await Promise.all([
       this.prisma.parentSubscription.findMany({

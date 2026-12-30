@@ -34,28 +34,20 @@ Admin controls:
 
 Every earning calculation must snapshot the exact rule and coin value used. Changing a rule must not rewrite earlier earnings.
 
-## 2A. Admin payment eligibility toggle (owner-confirmed)
+## 2A. Implemented organization-level earning toggle
 
-Admin must control whether a particular subscription is eligible to pay driver coins.
+The Admin Panel exposes **Configuration → Driver Coins & Wallet → Pay Drivers for New Assignments**.
 
-- Add a clear **Pay driver from this subscription** toggle to the subscription's Admin detail/configuration view.
-- **ON:** The subscription is eligible for driver coin earnings under the active earning rule and assignment/proration policy.
-- **OFF:** No driver coin earning is created for that subscription while disabled. Do not create a payable earning and do not silently queue it for later.
-- Show the current state, who changed it, when it changed and an optional mandatory reason for audit.
-- Only authorized admins can change this toggle.
-- The toggle controls **future driver assignments**, not retroactive changes to an existing assignment.
-- When the toggle is ON, each driver assignment created after the ON change is eligible for coins under the active earning rule.
-- When the toggle is turned OFF, driver assignments created after that OFF change are not eligible for coins. This applies immediately to the next/new assignment.
-- When turned ON again, assignments created after that ON change become eligible again.
-- Snapshot the toggle decision on each driver assignment (for example, `coinEarningEnabledAtAssignment`, `earningControlId`, and `earningControlVersion`). Do not recalculate old assignments from the latest toggle state.
-- Coins already earned or credited before an OFF change must not be removed. An assignment that was eligible when created keeps its eligibility under that snapshot; an assignment created while OFF is not payable, even if the toggle is later turned ON.
-- At subscription creation, the organization default may prefill the toggle, but an authorized admin can override it per subscription. The per-subscription value is authoritative for that subscription.
+- ON: a driver assignment accepted after the setting is saved snapshots coin earning as eligible.
+- OFF: a driver assignment accepted after the setting is saved snapshots coin earning as ineligible.
+- Turning ON again affects only assignments accepted after that change.
+- Existing assignment snapshots never change when the current setting changes.
+- Coins already earned or credited are never removed by switching OFF.
+- The setting is organization-scoped, versioned and audited. Only users with `ORG_MANAGE` permission can change it.
+- Admin configures the reward for a complete 30-day cycle. The stored coin value is fixed at 1 coin = 1 paise.
+- A positive reward must be configured before the toggle can be enabled.
 
-Recommended UI:
-- Organization Configuration: **Driver coin earning enabled by default** (master switch).
-- Subscription detail: **Pay driver from this subscription** (per-subscription switch).
-- If the organization master switch is OFF, the per-subscription switch cannot create earnings. Display why it is inactive.
-- If the per-subscription switch is OFF, show **Driver coin payment disabled for this subscription**.
+The backend reads the current setting when a driver accepts a parent roster request or when an accepted driver-child assignment is first created through route assignment. The resulting eligibility, settings version and enabled timestamp are stored on `driver_child_assignments`.
 
 ## 3. Subscription cycle and driver assignment
 
@@ -175,42 +167,22 @@ Every write action must validate organization membership and permission on the s
 - Bank payout provider timeouts must be reconciled before retry; a timeout is not a confirmed failure.
 - Enforce organization and role permissions on every admin setting and financial action.
 
-## 10. Related database tables
+## 10. Implemented toggle data model
 
-The proposed engine design uses:
-- `driver_earning_rules` — versioned admin reward configuration and organization-level master enable policy.
-- `subscription_driver_earning_controls` — per-subscription admin ON/OFF decision, effective timestamp, actor and reason.
-- `subscription_driver_assignments` — effective-dated parent-authorized driver assignment history.
-- `driver_subscription_earnings` — per-driver calculation and settlement snapshot.
-- `driver_wallets` — cached wallet balances.
-- `driver_wallet_ledger_entries` — immutable financial ledger.
-- `driver_payout_methods`, `driver_payout_requests`, `driver_payout_transfers` — payout lifecycle.
+The toggle implementation adds:
+- `driver_coin_settings` — one organization-level configuration row containing ON/OFF state, reward coins per 30-day cycle, fixed coin value, version and last admin actor.
+- `driver_child_assignments.coinEarningEligible` — assignment-time ON/OFF snapshot.
+- `driver_child_assignments.coinEarningSettingsVersion` — version of the organization setting used when the assignment was accepted.
+- `driver_child_assignments.coinEarningEnabledAt` — timestamp when the assignment snapshot was eligible.
+- `driver_coin_assignment_snapshots` — append-only history for every newly accepted assignment eligibility decision, including the setting version and acceptance timestamp.
 
-The existing `RewardPointsLedger` is not a cash-equivalent driver wallet and must not be reused for driver earnings.
+The existing `audit_events` table records setting changes. This toggle does not itself calculate or credit wallet earnings; that is the next separate implementation stage for the earning, ledger and payout engines.
 
-## 11. Decisions that must not be guessed during implementation
+## 11. Remaining wallet-engine decisions
 
-1. **Multiple-driver cap:** Is each driver's daily earning based on the full-cycle reward divided by 30, with total cycle credits capped at the reward pool; or does every driver independently earn that daily rate even if the sum exceeds the pool? The owner's statement that unearned remainder stays with the platform suggests a shared pool, but the exact replacement-driver calculation needs confirmation.
-2. **Settlement timing:** Credit a stopped driver's finalized coins immediately when the parent stops the assignment, or hold until the subscription's 30-day cycle end?
-3. **Day boundary:** Count partial first/last days as full days, or calculate exact elapsed 24-hour periods from assignment start? The cycle itself starts from the subscription timestamp; assignment-day rounding must be explicitly selected.
-4. **Parent stop effective time:** Use the exact stop timestamp or next day boundary?
-5. **Payout policy:** Minimum, fees, approval and provider are not yet confirmed.
+1. Multiple-driver reward allocation and the maximum total coins per 30-day subscription cycle.
+2. Exact elapsed-day rounding and parent stop effective-time boundary.
+3. Refund/chargeback reversal policy.
+4. Minimum withdrawal, fees, approval rules and payout provider.
 
-Do not implement these unresolved choices as hidden assumptions. Present them in Admin configuration where appropriate, and request owner approval for any rule that changes the amount paid to a driver.
-
-## 12. Proposed schema addition for subscription toggle
-
-Add a dedicated `subscription_driver_earning_controls` table rather than relying only on a UI toggle or a mutable boolean with no audit trail.
-
-Suggested fields:
-- `id`
-- `organizationId`
-- `subscriptionId` (unique per subscription)
-- `isEnabled` (boolean; admin-controlled eligibility)
-- `effectiveAt` (server timestamp)
-- `reason` (nullable or required by organization policy)
-- `changedByUserId`
-- `createdAt`, `updatedAt`
-
-Keep a separate immutable audit event/history for every toggle transition (ON/OFF), including previous value, new value, actor, reason and timestamp. The organization-level master switch belongs in versioned organization earning configuration; it must not overwrite individual subscription decisions. A subscription can earn only when both the organization master switch and its per-subscription toggle are ON.
-
+These decisions do not block the organization-level toggle and assignment snapshot implemented in this branch.

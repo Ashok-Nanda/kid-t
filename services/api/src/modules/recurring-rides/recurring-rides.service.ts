@@ -103,6 +103,17 @@ export class RecurringRidesService {
     private readonly notifications: NotificationsService,
   ) { }
 
+  private async getCoinEarningAssignmentSnapshot(organizationId: string) {
+    const settings = await this.prisma.driverCoinSettings.findUnique({
+      where: { organizationId },
+    });
+    return {
+      coinEarningEligible: settings?.isEnabled ?? false,
+      coinEarningSettingsVersion: settings?.version ?? 0,
+      coinEarningEnabledAt: settings?.isEnabled ? new Date() : null,
+    };
+  }
+
   private normalizeMobile(raw: string): string {
     return raw.replace(/[\s-]/g, '').trim();
   }
@@ -697,6 +708,21 @@ export class RecurringRidesService {
     });
 
     const now = new Date();
+    const assignmentKey = {
+      driverId_childId: {
+        driverId: existing.driverId,
+        childId: existing.childId,
+      },
+    };
+    const priorAssignment = await this.prisma.driverChildAssignment.findUnique({
+      where: assignmentKey,
+    });
+    const shouldCreateCoinSnapshot =
+      !(priorAssignment?.status === 'ACCEPTED' && !priorAssignment.endedAt);
+    const coinSnapshot = shouldCreateCoinSnapshot
+      ? await this.getCoinEarningAssignmentSnapshot(principal.organizationId)
+      : null;
+
     await this.prisma.parentDriverLink.upsert({
       where: {
         parentUserId_driverId: {
@@ -713,22 +739,42 @@ export class RecurringRidesService {
         respondedAt: now,
       },
     });
-    await this.prisma.driverChildAssignment.upsert({
-      where: {
-        driverId_childId: {
+    await this.prisma.$transaction(async (tx) => {
+      const row = await tx.driverChildAssignment.upsert({
+        where: assignmentKey,
+        update: {
+          status: 'ACCEPTED',
+          acceptedAt: now,
+          endedAt: null,
+          ...(coinSnapshot ?? {}),
+        },
+        create: {
+          organizationId: principal.organizationId,
           driverId: existing.driverId,
           childId: existing.childId,
+          parentUserId: existing.parentUserId,
+          status: 'ACCEPTED',
+          acceptedAt: now,
+          ...(coinSnapshot ?? {
+            coinEarningEligible: false,
+            coinEarningSettingsVersion: 0,
+            coinEarningEnabledAt: null,
+          }),
         },
-      },
-      update: { status: 'ACCEPTED', acceptedAt: now },
-      create: {
-        organizationId: principal.organizationId,
-        driverId: existing.driverId,
-        childId: existing.childId,
-        parentUserId: existing.parentUserId,
-        status: 'ACCEPTED',
-        acceptedAt: now,
-      },
+      });
+      if (coinSnapshot) {
+        await tx.driverCoinAssignmentSnapshot.create({
+          data: {
+            organizationId: principal.organizationId,
+            driverChildAssignmentId: row.id,
+            coinEarningEligible: coinSnapshot.coinEarningEligible,
+            settingsVersion: coinSnapshot.coinEarningSettingsVersion,
+            coinEarningEnabledAt: coinSnapshot.coinEarningEnabledAt,
+            acceptedAt: now,
+          },
+        });
+      }
+      return row;
     });
 
     // Notify Parent that Driver accepted their child link request (DB + FCM HIGH push)
@@ -991,22 +1037,56 @@ export class RecurringRidesService {
       include: { driver: true },
     });
 
-    const assignment = await this.prisma.driverChildAssignment.upsert({
-      where: {
-        driverId_childId: {
-          driverId: link.driverId,
-          childId,
-        },
-      },
-      update: { status: 'ACCEPTED' },
-      create: {
-        organizationId: principal.organizationId,
+    const assignmentKey = {
+      driverId_childId: {
         driverId: link.driverId,
         childId,
-        parentUserId: principal.userId,
-        status: 'ACCEPTED',
-        acceptedAt: new Date(),
       },
+    };
+    const priorAssignment = await this.prisma.driverChildAssignment.findUnique({
+      where: assignmentKey,
+    });
+    const shouldCreateCoinSnapshot =
+      !(priorAssignment?.status === 'ACCEPTED' && !priorAssignment.endedAt);
+    const coinSnapshot = shouldCreateCoinSnapshot
+      ? await this.getCoinEarningAssignmentSnapshot(principal.organizationId)
+      : null;
+    const acceptedAt = new Date();
+    const assignment = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.driverChildAssignment.upsert({
+        where: assignmentKey,
+        update: {
+          status: 'ACCEPTED',
+          endedAt: null,
+          ...(coinSnapshot ?? {}),
+        },
+        create: {
+          organizationId: principal.organizationId,
+          driverId: link.driverId,
+          childId,
+          parentUserId: principal.userId,
+          status: 'ACCEPTED',
+          acceptedAt,
+          ...(coinSnapshot ?? {
+            coinEarningEligible: false,
+            coinEarningSettingsVersion: 0,
+            coinEarningEnabledAt: null,
+          }),
+        },
+      });
+      if (coinSnapshot) {
+        await tx.driverCoinAssignmentSnapshot.create({
+          data: {
+            organizationId: principal.organizationId,
+            driverChildAssignmentId: row.id,
+            coinEarningEligible: coinSnapshot.coinEarningEligible,
+            settingsVersion: coinSnapshot.coinEarningSettingsVersion,
+            coinEarningEnabledAt: coinSnapshot.coinEarningEnabledAt,
+            acceptedAt,
+          },
+        });
+      }
+      return row;
     });
     const today = new Date();
     today.setUTCHours(0, 0, 0, 0);

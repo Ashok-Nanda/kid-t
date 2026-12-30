@@ -348,16 +348,9 @@ The table design can be prepared now, but these policy choices affect constraint
 9. Test duplicate webhooks, concurrent withdrawals, payment refunds, driver reassignment, provider timeout and failed payout in a disposable database.
 10. Only after tests pass, prepare deployment instructions. No production database changes are implied by this design.
 
-## 8C. Owner-confirmed toggle behavior for future assignments
+## 8C. Assignment snapshot behavior
 
-The per-subscription driver coin toggle is prospective and is evaluated when a new driver assignment is created:
-
-- ON: new assignments created while ON are eligible for driver coin earnings.
-- OFF: new assignments created while OFF are not eligible for driver coin earnings.
-- Turning OFF does not revoke or erase coins already earned/credited, and does not change eligibility snapshots on assignments created while ON.
-- Turning ON again enables only assignments created after the ON change; it does not make assignments created while OFF payable retroactively.
-- Store the toggle/control version and enabled state on each assignment so later toggle changes cannot rewrite historical eligibility.
-- The next driver assignment after an OFF change must not earn coins. The next driver assignment after a subsequent ON change can earn coins.
+The toggle is read at driver assignment acceptance. The snapshot controls that assignment for its lifetime; later organization setting changes do not retroactively change it. The implementation does not yet calculate or credit wallet coins.
 
 ## 8A. Owner-confirmed driver replacement and 30-day earning rules
 
@@ -378,4 +371,4 @@ Assignment day rounding (exact elapsed 24-hour periods versus calendar-day count
 
 ## 9. Current scope boundary
 
-This is a proposal and table-list addition only. No Prisma models or SQL migrations for these eight tables have been written in this document commit. No database was accessed or changed.
+This is a proposal and table-list addition only. The organization-level toggle model and its additive migration are implemented on the feature branch. The remaining wallet/earning/payout tables are still proposals; no database was accessed or changed.

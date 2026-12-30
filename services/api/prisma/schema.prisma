@@ -224,6 +224,8 @@ model Organization {
   integrations               OrganizationIntegration[]
   parentSubscriptions        ParentSubscription[]
   paymentTransactions        PaymentTransaction[]
+  driverCoinSettings         DriverCoinSettings?
+  driverCoinAssignmentSnapshots DriverCoinAssignmentSnapshot[]
 
   @@map("organizations")
 }
@@ -1128,6 +1130,9 @@ model DriverChildAssignment {
   status             String    @default("PENDING")
   acceptedAt         DateTime?
   endedAt            DateTime?
+  coinEarningEligible Boolean  @default(false)
+  coinEarningSettingsVersion Int @default(0)
+  coinEarningEnabledAt DateTime?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
@@ -1137,6 +1142,7 @@ model DriverChildAssignment {
   parent                User                   @relation("DriverChildAssignmentParent", fields: [parentUserId], references: [id], onDelete: Restrict)
   parentDriverLink      ParentDriverLink?      @relation(fields: [parentDriverLinkId], references: [id], onDelete: SetNull)
   childRouteAssignments ChildRouteAssignment[]
+  coinEarningSnapshots  DriverCoinAssignmentSnapshot[]
 
   @@unique([driverId, childId])
   @@index([driverId, status])
@@ -1420,6 +1426,39 @@ model OrganizationIntegration {
   @@unique([organizationId, category])
   @@index([organizationId, isEnabled])
   @@map("organization_integrations")
+}
+
+model DriverCoinAssignmentSnapshot {
+  id                     String   @id @default(uuid())
+  organizationId         String
+  driverChildAssignmentId String
+  coinEarningEligible    Boolean
+  settingsVersion        Int
+  coinEarningEnabledAt   DateTime?
+  acceptedAt             DateTime
+  createdAt              DateTime @default(now())
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  assignment   DriverChildAssignment @relation(fields: [driverChildAssignmentId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, driverChildAssignmentId, acceptedAt])
+  @@map("driver_coin_assignment_snapshots")
+}
+
+model DriverCoinSettings {
+  id                  String   @id @default(uuid())
+  organizationId      String   @unique
+  isEnabled           Boolean  @default(false)
+  coinsPer30DayCycle  Int      @default(0)
+  coinValuePaise      Int      @default(1)
+  version             Int      @default(1)
+  updatedByUserId     String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("driver_coin_settings")
 }
 
 model ParentSubscription {
