@@ -1,0 +1,421 @@
+# KID-T Complete Database Schema — Proposed Design
+
+> Status: **Proposed logical schema for review; not a verified description of the current production database.**
+>
+> This document consolidates the product rules currently agreed in discussion. Before implementation, compare every table and column with the repository's actual migrations, ORM models, and deployed PostgreSQL schema. Do not drop or rename existing columns until dependencies and existing data have been assessed.
+
+## 1. Design principles and confirmed product rules
+
+1. KID-T connects parents/guardians and drivers. Schools are not part of the operating model.
+2. A single `users` account represents one authenticated person. Parent and driver profiles extend that account.
+3. The mobile number belongs to the account holder (parent/guardian or driver), **never to the child**.
+4. A mobile number is stored once on `users`; child records must not duplicate it.
+5. If a person signs in with email and has no mobile number, collect the account holder's mobile number when required by onboarding (including before adding a child), send an OTP, and save it only after successful verification.
+6. If a verified mobile number already exists on the account, do not ask for it again.
+7. Email may be collected as an optional contact detail after mobile login. Saving an unverified email does not make it an eligible login identity. Verify email ownership before enabling email login.
+8. Email-first accounts must add and verify a mobile number before completing the parent/driver onboarding requirement.
+9. Authentication is passwordless. Do not use passwords for new login flows. Remove a legacy password column only after checking code, migrations, integrations, and existing account recovery paths.
+10. Admin/staff panel has no public sign-up. An authorized administrator provisions staff accounts and roles. Unknown identities must not self-register into the panel.
+11. Parent and driver account linking must never silently merge two accounts. Require proof of control of the existing account and the new identity, and handle conflicts explicitly.
+12. Do not claim live tracking, journey verification, notifications, or other features are available until the corresponding implementation exists.
+
+## 2. Conventions
+
+- Database: PostgreSQL.
+- Primary keys: use the project's existing ID convention. The definitions below use `UUID` for illustrative new tables; do not convert existing string IDs without a migration plan.
+- Timestamps: `TIMESTAMPTZ`, stored in UTC.
+- Money: `NUMERIC(12,2)` with an explicit currency code; never floating point.
+- Phone: store normalized E.164 value (for example, `+919876543210`) in a `VARCHAR(20)`; retain display formatting separately only if needed.
+- Email: trim and normalize case for lookup; enforce uniqueness for verified login identities. Decide product policy for case-insensitive uniqueness before migration.
+- Every mutable business table should normally include `created_at` and `updated_at`; add `deleted_at` only where soft deletion is justified.
+- Use foreign keys, check constraints, unique constraints, and indexes to enforce invariants in the database as well as in application code.
+- Avoid storing OTP plaintext. Store a keyed hash or secure verifier, expiry, attempt counters, and consumption time.
+
+## 3. Table catalogue
+
+### Identity and authentication
+
+| Table | Purpose |
+|---|---|
+| `users` | Canonical person/account and primary contact details |
+| `auth_otps` | Short-lived OTP challenges for phone/email verification and sign-in |
+| `user_sessions` | Refresh-token/device sessions and revocation state |
+| `user_auth_events` | Security/audit trail for sign-in, verification, and account changes |
+| `staff_roles` | Staff role definitions |
+| `staff_permissions` | Permission catalogue |
+| `staff_role_permissions` | Many-to-many role/permission mapping |
+| `user_staff_roles` | Staff role assignments to user accounts |
+
+### Parent, guardian, child, and driver
+
+| Table | Purpose |
+|---|---|
+| `parent_profiles` | Parent-specific profile linked one-to-one to users |
+| `children` | Child profile; no parent/guardian mobile field |
+| `child_guardians` | Links children to one or more parent/guardian user accounts |
+| `driver_profiles` | Driver-specific profile linked one-to-one to users |
+| `driver_documents` | Driver identity/licence/vehicle document metadata and review status |
+| `vehicles` | Vehicle details and legal seating capacity |
+| `driver_vehicles` | Driver-to-vehicle assignment and effective dates |
+| `parent_addresses` | Saved pickup/drop addresses for a parent household |
+
+### Discovery, requests, and agreements
+
+| Table | Purpose |
+|---|---|
+| `driver_service_areas` | Areas/routes/stops a driver is willing to serve |
+| `transport_requests` | Parent-published request for child transport |
+| `transport_request_children` | Children included in a request |
+| `transport_request_offers` | Driver response/offer against a request |
+| `parent_driver_connections` | Parent's saved/known driver relationship |
+| `transport_agreements` | Accepted parent-driver service terms, schedule, and price |
+
+### Routes and journeys
+
+| Table | Purpose |
+|---|---|
+| `routes` | Reusable driver route definition |
+| `route_stops` | Ordered route stops |
+| `ride_schedules` | Planned recurring or one-off service schedule |
+| `journeys` | Actual journey instance for a date/slot |
+| `journey_children` | Children travelling on a journey |
+| `journey_events` | Append-only pickup, drop, delay, and status events |
+| `journey_locations` | Time-stamped location samples, subject to retention policy |
+| `journey_verifications` | Pickup/drop verification evidence and actor |
+
+### Payments, notifications, support, and operations
+
+| Table | Purpose |
+|---|---|
+| `payments` | Payment attempts and provider references |
+| `payment_transactions` | Captured, refunded, failed, or adjusted financial transactions |
+| `invoices` | Parent-facing bills/receipts |
+| `notifications` | Notification intent and delivery status |
+| `notification_devices` | Push notification device tokens |
+| `support_tickets` | Parent/driver support cases |
+| `support_ticket_messages` | Conversation entries on a ticket |
+| `incidents` | Safety/service incident reports and resolution |
+| `audit_logs` | Administrative and sensitive business changes |
+
+This is a proposed logical catalogue, not a mandate to create every table immediately. Implement only tables required by confirmed features and split or combine tables where repository conventions justify it.
+
+## 4. Core table definitions and field usage
+
+### 4.1 `users`
+
+One row per person/account. Parent, driver, and staff profiles reference this row.
+
+| Field | Type | Required | Usage |
+|---|---|---:|---|
+| `id` | UUID or existing project ID | Yes | Primary key |
+| `display_name` | VARCHAR(120) | Yes | Account holder's name |
+| `mobile_number` | VARCHAR(20) | No initially | Account holder's normalized phone; never child's phone |
+| `mobile_verified_at` | TIMESTAMPTZ | No | Non-null only after OTP verification |
+| `email` | VARCHAR(254) | No | Optional account-holder email/contact |
+| `email_verified_at` | TIMESTAMPTZ | No | Non-null only after email ownership verification |
+| `account_status` | VARCHAR(20) | Yes | e.g. pending, active, suspended, closed |
+| `created_at` | TIMESTAMPTZ | Yes | Creation time |
+| `updated_at` | TIMESTAMPTZ | Yes | Last update |
+
+Constraints:
+- Unique normalized mobile among non-null values.
+- Unique normalized email among verified login identities, according to the chosen case-insensitive policy.
+- Do not infer verification from a non-null value.
+- If the current system supports multiple emails/phones per user, use a separate `user_auth_identities` table instead of adding multiple columns. Do not implement both patterns simultaneously without a clear reason.
+
+### 4.2 `parent_profiles`
+
+| Field | Type | Required | Usage |
+|---|---|---:|---|
+| `id` | UUID/project ID | Yes | Primary key |
+| `user_id` | FK users.id | Yes | Parent account; unique |
+| `profile_status` | VARCHAR(20) | Yes | Parent onboarding/approval state |
+| `created_at`, `updated_at` | TIMESTAMPTZ | Yes | Audit timestamps |
+
+Parent's phone/email stay in `users`, not duplicated here.
+
+### 4.3 `children`
+
+| Field | Type | Required | Usage |
+|---|---|---:|---|
+| `id` | UUID/project ID | Yes | Primary key |
+| `display_name` | VARCHAR(120) | Yes | Child's name |
+| `date_of_birth` | DATE | No | Only if age-related product rules require it |
+| `profile_status` | VARCHAR(20) | Yes | active/inactive |
+| `created_at`, `updated_at` | TIMESTAMPTZ | Yes | Audit timestamps |
+
+Do not add `parent_mobile`, `guardian_mobile`, or an account-holder phone to this table.
+
+### 4.4 `child_guardians`
+
+| Field | Type | Required | Usage |
+|---|---|---:|---|
+| `id` | UUID/project ID | Yes | Primary key |
+| `child_id` | FK children.id | Yes | Child being linked |
+| `parent_user_id` | FK users.id | Yes | Adult account authorized for this child |
+| `relationship` | VARCHAR(30) | Yes | parent, guardian, or other approved relationship |
+| `is_primary` | BOOLEAN | Yes | Primary contact/decision-maker |
+| `can_manage_transport` | BOOLEAN | Yes | Permission to create/manage transport |
+| `created_at`, `updated_at` | TIMESTAMPTZ | Yes | Audit timestamps |
+
+Constraints: unique (`child_id`, `parent_user_id`). Validate that the linked user has an eligible parent/guardian role. A child can have multiple authorized guardians.
+
+### 4.5 `driver_profiles`
+
+| Field | Type | Required | Usage |
+|---|---|---:|---|
+| `id` | UUID/project ID | Yes | Primary key |
+| `user_id` | FK users.id | Yes | Driver account; unique |
+| `verification_status` | VARCHAR(20) | Yes | pending, approved, rejected, expired |
+| `availability_status` | VARCHAR(20) | Yes | available, unavailable, paused |
+| `service_notes` | TEXT | No | Non-sensitive operational notes |
+| `created_at`, `updated_at` | TIMESTAMPTZ | Yes | Audit timestamps |
+
+Driver's own phone remains in `users`.
+
+### 4.6 `vehicles`
+
+| Field | Type | Required | Usage |
+|---|---|---:|---|
+| `id` | UUID/project ID | Yes | Primary key |
+| `registration_number` | VARCHAR(30) | Yes | Unique normalized vehicle registration |
+| `vehicle_type` | VARCHAR(30) | Yes | Vehicle category |
+| `legal_child_capacity` | SMALLINT | Yes | Approved child/passenger capacity, not an assumed seat count |
+| `status` | VARCHAR(20) | Yes | active, inactive, under_review |
+| `created_at`, `updated_at` | TIMESTAMPTZ | Yes | Audit timestamps |
+
+Capacity must be based on applicable law and verified vehicle details, not merely physical vacant seats.
+
+### 4.7 `driver_vehicles`
+
+| Field | Type | Required | Usage |
+|---|---|---:|---|
+| `id` | UUID/project ID | Yes | Primary key |
+| `driver_id` | FK driver_profiles.id | Yes | Assigned driver |
+| `vehicle_id` | FK vehicles.id | Yes | Assigned vehicle |
+| `valid_from` | TIMESTAMPTZ | Yes | Assignment start |
+| `valid_until` | TIMESTAMPTZ | No | Assignment end |
+| `is_primary` | BOOLEAN | Yes | Preferred vehicle |
+
+Prevent overlapping active assignments where business rules require one active vehicle per driver.
+
+### 4.8 `parent_addresses`
+
+| Field | Type | Required | Usage |
+|---|---|---:|---|
+| `id` | UUID/project ID | Yes | Primary key |
+| `parent_user_id` | FK users.id | Yes | Account holder |
+| `label` | VARCHAR(40) | No | Home, alternate, etc. |
+| `address_text` | TEXT | Yes | Human-readable address |
+| `latitude`, `longitude` | NUMERIC(10,7) | No | Coordinates |
+| `is_default` | BOOLEAN | Yes | Default pickup/drop selection |
+| `created_at`, `updated_at` | TIMESTAMPTZ | Yes | Audit timestamps |
+
+Restrict access to child-related location data to authorized users and operational roles.
+
+### 4.9 `auth_otps`
+
+| Field | Type | Required | Usage |
+|---|---|---:|---|
+| `id` | UUID/project ID | Yes | Primary key |
+| `user_id` | FK users.id | No | Known account, if resolved |
+| `destination` | VARCHAR(254) | Yes | Normalized phone or email destination |
+| `channel` | VARCHAR(10) | Yes | sms or email |
+| `purpose` | VARCHAR(30) | Yes | sign_in, verify_mobile, verify_email, link_identity |
+| `code_hash` | TEXT | Yes | Secure OTP verifier; never plaintext |
+| `expires_at` | TIMESTAMPTZ | Yes | Expiry |
+| `attempt_count` | SMALLINT | Yes | Brute-force protection |
+| `consumed_at` | TIMESTAMPTZ | No | One-time use marker |
+| `created_at` | TIMESTAMPTZ | Yes | Challenge creation |
+
+Apply rate limits by destination, IP/device, and account. Never log OTP values.
+
+### 4.10 `user_sessions`
+
+| Field | Type | Required | Usage |
+|---|---|---:|---|
+| `id` | UUID/project ID | Yes | Session/device identifier |
+| `user_id` | FK users.id | Yes | Session owner |
+| `refresh_token_hash` | TEXT | Yes | Hashed refresh token |
+| `device_id` | VARCHAR(160) | No | App device identifier |
+| `device_label` | VARCHAR(120) | No | User-readable device label |
+| `expires_at` | TIMESTAMPTZ | Yes | Session expiry |
+| `revoked_at` | TIMESTAMPTZ | No | Logout/revocation |
+| `created_at` | TIMESTAMPTZ | Yes | Session creation |
+
+Rotate refresh tokens and revoke the previous token/session on successful rotation.
+
+### 4.11 Staff authorization tables
+
+- `staff_roles(id, code, name, description, created_at, updated_at)`: role definitions such as super_admin, operations, support.
+- `staff_permissions(id, code, description, created_at)`: granular actions such as users.read or staff.manage.
+- `staff_role_permissions(role_id, permission_id, created_at)`: composite primary key mapping.
+- `user_staff_roles(id, user_id, role_id, assigned_by_user_id, created_at, revoked_at)`: provision and revoke staff access.
+
+Staff sign-in must resolve to a pre-existing active user with a non-revoked staff role. Public staff registration is disabled. Enforce authorization on backend APIs, not only by hiding UI controls.
+
+## 5. Operational table field catalogues
+
+The following are the minimum proposed fields. Add project-specific fields only when a documented workflow requires them.
+
+### Parent/driver discovery and service
+
+- `driver_service_areas`: `id`, `driver_id`, `area_type`, `area_reference`, `center_latitude`, `center_longitude`, `radius_km`, `is_active`, timestamps. Defines the area a driver is willing to serve.
+- `transport_requests`: `id`, `parent_user_id`, `status`, `pickup_address_id`, `drop_address_id`, `requested_start_at`, `requested_end_at`, `delivery_frequency`, `notes`, timestamps. Parent-published request.
+- `transport_request_children`: `id`, `request_id`, `child_id`, `created_at`. Associates children with a request; unique request/child pair.
+- `transport_request_offers`: `id`, `request_id`, `driver_id`, `vehicle_id`, `offered_price`, `currency`, `proposed_pickup_at`, `message`, `status`, timestamps. Driver's offer/response; enforce one active offer per intended policy.
+- `parent_driver_connections`: `id`, `parent_user_id`, `driver_id`, `connection_source`, `status`, timestamps. Saved/known driver relationship. A mobile-number search must resolve a verified driver identity without exposing private details to arbitrary users.
+- `transport_agreements`: `id`, `parent_user_id`, `driver_id`, `request_id`, `agreed_price`, `currency`, `pickup_address_id`, `drop_address_id`, `schedule_summary`, `valid_from`, `valid_until`, `status`, timestamps. Records mutually accepted terms and changes.
+
+### Routes and journeys
+
+- `routes`: `id`, `driver_id`, `vehicle_id`, `name`, `status`, `effective_from`, `effective_until`, timestamps.
+- `route_stops`: `id`, `route_id`, `sequence_number`, `address_id`, `latitude`, `longitude`, `planned_arrival_time`, `stop_type`, timestamps. Unique route/sequence.
+- `ride_schedules`: `id`, `agreement_id`, `day_of_week` or `scheduled_date`, `pickup_time`, `drop_time`, `active_from`, `active_until`, `status`, timestamps. Validate recurring vs one-off schedule shape.
+- `journeys`: `id`, `agreement_id`, `driver_id`, `vehicle_id`, `route_id`, `journey_date`, `journey_slot`, `status`, `started_at`, `completed_at`, timestamps. One actual operational trip.
+- `journey_children`: `id`, `journey_id`, `child_id`, `pickup_stop_id`, `drop_stop_id`, `status`, timestamps. Unique journey/child.
+- `journey_events`: `id`, `journey_id`, `child_id` nullable, `event_type`, `event_at`, `actor_user_id`, `metadata` JSONB, `created_at`. Append-only event history.
+- `journey_locations`: `id`, `journey_id`, `latitude`, `longitude`, `accuracy_m`, `speed_mps`, `heading_degrees`, `recorded_at`, `received_at`. Apply access controls and a defined retention policy.
+- `journey_verifications`: `id`, `journey_id`, `child_id`, `verification_type`, `verified_by_user_id`, `method`, `verified_at`, `result`, `metadata` JSONB. Store minimum evidence needed; do not expose sensitive evidence broadly.
+
+### Finance, communications, and support
+
+- `payments`: `id`, `payer_user_id`, `agreement_id`, `amount`, `currency`, `provider`, `provider_order_id`, `status`, timestamps.
+- `payment_transactions`: `id`, `payment_id`, `transaction_type`, `provider_reference`, `amount`, `currency`, `status`, `processed_at`, `metadata` JSONB. Idempotently record provider callbacks.
+- `invoices`: `id`, `invoice_number`, `payer_user_id`, `agreement_id`, `subtotal`, `tax_amount`, `total_amount`, `currency`, `status`, `issued_at`, `due_at`.
+- `notifications`: `id`, `user_id`, `channel`, `template_code`, `payload` JSONB, `status`, `sent_at`, `read_at`, timestamps.
+- `notification_devices`: `id`, `user_id`, `platform`, `push_token`, `last_seen_at`, `revoked_at`, timestamps. Protect tokens as credentials.
+- `support_tickets`: `id`, `created_by_user_id`, `assigned_to_user_id`, `category`, `priority`, `status`, `subject`, timestamps.
+- `support_ticket_messages`: `id`, `ticket_id`, `sender_user_id`, `message`, `attachment_reference`, `created_at`.
+- `incidents`: `id`, `journey_id`, `reported_by_user_id`, `category`, `severity`, `description`, `status`, `resolution_notes`, timestamps.
+- `audit_logs`: `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `before_data` JSONB, `after_data` JSONB, `ip_address`, `created_at`. Restrict access and redact secrets/OTP/token values.
+
+## 6. Authentication flows
+
+### A. Mobile-first parent or driver
+
+1. User enters mobile number.
+2. Backend normalizes it and sends a sign-in/registration OTP.
+3. User submits OTP; backend verifies challenge and rate limits.
+4. If an account exists, sign in. Otherwise create a user and the appropriate onboarding/profile record only after successful verification.
+5. If email is offered as an optional contact, save it as unverified. Do not enable email login until verified.
+6. User can verify the email later through an explicit verification flow.
+
+### B. Email-first parent or driver
+
+1. User enters email; send email OTP for sign-in or account verification.
+2. Resolve an existing account by verified email; otherwise create the account after successful email verification.
+3. Require the account holder's mobile number during required onboarding.
+4. Send SMS OTP and save the normalized mobile to `users` only after successful verification.
+5. If the number is already linked to another account, stop and provide a secure account-recovery/linking path. Never merge automatically.
+
+### C. Child creation
+
+1. Confirm the authenticated account has parent/guardian permission.
+2. If `users.mobile_number` is missing or unverified, collect the parent's/guardian's own mobile and verify it.
+3. Create the child record and `child_guardians` relationship.
+4. Do not copy the parent's number into `children`.
+5. Do not request the child's own mobile number as a required field.
+
+### D. Admin/staff panel
+
+1. No public sign-up endpoint or UI.
+2. An authorized admin creates/provisions a staff user and assigns a role.
+3. Staff signs in using an allowed verified identity and OTP.
+4. Backend checks active staff assignment and permissions on every protected operation.
+5. Deactivated/revoked staff cannot obtain or refresh an authorized panel session.
+
+## 7. Account linking and identity conflicts
+
+- Adding an email or mobile to an authenticated account requires a fresh authenticated session and verification of the new identity before it becomes a login method.
+- An unverified email may be retained as a contact field, but it must be clearly marked unverified.
+- If the new identity is already attached to a different user, do not overwrite, merge, or move it automatically.
+- Account merge, if ever supported, must be a separate audited recovery process with proof of control of both accounts and conflict resolution for parent/driver roles, payments, children, and journeys.
+- Do not reveal whether a phone/email belongs to another account in public responses; use privacy-preserving messages.
+
+## 8. Relationships (high-level)
+
+- `users 1—0..1 parent_profiles`
+- `users 1—0..1 driver_profiles`
+- `users 1—many user_sessions`
+- `users 1—many auth_otps` (when resolved)
+- `users many—many children` through `child_guardians`
+- `driver_profiles many—many vehicles` through `driver_vehicles`
+- `parent user 1—many transport_requests`
+- `transport_requests 1—many transport_request_offers`
+- `transport_agreements 1—many journeys`
+- `journeys many—many children` through `journey_children`
+- `journeys 1—many journey_events / journey_locations / journey_verifications`
+
+## 9. Indexes and constraints to plan
+
+At minimum, evaluate:
+- Unique index on normalized non-null `users.mobile_number`.
+- Unique case-insensitive index for verified `users.email` (or a dedicated identity table).
+- Index `child_guardians(parent_user_id)` and unique `(child_id, parent_user_id)`.
+- Index request status, requested time, and pickup geography for driver discovery.
+- Index `transport_request_offers(request_id, status)` and `transport_request_offers(driver_id, status)`.
+- Index `journeys(driver_id, journey_date, status)`, `journey_children(child_id, journey_id)`, and `journey_locations(journey_id, recorded_at)`.
+- Unique provider transaction reference for payment idempotency.
+- Index OTP destination/purpose/expiry and session user/expiry/revocation.
+- Check constraints for positive capacity, valid latitude/longitude, non-negative amounts, valid status values, and valid time ranges.
+- Use PostGIS or the project's existing geospatial strategy for radius/route matching; do not store computed route results as authoritative facts without a freshness strategy.
+
+## 10. Data protection and child safety
+
+- Collect only child details needed to provide the service.
+- Do not store a child's mobile number as the parent's account contact.
+- Limit child profile, address, route, and location visibility to authorized guardians and operational staff with a need to know.
+- Encrypt sensitive data in transit and at rest where appropriate; keep secrets and tokens out of logs.
+- Define retention/deletion rules for GPS samples, OTP challenges, identity documents, and incident records.
+- Log privileged access and administrative changes.
+- Never use a child's location or journey data for public discovery.
+
+## 11. Passwordless migration plan
+
+Do not immediately drop `password` from the database.
+
+1. Search backend/frontend/mobile code, ORM entities, DTOs, guards, reset-password endpoints, tests, and integrations for password usage.
+2. Confirm whether any active users depend on passwords and define a safe transition.
+3. Implement and test OTP sign-in, refresh-token rotation, logout, rate limits, and recovery.
+4. Stop accepting password credentials in API routes and remove password UI.
+5. Deploy a compatibility release if required; monitor sign-in failures.
+6. Back up and migrate existing accounts safely.
+7. Drop the password column only in a later migration after confirming no code or data workflow needs it.
+8. Remove obsolete password reset endpoints and tests only after migration is complete.
+
+## 12. Implementation sequence
+
+1. Inventory actual repository migrations, ORM models, SQL, API DTOs, and deployed schema.
+2. Produce a current-vs-proposed table/column diff.
+3. Confirm ID types, naming conventions, existing auth/session design, and profile relationships.
+4. Finalize the logical ERD and constraints.
+5. Implement additive migrations first; preserve existing data.
+6. Update models, services, repositories, DTO validation, and API contracts.
+7. Add unit/integration tests for OTP, duplicate identity, email/mobile linking, child creation, staff authorization, and role boundaries.
+8. Run migrations against a disposable database, then run lint, typecheck, tests, and production build using the repository's actual scripts.
+9. Review migration rollback and production deployment order before release.
+
+## 13. Acceptance criteria
+
+- Parent/guardian mobile is stored on `users`, not `children`.
+- Driver's own mobile is stored on `users`.
+- A verified existing mobile is not requested again during child onboarding.
+- An email-first parent cannot complete the required mobile onboarding step without successful SMS OTP verification.
+- An optional email entered after mobile login is not treated as verified or usable for email login until verified.
+- No password is required by the new authentication flow.
+- Public staff sign-up is unavailable; only provisioned staff with valid roles can access the panel.
+- Duplicate mobile/email identities cannot silently create or merge accounts.
+- Every child relationship is represented through an authorized guardian link.
+- Tests cover these cases and migrations preserve existing user/profile relationships.
+
+## 14. Items requiring product confirmation before schema freeze
+
+1. Can one user account hold both parent and driver profiles, or must these be separate accounts?
+2. Can a child have multiple guardians, and which guardian can approve transport changes?
+3. Is email optional contact-only until the user explicitly verifies it, or should email OTP be sent immediately when email is added?
+4. Does the current project already have a canonical address table, session table, OTP table, or staff-role system that should be reused?
+5. What is the approved retention period for precise journey GPS data?
+6. What legal/operational vehicle capacity fields and document checks are required for the launch geography?
+
+**Do not generate production SQL migrations from this proposal until the current repository schema is inventoried and these product decisions are resolved.**
