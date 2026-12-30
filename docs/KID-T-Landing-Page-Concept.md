@@ -322,3 +322,48 @@ These figures are examples only, not confirmed KID-T prices or a published prici
 **For parents:** “Does an earlier pickup work for your family? You may be able to agree on a more affordable fare with your driver. Your pickup time and fare should always be agreed clearly in advance.”
 
 **For the AI assistant:** “If an earlier pickup suits your family, you can discuss it with your driver. The driver may offer a different fare, and the adjusted schedule may help them complete another suitable trip. Any change should be voluntary and agreed by both sides.”
+
+## 15. YouTube education videos and landing-page integration
+
+### Purpose
+
+Use the KID-T concept and the approved landing-page content in this document as the source for a series of simple YouTube videos. The videos should explain the problems parents and drivers face, how KID-T works, and the benefits of using the platform. This creates a reusable record of the ideas and gives visitors another way to understand KID-T without relying only on written page content.
+
+### Video content plan
+
+Create separate videos for the two audiences, plus a short general introduction:
+
+1. **KID-T introduction:** What KID-T is, who it connects, and the everyday transport problem it addresses.
+2. **For parents — finding a driver:** Searching for a known driver by mobile number and posting an open request when the parent does not know a driver.
+3. **For parents — journey visibility:** How driver updates, pickup/drop confirmations, and live tracking work when available.
+4. **For drivers — finding nearby requests:** How route and stop relevance help drivers discover suitable family requests.
+5. **For drivers — available seats and extra income:** How drivers may use available legal passenger capacity to accept suitable requests along their route.
+6. **Flexible pickup timing:** A parent and driver voluntarily agreeing on an earlier pickup and a different fare, with a clear explanation of the illustrative ₹10 versus ₹7 example. Do not present these as official KID-T prices.
+7. **How to use KID-T:** A practical app walkthrough for parents and a separate walkthrough for drivers.
+8. **Frequently asked questions:** Short answers about requests, driver acceptance, payments, journey updates, and support, based only on confirmed product behaviour.
+
+### Landing-page integration
+
+- Add a **Watch and Learn** or **KID-T Videos** section to the landing page.
+- Embed selected YouTube videos using the official YouTube player so visitors can watch without leaving the landing page.
+- Add a clear **Watch on YouTube** link for visitors who want to open the video on YouTube.
+- Organise videos into Parent and Driver playlists or categories.
+- Place the most relevant video beside the matching explanation or call to action. For example, show the parent driver-search video in the parent section and the route/request video in the driver section.
+- Use clear titles, thumbnails, captions, and language labels. Add subtitles and publish separate language versions where practical.
+- Link the YouTube channel from the landing page and link the landing page from each video's description.
+
+### Video and traffic measurement
+
+- Use YouTube Analytics to monitor views, watch time, audience retention, and traffic sources.
+- Use website analytics to understand whether visitors watch embedded videos and continue to registration or other relevant actions.
+- Use consistent campaign or UTM parameters on links from YouTube to the landing page where supported.
+- Do not promise a particular number of YouTube views. Results depend on video quality, audience relevance, distribution, and viewer behaviour.
+
+### Production guidelines
+
+- Base every video on this document and the current, implemented KID-T features.
+- Use simple language, real-life examples, app screen recordings, and short step-by-step demonstrations.
+- Keep Parent and Driver explanations distinct, while maintaining the same core KID-T message.
+- Do not show real children's personal information, phone numbers, home addresses, or identifiable journey data in demonstrations.
+- Update or remove videos when app workflows, prices, incentives, or policies change.
+- Do not claim that a feature is live until it has been implemented and tested.
