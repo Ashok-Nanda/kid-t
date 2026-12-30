@@ -739,7 +739,7 @@ export class RecurringRidesService {
         respondedAt: now,
       },
     });
-    const assignment = await this.prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction(async (tx) => {
       const row = await tx.driverChildAssignment.upsert({
         where: assignmentKey,
         update: {
