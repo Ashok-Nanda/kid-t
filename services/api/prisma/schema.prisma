@@ -15,6 +15,7 @@ datasource db {
 enum OtpChallengePurpose {
   REGISTER
   LOGIN
+  PHONE_CHANGE // Retained for compatibility with existing OTP challenge rows.
   EMAIL_VERIFY
   PHONE_VERIFY
   IDENTITY_LINK
