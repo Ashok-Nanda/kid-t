@@ -408,3 +408,54 @@ Use the selected role to adapt the landing page from the first visible section, 
 - Preserve the visitor's selected language when changing role.
 - Keep the role selection lightweight. Do not ask for child names, phone numbers, addresses, or other personal details just to personalize public landing-page content.
 - If a separate form is already shown before the landing page, collect the role there and pass it forward, avoiding duplicate questions.
+
+## 17. Parent value proposition: approximately ₹1 per child per day
+
+### Pricing message
+
+The current proposed pricing model is **₹29 per child for 30 days**. This works out to approximately **₹0.97 per child per day**, so the landing page may communicate it as **“About ₹1 a day per child.”**
+
+Use clear wording so the headline does not misrepresent the actual charge:
+
+**“Know your child's journey for about ₹1 a day.”**
+
+Supporting line:
+
+“For ₹29 per child for 30 days, KID-T helps you stay informed about your child's daily transport journey, with journey updates and visibility features available in the app.”
+
+Do not describe the charge as exactly ₹1 per day if the actual 30-day charge is ₹29. Confirm whether the ₹29 is a platform fee, subscription fee, or another charge, and clearly state what it includes before publishing the final pricing section.
+
+### What parents get from the information
+
+The value is not only the low price. KID-T aims to reduce the uncertainty and coordination stress around a child's daily journey.
+
+Explain the benefits in parent-friendly language:
+
+- **Know the journey status:** Receive updates about pickup and drop-off when the driver records those events.
+- **Reduce unnecessary waiting:** Journey or driver-location information, when live tracking is enabled, can help parents plan instead of waiting outside without information.
+- **Know when the child is picked up:** See a pickup update when it is recorded in the app.
+- **Know when the child reaches the destination:** Receive a drop-off confirmation when it is recorded in the app.
+- **Review journey information:** Access available journey details and status history in the app, subject to the product's implemented tracking and data-retention features.
+- **More peace of mind:** Have better visibility of the transport journey without repeatedly calling the driver.
+
+Avoid claiming that KID-T guarantees safety, guarantees an exact arrival time, or independently knows a child's physical location at every moment. Explain that journey information depends on the driver's app updates, device connectivity, GPS availability, and enabled features.
+
+### Suggested landing-page presentation
+
+**Headline:** “Your child's journey. More clarity. About ₹1 a day.”
+
+**Parent-focused copy:** “Wondering when the auto will arrive? Waiting outside without knowing whether your child has been picked up? With KID-T, you can receive journey updates and know when pickup and drop-off are recorded. Live location can help you follow the trip when tracking is active. All for ₹29 per child for 30 days.”
+
+**Three simple benefit labels:**
+1. “Less waiting”
+2. “Pickup and drop updates”
+3. “Journey visibility”
+
+### Pricing and claims checklist
+
+- Display the actual price as ₹29 per child for 30 days, once confirmed.
+- Use “about ₹1 a day” as an approximate comparison, not as a separate daily billing claim.
+- State clearly whether the fee is charged per child and what service period it covers.
+- Confirm whether taxes, renewals, refunds, and cancellation conditions apply before publishing them.
+- List only journey features that are implemented and tested.
+- Do not imply that the fee guarantees a safe journey or continuous live GPS coverage.
