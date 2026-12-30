@@ -545,3 +545,26 @@ The existing `OtpChallenge` model is retained and strengthened:
 The client must verify using the exact challenge ID returned by the send endpoint, not by selecting the latest challenge for a destination. The service must atomically consume a challenge and enforce `attemptCount < maxAttempts`, expiry, purpose, channel, destination, and non-superseded/non-locked state. Resend must supersede the prior active challenge and enforce cooldown/rate limits. These are service-layer requirements; schema fields alone do not enforce them.
 
 **Migration:** `20261230010000_identity_otp_hardening/migration.sql`. It adds typed enums and columns to the existing OTP table; it does not create a second OTP table.
+
+
+## 19. Staff invitation, identity linking and account recovery (2026-12-30)
+
+### StaffInvitation
+
+Staff access is provisioned through an invitation created by an already-authorized administrator. The invitation stores the recipient identity type and blind index, a hash of the one-time invitation token, the intended role, expiry, status, inviter and optional accepting user. The raw invitation token must never be stored.
+
+Only these organization staff roles may be invited: `ORG_ADMIN`, `TRANSPORT_COORDINATOR`, `SAFETY_REVIEWER`, and `SUPPORT_AGENT`. `PLATFORM_ADMIN`, `DRIVER`, and `GUARDIAN` are not staff-invitation roles. The SQL migration enforces this role allowlist. The API must additionally authorize the inviter and prevent privilege escalation (including who may invite an ORG_ADMIN).
+
+Accepting an invitation requires successful verification of the exact invited identity, a valid unexpired token, and a pending invitation. Acceptance must atomically create or activate the corresponding `OrganizationMembership` with the invitation's role, then mark the invitation accepted. The client must never submit an arbitrary role during acceptance.
+
+### IdentityLinkRequest
+
+This model represents a pending request to add a second verified identity to an existing account. The user must prove control of the new email/mobile through the existing `OtpChallenge` flow (or the approved Google verification flow for email). Only after successful proof should the API create/update `UserIdentity` and mark the request verified. If the identity is already owned by another user, reject the link; never auto-merge accounts. `otpChallengeId` is a reference value for service-level validation and is not a new OTP store.
+
+### AccountRecoveryRequest
+
+Recovery uses a random high-entropy one-time token; store only its hash. Enforce expiry, attempt ceiling, single-use completion, resend/request rate limits, and revocation of outstanding sessions after a successful recovery where policy requires. Do not expose whether an email or phone is registered in public recovery responses.
+
+### Important boundary
+
+These models describe persistence only. Authorization, atomic state transitions, token generation, OTP verification, rate limiting, notifications and audit events must be implemented and tested in the API. No public staff registration is allowed.
