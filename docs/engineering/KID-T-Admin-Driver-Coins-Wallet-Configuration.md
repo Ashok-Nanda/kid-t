@@ -174,6 +174,7 @@ The toggle implementation adds:
 - `driver_child_assignments.coinEarningEligible` — assignment-time ON/OFF snapshot.
 - `driver_child_assignments.coinEarningSettingsVersion` — version of the organization setting used when the assignment was accepted.
 - `driver_child_assignments.coinEarningEnabledAt` — timestamp when the assignment snapshot was eligible.
+- `driver_coin_assignment_snapshots` — append-only history for every newly accepted assignment eligibility decision, including the setting version and acceptance timestamp.
 
 The existing `audit_events` table records setting changes. This toggle does not itself calculate or credit wallet earnings; that is the next separate implementation stage for the earning, ledger and payout engines.
 
