@@ -212,4 +212,95 @@ describe('RecurringRidesService (One-Time Setup -> Daily Auto Ride + ID Card Sca
     const filteredEmpty = await service.listDriverTripHistory(driver, '2020-01-01');
     expect(filteredEmpty).toHaveLength(0);
   });
+  it('snapshots driver coin eligibility for each newly accepted assignment', async () => {
+    const crypto = new CryptoService();
+    const prisma: any = await createInMemoryDemoStore(crypto);
+    const audit = new AuditService(prisma);
+    const notifications = new NotificationsService(prisma);
+    const auth = new AuthService(prisma, crypto, audit);
+    const service = new RecurringRidesService(prisma, crypto, audit, notifications);
+
+    const parentAuth = await auth.login(
+      'parent1@kidt-auto.example',
+      'ChangeMe!SyntheticGuardian2026',
+    );
+    const parent = await auth.verifyAccessToken(parentAuth.accessToken);
+    const driverAuth = await auth.login(
+      'driver1@kidt-auto.example',
+      'ChangeMe!SyntheticDriver2026',
+    );
+    const driver = await auth.verifyAccessToken(driverAuth.accessToken);
+    const childId = '00000000-0000-4000-8000-000000000020';
+
+    await prisma.driverCoinSettings.upsert({
+      where: { organizationId: parent.organizationId },
+      create: {
+        organizationId: parent.organizationId,
+        isEnabled: true,
+        coinsPer30DayCycle: 1100,
+        coinValuePaise: 1,
+        version: 1,
+      },
+      update: {
+        isEnabled: true,
+        coinsPer30DayCycle: 1100,
+        version: 1,
+      },
+    });
+
+    const firstLink = await service.linkChildToDriverByMobile(parent, {
+      childId,
+      studentIdCardCode: 'KID-COIN-01',
+      driverMobileNumber: '+91 98765 43210',
+    });
+    await service.driverAcceptChild(driver, firstLink.id);
+
+    let assignment = await prisma.driverChildAssignment.findUnique({
+      where: {
+        driverId_childId: { driverId: firstLink.driverId, childId },
+      },
+    });
+    expect(assignment.coinEarningEligible).toBe(true);
+    expect(assignment.coinEarningSettingsVersion).toBe(1);
+
+    await prisma.driverCoinSettings.upsert({
+      where: { organizationId: parent.organizationId },
+      create: {
+        organizationId: parent.organizationId,
+        isEnabled: false,
+        coinsPer30DayCycle: 1100,
+        coinValuePaise: 1,
+        version: 2,
+      },
+      update: {
+        isEnabled: false,
+        version: 2,
+      },
+    });
+
+    const secondLink = await service.linkChildToDriverByMobile(parent, {
+      childId,
+      studentIdCardCode: 'KID-COIN-01',
+      driverMobileNumber: '+91 98765 43210',
+    });
+    await service.driverAcceptChild(driver, secondLink.id);
+
+    assignment = await prisma.driverChildAssignment.findUnique({
+      where: {
+        driverId_childId: { driverId: secondLink.driverId, childId },
+      },
+    });
+    expect(assignment.coinEarningEligible).toBe(false);
+    expect(assignment.coinEarningSettingsVersion).toBe(2);
+
+    const snapshots = await prisma.driverCoinAssignmentSnapshot.findMany({
+      where: { organizationId: parent.organizationId },
+    });
+    expect(snapshots).toHaveLength(2);
+    expect(snapshots.map((snapshot: any) => snapshot.coinEarningEligible)).toEqual([
+      true,
+      false,
+    ]);
+  });
+
 });
