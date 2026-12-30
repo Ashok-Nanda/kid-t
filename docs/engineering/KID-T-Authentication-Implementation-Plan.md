@@ -255,3 +255,20 @@ Per the instruction to work on repository schemas only and not access any databa
 ### Schema-only validation still required
 
 Before deployment, run Prisma schema validation and migration diff checks in a development environment, inspect the generated SQL, and test migration apply/rollback against a disposable database. This repository change does not prove that the migration has been applied or that the live schema matches.
+
+
+## 13. Identity and OTP schema review completed (2026-12-30)
+
+Both requested structures have now been reviewed and updated in the repository schema:
+
+- Identity registry: verification method and last-used timestamp added.
+- OTP challenge: typed purpose and channel, attempt ceiling, lock/supersede state, resend cooldown timestamp, privacy-preserving request hashes, and purpose/channel-scoped active lookup index added.
+- Existing `otp_challenges` table is reused. No duplicate OTP table was introduced.
+- Added migration `20261230010000_identity_otp_hardening` after the identity registry migration.
+- The original user and driver phone/email/password columns remain in place for compatibility.
+
+### Service behavior required later
+
+The API must accept the exact OTP challenge ID when verifying. It must not search for the latest challenge by destination alone. Challenge consumption must be atomic, and verification must enforce purpose, channel, destination, expiry, attempt limit, lock and supersede state. Resend must invalidate the previous challenge and enforce the cooldown. Identity verification timestamps/methods are written only after successful proof.
+
+No database was accessed and neither migration was executed. No authentication service or frontend code was changed in this schema-only stage.
