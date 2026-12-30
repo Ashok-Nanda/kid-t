@@ -293,3 +293,40 @@ Added a permission catalogue and role mapping migration using the existing `Orga
 Driver phone duplication was reviewed. `User` / verified `UserIdentity` are the canonical account identity; nullable `Driver.phoneEncrypted` and `Driver.phoneBlindIndex` remain for compatibility. They must not be dropped until all code paths and existing records have been audited and reconciled. No data backfill was attempted.
 
 No database was accessed and no migration was executed. No backend or frontend code was changed. Prisma CLI validation and migration testing remain outstanding.
+
+
+## 16. Passwordless transition and session/device security schema review (2026-12-30)
+
+### Passwordless compatibility decision
+
+The current `User.passwordHash` remains required in Prisma and in the existing foundation migration, and the inspected API login service still verifies it for email/password login. OTP-created users currently receive a generated opaque password hash. Therefore, this schema-only stage must not make the column nullable or drop it. Doing so before application code and all call sites are migrated would break login, profile updates, tests, or deployment compatibility.
+
+Target transition:
+1. Implement and test verified email OTP and phone OTP as first-factor login paths.
+2. Remove password login UI/API and password update/reset paths only after client and service migration.
+3. Audit every `passwordHash` read/write and test fixture, plus any external integration.
+4. Backfill/confirm all accounts have at least one verified usable identity and recovery path.
+5. In a later migration, make `passwordHash` nullable, deploy compatible code, then remove the column only after a separate deprecation window and dependency audit.
+
+Two-factor TOTP remains an optional additional factor and is not the same as first-factor OTP login.
+
+### Session security additions
+
+The `Session` model now includes optional device ID/name/platform, last-seen timestamp, revocation reason, and privacy-preserving IP/user-agent hashes. Existing refresh-token hash uniqueness, expiry, revocation and replacement chain remain.
+
+API requirements:
+- Generate high-entropy refresh tokens; persist only a cryptographic hash.
+- Rotate refresh tokens atomically; reject replay and revoke the affected session/token family according to policy.
+- Enforce expiry and revoked state on every refresh.
+- Update lastSeenAt on authenticated activity with throttling.
+- Revoke one device session or all user sessions on security-sensitive recovery/account compromise.
+- Treat IP/user-agent as risk signals, not stable identity. Store hashes only where sufficient; never log raw credentials or tokens.
+- Ensure logout revokes the server-side session and associated refresh token.
+
+### Device token additions
+
+The `DeviceToken` model now has optional tokenHash, tokenEncrypted, deviceId, lastSeenAt and revokedAt, and a User relation. The legacy raw `token` column remains for compatibility. Before switching push delivery to encrypted storage, audit provider requirements and all registration/send/delete paths. Then migrate tokens with encryption, stop returning/logging raw tokens, and remove the legacy column only after all code paths are updated.
+
+### Validation boundary
+
+Schema and migration files were committed only. No database was accessed and no migration was executed. Prisma CLI validation, migration-chain testing against a disposable PostgreSQL instance, and application integration tests remain required.
