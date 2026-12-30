@@ -45,6 +45,8 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
   const rewardPointsLedger: any[] = [];
   const parentDriverLinks = new Map<string, any>();
   const driverChildAssignments = new Map<string, any>();
+  const driverCoinSettings = new Map<string, any>();
+  const driverCoinAssignmentSnapshots: any[] = [];
   const childRouteAssignments = new Map<string, any>();
   const directRides = new Map<string, any>();
   const supportTickets = new Map<string, any>();
@@ -279,7 +281,7 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
     };
   };
 
-  return {
+  const store: any = {
     organization: {
       findUnique: async ({ where }: any) => orgs.get(where.id) ?? null,
       update: async ({ where, data }: any) => {
@@ -1192,7 +1194,38 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
         return rec;
       },
     },
+    driverCoinSettings: {
+      findUnique: async ({ where }: any) =>
+        Array.from(driverCoinSettings.values()).find(
+          (s) => s.organizationId === where.organizationId,
+        ) ?? null,
+      upsert: async ({ where, create, update }: any) => {
+        const existing = Array.from(driverCoinSettings.values()).find(
+          (s) => s.organizationId === where.organizationId,
+        );
+        if (existing) {
+          Object.assign(existing, update, { updatedAt: new Date() });
+          return existing;
+        }
+        const rec = { id: randomUUID(), createdAt: new Date(), updatedAt: new Date(), ...create };
+        driverCoinSettings.set(rec.id, rec);
+        return rec;
+      },
+    },
+    driverCoinAssignmentSnapshot: {
+      create: async ({ data }: any) => {
+        const rec = { id: randomUUID(), createdAt: new Date(), ...data };
+        driverCoinAssignmentSnapshots.push(rec);
+        return rec;
+      },
+    },
     driverChildAssignment: {
+      findUnique: async ({ where }: any) => {
+        const k = where.driverId_childId;
+        return Array.from(driverChildAssignments.values()).find(
+          (a) => a.driverId === k.driverId && a.childId === k.childId,
+        ) ?? null;
+      },
       upsert: async ({ where, create, update }: any) => {
         const k = where.driverId_childId;
         const existing = Array.from(driverChildAssignments.values()).find(
@@ -1423,4 +1456,6 @@ export async function createInMemoryDemoStore(crypto: CryptoService) {
     },
     $queryRaw: async () => [{ ok: 1 }],
   };
+  store.$transaction = async (callback: (tx: any) => Promise<any>) => callback(store);
+  return store;
 }
