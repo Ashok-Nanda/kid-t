@@ -330,3 +330,10 @@ The `DeviceToken` model now has optional tokenHash, tokenEncrypted, deviceId, la
 ### Validation boundary
 
 Schema and migration files were committed only. No database was accessed and no migration was executed. Prisma CLI validation, migration-chain testing against a disposable PostgreSQL instance, and application integration tests remain required.
+
+
+### Migration-chain audit note (2026-12-30)
+
+The session migration's new DeviceToken-to-User foreign key is added as `NOT VALID` so existing legacy rows are not rejected during constraint creation. PostgreSQL still enforces the constraint for new/updated rows; a later data audit must resolve any pre-existing orphaned user IDs and then run `VALIDATE CONSTRAINT`.
+
+**Execution blocker:** the repository migration history inspected so far did not establish the exact migration that creates `device_tokens`. Before applying `20261230040000_session_device_security`, locate and verify that table-creation migration and confirm it runs earlier. Do not run this migration until that dependency is confirmed. Also audit existing DeviceToken rows and push-token consumers before switching to encrypted token storage or removing the legacy raw token column.
