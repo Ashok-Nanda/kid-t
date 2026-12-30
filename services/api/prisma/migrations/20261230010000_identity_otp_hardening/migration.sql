@@ -58,6 +58,3 @@ CREATE INDEX "otp_challenges_active_lookup_idx"
   WHERE "consumedAt" IS NULL
     AND "supersededAt" IS NULL
     AND "lockedAt" IS NULL;
-
-CREATE INDEX "otp_challenges_userId_createdAt_idx"
-  ON "otp_challenges"("userId", "createdAt" DESC);
