@@ -32,6 +32,27 @@ enum IdentityVerificationMethod {
   GOOGLE_OAUTH
 }
 
+enum StaffInvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+enum IdentityLinkStatus {
+  PENDING
+  VERIFIED
+  REVOKED
+  EXPIRED
+}
+
+enum AccountRecoveryStatus {
+  PENDING
+  COMPLETED
+  REVOKED
+  EXPIRED
+}
+
 enum UserIdentityType {
   EMAIL
   PHONE
@@ -163,6 +184,7 @@ model Organization {
   updatedAt DateTime           @updatedAt
 
   memberships         OrganizationMembership[]
+  staffInvitations    StaffInvitation[]
   sessions            Session[]
   auditEvents         AuditEvent[]
   children            Child[]
@@ -225,6 +247,10 @@ model User {
   updatedAt                     DateTime  @updatedAt
 
   identities              UserIdentity[]
+  sentStaffInvitations    StaffInvitation[] @relation("StaffInvitationInviter")
+  receivedStaffInvitations StaffInvitation[] @relation("StaffInvitationRecipient")
+  identityLinkRequests    IdentityLinkRequest[]
+  accountRecoveryRequests AccountRecoveryRequest[]
   memberships             OrganizationMembership[]
   sessions                Session[]
   auditEvents             AuditEvent[]             @relation("AuditActor")
@@ -288,6 +314,74 @@ model OrganizationMembership {
   @@unique([organizationId, userId])
   @@index([organizationId, role])
   @@map("organization_memberships")
+}
+
+model StaffInvitation {
+  id                  String                @id @default(uuid())
+  organizationId      String
+  invitedByUserId     String
+  recipientType       UserIdentityType
+  recipientBlindIndex String
+  role                OrganizationRole
+  tokenHash           String                @unique
+  status              StaffInvitationStatus @default(PENDING)
+  expiresAt           DateTime
+  acceptedAt          DateTime?
+  revokedAt           DateTime?
+  acceptedByUserId    String?
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  inviter      User         @relation("StaffInvitationInviter", fields: [invitedByUserId], references: [id], onDelete: Restrict)
+  recipient    User?        @relation("StaffInvitationRecipient", fields: [acceptedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status, expiresAt])
+  @@index([recipientType, recipientBlindIndex, status])
+  @@index([invitedByUserId, createdAt(sort: Desc)])
+  @@map("staff_invitations")
+}
+
+model IdentityLinkRequest {
+  id                    String            @id @default(uuid())
+  userId                String
+  identityType          UserIdentityType
+  encryptedValue        String
+  blindIndex            String
+  status                IdentityLinkStatus @default(PENDING)
+  otpChallengeId        String?
+  expiresAt             DateTime
+  verifiedAt            DateTime?
+  revokedAt             DateTime?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, expiresAt])
+  @@index([identityType, blindIndex, status])
+  @@map("identity_link_requests")
+}
+
+model AccountRecoveryRequest {
+  id             String               @id @default(uuid())
+  userId         String
+  tokenHash      String               @unique
+  status         AccountRecoveryStatus @default(PENDING)
+  expiresAt      DateTime
+  completedAt    DateTime?
+  revokedAt      DateTime?
+  attemptCount   Int                  @default(0)
+  maxAttempts    Int                  @default(5)
+  requestIpHash  String?
+  requestDeviceHash String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, expiresAt])
+  @@map("account_recovery_requests")
 }
 
 model Session {
