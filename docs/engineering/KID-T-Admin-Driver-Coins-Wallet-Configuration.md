@@ -43,8 +43,12 @@ Admin must control whether a particular subscription is eligible to pay driver c
 - **OFF:** No driver coin earning is created for that subscription while disabled. Do not create a payable earning and do not silently queue it for later.
 - Show the current state, who changed it, when it changed and an optional mandatory reason for audit.
 - Only authorized admins can change this toggle.
-- The toggle must not retroactively erase coins already credited or alter finalized ledger entries.
-- Define an effective-time rule: changes apply prospectively from the recorded server timestamp. If a driver has already accrued eligible service before OFF, the earning treatment for that accrued period must follow the configured settlement policy; do not delete earned value silently.
+- The toggle controls **future driver assignments**, not retroactive changes to an existing assignment.
+- When the toggle is ON, each driver assignment created after the ON change is eligible for coins under the active earning rule.
+- When the toggle is turned OFF, driver assignments created after that OFF change are not eligible for coins. This applies immediately to the next/new assignment.
+- When turned ON again, assignments created after that ON change become eligible again.
+- Snapshot the toggle decision on each driver assignment (for example, `coinEarningEnabledAtAssignment`, `earningControlId`, and `earningControlVersion`). Do not recalculate old assignments from the latest toggle state.
+- Coins already earned or credited before an OFF change must not be removed. An assignment that was eligible when created keeps its eligibility under that snapshot; an assignment created while OFF is not payable, even if the toggle is later turned ON.
 - At subscription creation, the organization default may prefill the toggle, but an authorized admin can override it per subscription. The per-subscription value is authoritative for that subscription.
 
 Recommended UI:
