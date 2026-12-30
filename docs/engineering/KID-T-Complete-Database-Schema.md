@@ -568,3 +568,32 @@ Recovery uses a random high-entropy one-time token; store only its hash. Enforce
 ### Important boundary
 
 These models describe persistence only. Authorization, atomic state transitions, token generation, OTP verification, rate limiting, notifications and audit events must be implemented and tested in the API. No public staff registration is allowed.
+
+
+## 20. Canonical driver phone and granular role permissions (2026-12-30)
+
+### Canonical driver phone identity
+
+The account-holder phone is canonical in `User.phoneEncrypted` / `User.phoneBlindIndex` and, after verified identity migration, in `UserIdentity` with type `PHONE`. The nullable `Driver.phoneEncrypted` / `Driver.phoneBlindIndex` fields are legacy compatibility fields only and must not be treated as an independent login identity.
+
+Do not drop or blindly overwrite the legacy Driver fields in a schema-only migration. Before removal, the implementation/data migration must:
+1. Inventory all Driver phone reads, writes, search paths and integrations.
+2. Compare existing driver phone blind indexes with the linked User phone blind index, without exposing decrypted values in logs.
+3. Produce a conflict report for missing, mismatched, or duplicate identities.
+4. Backfill or reconcile only records with verified ownership and an explicit conflict policy.
+5. Switch all reads/writes/searches to the canonical User/UserIdentity record and verify with tests.
+6. Remove legacy columns only in a later migration after code and data verification.
+
+A phone mismatch must not be silently resolved by overwriting either value. A driver's phone must belong to the driver account holder, not a child.
+
+### Permission catalogue
+
+The existing `OrganizationMembership` remains the source of organization membership and role assignment. The new `Permission` catalogue stores stable permission codes; `OrganizationRolePermission` maps the existing `OrganizationRole` enum to those codes. Do not create a parallel user-staff-role table.
+
+Initial mappings:
+- `ORG_ADMIN`: all organization-level permissions in the catalogue.
+- `TRANSPORT_COORDINATOR`: transport operations, routes, journeys, authorized location and incident management.
+- `SAFETY_REVIEWER`: verification and safety oversight.
+- `SUPPORT_AGENT`: support operations and limited read access.
+
+These are baseline defaults, not a substitute for endpoint-level authorization. API guards must check active membership, organization scope and permission on every protected request. Never trust roles or permissions supplied by the client. `PLATFORM_ADMIN` requires a separate platform-scoped authorization policy; it is not granted organization permissions by this mapping. Driver and guardian self-service permissions must be enforced through their own account/resource ownership checks.
