@@ -253,6 +253,7 @@ model User {
   accountRecoveryRequests AccountRecoveryRequest[]
   memberships             OrganizationMembership[]
   sessions                Session[]
+  deviceTokens            DeviceToken[]
   auditEvents             AuditEvent[]             @relation("AuditActor")
   guardianLinks           GuardianChild[]          @relation("GuardianUser")
   verifiedGuardianLinks   GuardianChild[]          @relation("GuardianVerifier")
@@ -418,7 +419,14 @@ model Session {
   ipAddress           String?
   expiresAt           DateTime
   revokedAt           DateTime?
+  revokeReason        String?
   replacedBySessionId String?
+  deviceId            String?
+  deviceName          String?
+  platform            String?
+  ipAddressHash       String?
+  userAgentHash       String?
+  lastSeenAt          DateTime?
   createdAt           DateTime  @default(now())
 
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -804,12 +812,18 @@ model DeviceToken {
   organizationId String
   userId         String
   platform       String   // ios | android | web
-  token          String   @unique
+  token          String   @unique // Legacy raw push token; replace with encrypted/hash storage after provider integration audit.
+  tokenHash      String?  @unique
+  tokenEncrypted String?
+  deviceId       String?
+  lastSeenAt     DateTime?
+  revokedAt      DateTime?
   isActive       Boolean  @default(true)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([organizationId, userId, isActive])
   @@index([userId, isActive])
